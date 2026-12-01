@@ -290,6 +290,4 @@ Known gaps:
   its run in that time; its write is ignored.
 - The server must run as one uvicorn process: the cap on active runs is kept per process.
 - Guest runs are never deleted yet (no cleanup job).
-- Supabase is slow from the development machine: about 300 ms per round trip, about 1.1 s for one
-  `GET /runs/{id}`.
 - Not deployed yet; the deployment guide is not written.

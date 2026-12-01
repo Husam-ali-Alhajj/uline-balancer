@@ -106,8 +106,12 @@ failed (`server_restarted`), including runs that belong to another server.
 - **Connection limit.** The server process opens at most 5 connections (pool 3 plus overflow 2) and each GA worker
   at most 1 (pool 1 plus overflow 0): 7 in total with 2 workers (`DB_*` settings in `.env.example`). Supabase
   documents a default pool of 15 for the free plan. Check the project's value in the dashboard.
-- **Latency.** With about 300 ms per round trip, `GET /runs/{id}` takes about 1.1 s. Progress is written from a
-  background thread, so the GA does not wait for the database. Host the backend close to the database region.
+- **Latency.** Each round trip to the database costs about 70 ms from the development machine (measured on
+  2026-12-01; it was about 300 ms earlier, so it depends on the network). `GET /runs/{id}` needs exactly one: read
+  requests run in autocommit (no `BEGIN` or `ROLLBACK`), and a pooled connection is pinged only after 30 s idle
+  instead of on every checkout (`app/db/session.py`). A new connection (TCP, TLS, login) costs about 430 ms, which
+  is why the pool keeps them open. Progress is written from a background thread, so the GA does not wait for the
+  database. Host the backend close to the database region.
 - **Server killed during a run.** Each GA worker checks every 2 s that the server is still alive and exits when it
   is not. A run that ends in those 2 s may still try to write; the write is ignored, and the next server start
   marks the run failed (`server_restarted`).
