@@ -16,7 +16,7 @@ The agreement between the backend, the frontend and the ML module.
 (`backend/app/schemas/`), the example files and the frontend mocks (`frontend/src/mocks/`), in one reviewed pull request.
 
 Cross-field validation rules that JSON Schema cannot express are listed in `MASTER.md` section 4 and implemented in
-`backend/app/schemas/problem.py`. Fitness, workers and the max task count are provisional (see `docs/DECISIONS.md`).
+`backend/app/schemas/problem.py`. Workers and the max task count are provisional; fitness is decided (D7). See `docs/DECISIONS.md`.
 
 ## Authentication (designed in A.2.8, built in A.2.9)
 

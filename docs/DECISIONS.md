@@ -24,10 +24,15 @@ Status: **Decided**, **Provisional** (the scaffold uses this value until the mee
 | Greedy seeding | Generation 0 = random permutations plus one largest-task-first chromosome (it replaces one random one) | Halves the gap on 50 tasks at no runtime cost; measured in `docs/GA_DESIGN.md` section 9 |
 | Branch model | The integration engineer (Track A) works directly on `main`; `develop` is retired; Tracks B and C keep their `Frontend` and `AI` branches, merged by the integration engineer | One integration point that is always green; fewer branches for a team new to git |
 | Database | Supabase Postgres in Frankfurt (eu-central-1), via the session pooler with `sslmode=require`; RLS on for every table with no policies (migration 0002) | Closest region to the team and the planned hosts; RLS blocks Supabase's public roles, and only the backend (table owner) reaches the data |
-| D12 Deployment | Postponed. Plan: frontend on Vercel, backend on Koyeb (it can run the background GA worker; Vercel cannot). Ready: `backend/Procfile` and `backend/.python-version`. Not written yet: the deployment guide. Development and the demo run locally | Finish the features first; local runs are enough for the demo |
+| D12 Deployment | Postponed. Plan: frontend on Vercel, backend on Koyeb (it can run the background GA worker; Vercel cannot). Ready: `backend/Procfile` and `backend/.python-version`. Not written yet: the deployment guide. Development and the demo run locally. **Trigger:** a deployment dry run in the week the frontend input form lands | Finish the features first; local runs are enough for the demo. A dry run as soon as a user can enter a problem finds hosting problems early, not in the demo week |
 | Versions and connections | Direct dependencies pinned with `==`; CI on Python 3.12. Database connections per process: server 3 + 2 overflow, each GA worker 1 + 0, so 7 in total with 2 workers | Reproducible installs; stays well under the Supabase free-plan pooler limit (15) |
 | User accounts (D4) | Built in the backend as designed in "User accounts design" below: optional Supabase sign-in token, runs scoped to their owner, guest runs by id only. Frontend sign-in not built yet | Users can reopen their own past runs; guests can still use the app |
 | Fitness cache bound | At most 20,000 chromosomes, least recently used dropped first (`FITNESS_CACHE_SIZE` in `ga/engine.py`); not a GA setting | Memory stays bounded on long runs; results are identical with any cache size |
+| D6 Special constraints | None in the MVP: no zoning, fixed tasks or parallel stations | Scope and time; the plain Type 1 problem is what the IE document and the GA design cover |
+| D7 Fitness | F = N + SI / (N x C), lower is better (`ga/fitness.py`, MASTER.md section 5) | Fewer stations always wins (the SI term is below 1), and among equal station counts the smoother balance wins |
+| D8 GA regression guard | A guard, not a performance claim. With the default settings and fixed seeds and instances: (a) the GA finds the exact optimum in at least 95% of all runs on 8- to 12-task instances (90 runs, all shapes counted together, because per shape one miss would already be the whole margin); (b) on 50-task chains its mean gap to the exact optimum is at most 0.5 stations. Checked on every CI run by `backend/tests/test_ga_quality_guard.py` (marked `slow`, about 25 s) | The thresholds sit below the measured values (99.8% and 0.18 stations, `docs/GA_DESIGN.md` section 9), so seed noise does not trip them but a GA change that clearly weakens the search does |
+| Straight-line comparison | Report only: a script compares the U-line result with a straight-line balance for the report. No API or contract change | IE formulas document section 10 asks for the comparison; the app's users do not need it |
+| Guest-run cleanup | Guest runs (no owner) get a cleanup job. Details (age limit, how it is run) are set when it is built | Nobody can delete a guest run through the API, so without a job they stay in the database for ever |
 
 ## User accounts design (D4, task A.2.8)
 
@@ -111,7 +116,7 @@ write `runs`; our backend connects as the table owner, which bypasses RLS. Owner
 (point 2), not by RLS policies.
 
 **Later** (not part of this design):
-- A cleanup job that deletes old guest runs (they have no owner, so nobody can delete them through the API).
+- A cleanup job that deletes old guest runs (they have no owner, so nobody can delete them through the API). Decided; see "Guest-run cleanup" above.
 
 **Could not verify** (the docs read do not say it): what new projects use by default and since when (our project
 was checked directly instead); the exact place in the dashboard that names the algorithm; any Supabase guidance on
@@ -126,16 +131,13 @@ to block it).
 | D1 | Type 1 only (minimise stations for a given cycle time) | whole project |
 | D2 | Max 50 tasks | `schemas/problem.py`, `problem_input.schema.json` |
 | D3 | Suggested workers = number of stations; user may override; used for reporting only | `services/solver.py` |
-| D7 | Fitness = stations + smoothness_index / (stations x cycle_time) | `ga/fitness.py`, MASTER.md section 5 |
 | D11 | Frontend in plain JavaScript (JSX), Tailwind only, no component library | `frontend/` |
 
 ## Open
 
 | ID | Question |
 |---|---|
-| D6 | Special constraints (zoning, fixed tasks, parallel stations): none for the MVP? |
-| D8 | Baseline heuristic and the GA success target (set the number after the baseline exists). **Proposed target, not decided** (from the exact-optimum measurement, `backend/scripts/ga_quality.py`): with the default settings, (a) the GA finds the exact optimum in at least 95% of runs on 8- to 12-task instances of every shape (measured: 99.8%, 808 of 810 runs), and (b) on 50-task chains its mean gap to the exact optimum is at most 0.5 stations (measured: 0.38 before greedy seeding, 0.18 after, on a fresh set; `docs/GA_DESIGN.md` section 9). The margin covers seed noise. Automatic check: (a) a pytest test runs the GA with a fixed seed on 30 fixed 12-task instances (10 per shape) and compares with `solve_exact`, about 10 s; (b) is too slow for every test run (about 1 minute), so `ga_quality.py` checks it before each release. The baseline part stays open |
-| Straight-line baseline | IE formulas document section 10 asks to also compare against a straight-line baseline. Add it (needs a contract change), or keep only the U-line baseline? |
+| D8 (baseline part) | Which baseline heuristic Track C builds in `ga/baseline.py` (still a stub). Note: generation 0 already contains the largest-task-first chromosome, so the GA cannot lose to that heuristic (`docs/GA_DESIGN.md` section 9) |
 | D9 | What exactly does the ML module predict or recommend? |
 | D10 | ML training data: how it is generated and how much |
 | D13 to D18 | Repository rules, sprint rhythm, contract freeze date, cut list, benchmark instances, ownership: proposed in the PDF and in CONTRIBUTING.md and MASTER.md |

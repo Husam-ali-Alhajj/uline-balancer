@@ -113,7 +113,7 @@ STⱼ = station time of station j (sum of its task times), STmax = the largest S
 | Throughput rate (reference only, not computed) | 1 / C |
 | Bottleneck stations | stations whose STⱼ equals STmax |
 | High-idle stations | stations with Iⱼ above 20% of C |
-| Fitness (PROVISIONAL, D7) | F = N + SI / (N x C), lower is better |
+| Fitness (D7) | F = N + SI / (N x C), lower is better |
 | Suggested workers (PROVISIONAL, D3) | N (one per station); the user may override |
 | Workload per worker | Σt / worker count |
 
@@ -283,7 +283,7 @@ Known gaps:
   default settings takes about 0.35 to 0.85 s on average (single runs 0.24 to 1.2 s) on the development laptop,
   plugged in and idle.
 - The baseline heuristic is still a stub.
-- Comparison with a straight-line baseline is an open decision.
+- The straight-line comparison (for the report only, a script with no API change) is not built yet.
 - Frontend: no input form, no real U diagram and no sign-in yet. It does not repeat the backend's checks yet
   (cycle time longer than the total work content, GA-settings limits).
 - After a forced server kill, a GA worker notices within about 2 s and exits. A busy worker may still finish
