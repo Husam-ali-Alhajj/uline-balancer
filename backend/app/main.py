@@ -39,7 +39,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=config.ALLOWED_ORIGINS,
     allow_methods=["GET", "POST", "DELETE"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],  # Authorization: the sign-in token (docs/FRONTEND_AUTH.md)
 )
 
 register_error_handlers(app)
