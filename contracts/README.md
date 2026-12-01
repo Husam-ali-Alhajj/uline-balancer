@@ -33,3 +33,29 @@ See `docs/DECISIONS.md`, "User accounts design", and `backend/app/auth.py`. The 
 - A rejected token is never treated as a guest: the request fails and nothing is created.
 - `ga.settings` in a saved result is returned as it was saved; it is not re-checked against today's
   `ga_settings` limits, which apply to new requests only.
+
+## Error codes
+
+Every API error uses the standard format `{"error": {"code", "message", "details": []}}`.
+`tests/test_error_codes_documented.py` fails if the backend uses a code that is missing here.
+
+| Code | HTTP status | Meaning |
+|---|---|---|
+| `validation_error` | 422 | The input is not valid; `details` lists each field and why |
+| `payload_too_large` | 413 | The request body is larger than `MAX_BODY_BYTES` |
+| `not_found` | 404 | No such run or path, or the run belongs to another user |
+| `run_in_progress` | 409 | A queued or running run cannot be deleted |
+| `too_many_active_runs` | 429 | `MAX_ACTIVE_RUNS` runs are already in progress; try again shortly |
+| `invalid_token` | 401 | The sign-in token failed a check (signature, key, issuer, audience, malformed, sign-in not configured) |
+| `expired_token` | 401 | The sign-in token has expired; refresh it and retry |
+| `auth_unavailable` | 503 | The backend could not fetch Supabase's public keys to check the token; retry later |
+| `http_error` | other 4xx/5xx | Any other HTTP error from the framework (for example 405 method not allowed) |
+
+**Run error codes.** These are not HTTP errors: `GET /runs/{id}` answers 200 with `status: "failed"` and
+`error: {"code", "message"}`.
+
+| Code | Meaning |
+|---|---|
+| `server_restarted` | The server restarted while the run was queued or running |
+| `internal_error` | The run failed unexpectedly |
+| `invalid_solution` | The solver's result failed the independent feasibility check, so it was not returned |

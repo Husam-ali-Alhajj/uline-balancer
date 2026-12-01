@@ -65,9 +65,19 @@ Optional. Without it, the app uses a local SQLite file.
 
    ```bash
    alembic upgrade head
-   alembic current                  # should show: 0001 (head)
+   alembic current                  # should show: 0003 (head)
    uvicorn app.main:app
    ```
+
+4. Sign-in (optional). Add the project's address to `backend/.env`:
+
+   ```
+   SUPABASE_URL=https://<project-ref>.supabase.co
+   ```
+
+   Find it in the dashboard under Project settings > Data API (Project URL); the ref is the same as in
+   `DATABASE_URL`. The backend only needs this address: it checks tokens with the project's public keys and
+   never needs the secret (`service_role`) key. Without `SUPABASE_URL`, every request is a guest.
 
 Run only one server against the same database. Every server start marks all `queued` and `running` runs as
 failed (`server_restarted`), including runs that belong to another server.
@@ -93,12 +103,14 @@ failed (`server_restarted`), including runs that belong to another server.
 - **IPv6.** If the direct host cannot be resolved or reached, the network has no IPv6. Use the session pooler.
 - **Timezone.** The database runs in UTC and timestamps are stored with a timezone. Nothing to configure.
 - **`No module named 'app'`.** Run alembic from `backend/`; `alembic.ini` adds that folder to the import path.
-- **Connection limit.** Each process (the server and every GA worker) can open up to 15 connections (pool 5 plus
-  overflow 10). Supabase documents a default pool of 15 for the free plan. Check the project's value in the dashboard.
+- **Connection limit.** The server process opens at most 5 connections (pool 3 plus overflow 2) and each GA worker
+  at most 1 (pool 1 plus overflow 0): 7 in total with 2 workers (`DB_*` settings in `.env.example`). Supabase
+  documents a default pool of 15 for the free plan. Check the project's value in the dashboard.
 - **Latency.** With about 300 ms per round trip, `GET /runs/{id}` takes about 1.1 s. Progress is written from a
   background thread, so the GA does not wait for the database. Host the backend close to the database region.
-- **Server killed during a run.** The worker process can stay alive after a hard kill. It does not overwrite the
-  failed run, but end it by hand.
+- **Server killed during a run.** Each GA worker checks every 2 s that the server is still alive and exits when it
+  is not. A run that ends in those 2 s may still try to write; the write is ignored, and the next server start
+  marks the run failed (`server_restarted`).
 
 ### Access
 

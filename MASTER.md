@@ -66,7 +66,7 @@ total task time exceeds C and the U-line rule holds. Secondary goal: workloads a
 time per day (zero or more, below the working time), production per day, optional worker count, optional
 GA settings and seed.
 
-**Validation rules** (backend `app/schemas/problem.py`, mirrored in the frontend):
+**Validation rules** (backend `app/schemas/problem.py`; the frontend repeats these checks for user feedback):
 unique task names, positive times, predecessors must exist, a task cannot precede itself, no cycles in the
 precedence graph, every task time <= cycle time, cycle time <= total work content (max(tᵢ) <= C <= Σt,
 IE formulas document section 2), at most 50 tasks, production >= 1, break and down time per day smaller
@@ -279,13 +279,15 @@ Known gaps:
 
 - GA quality: on small problems (8 to 12 tasks) the default settings find the proven optimum in almost every
   run. On 50 tasks they end on average 0 to 0.3 stations above the best known result. N_min is often not
-  reachable at all: on 50-task chains the optimum is on average 3 stations above it.
+  reachable at all: on 50-task chains the optimum is on average 3 stations above it. A 50-task run with the
+  default settings takes about 0.35 to 0.85 s on average (single runs 0.24 to 1.2 s) on the development laptop,
+  plugged in and idle.
 - The baseline heuristic is still a stub.
 - Comparison with a straight-line baseline is an open decision.
 - Frontend: no input form, no real U diagram and no sign-in yet. It does not repeat the backend's checks yet
   (cycle time longer than the total work content, GA-settings limits).
-- After a forced server kill, the GA worker can keep running up to `MAX_RUN_SECONDS`; its late write is
-  ignored.
+- After a forced server kill, a GA worker notices within about 2 s and exits. A busy worker may still finish
+  its run in that time; its write is ignored.
 - The server must run as one uvicorn process: the cap on active runs is kept per process.
 - Guest runs are never deleted yet (no cleanup job).
 - Supabase is slow from the development machine: about 300 ms per round trip, about 1.1 s for one

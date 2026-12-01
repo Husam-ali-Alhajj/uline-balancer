@@ -1,6 +1,7 @@
 """Settings, read from environment variables (and an optional backend/.env file)."""
 
 import os
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -43,4 +44,17 @@ IN_WORKER = False  # set to True in GA worker processes by services/executor.py
 
 # Supabase project address, e.g. https://<project-ref>.supabase.co (public, not a secret; kept in .env so no
 # project id is committed). Used to verify sign-in tokens (app/auth.py). Unset: every request is a guest.
-SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+def supabase_url(raw: str) -> str:
+    """Trailing slashes are dropped. Anything after the host (such as /rest/v1) would break the token issuer and
+    key-page URLs, so it stops start-up instead. The value itself is never put in the message."""
+    url = raw.strip().rstrip("/")
+    parts = urlsplit(url)
+    if parts.path or parts.query or parts.fragment:
+        raise RuntimeError(
+            "SUPABASE_URL must be only the project address, https://<project-ref>.supabase.co, with nothing "
+            "after the host. Fix it in backend/.env."
+        )
+    return url
+
+
+SUPABASE_URL = supabase_url(os.environ.get("SUPABASE_URL", ""))

@@ -268,6 +268,9 @@ Reproduce with `python scripts/ga_tune.py --set B --size 50 --count 20` and `--s
   they can differ slightly between machines and runs (mixed moved by 0.05 between two runs; chain and wide
   did not move).
 - Runtimes: mean of 10 instances, 1 seed, one process on an idle machine (the 2 s budget for 50 tasks).
+- Runtime re-check (default settings, set B, instances 0 to 2, seed 1, one process; development laptop plugged in
+  and idle, CPU load under 10%; measured twice): mean per shape chain 0.82 to 0.83 s, wide 0.35 to 0.36 s,
+  mixed 0.77 to 0.85 s; single runs 0.24 to 1.20 s. So a 50-task run takes about 0.35 to 0.85 s on average.
 - Greedy seeding halves the gap on 50 tasks, keeps the 12-task rate and costs no time. It replaces one random
   chromosome, so all other random draws and the determinism guarantee stay the same.
 

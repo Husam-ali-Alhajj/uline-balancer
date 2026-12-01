@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import multiprocessing
+import os
+import threading
+import time
 from concurrent.futures import ProcessPoolExecutor
 
 from app import config
@@ -19,11 +22,23 @@ class InlineExecutor:
 
 
 _executor = None
+PARENT_CHECK_SECONDS = 2.0
+
+
+def _exit_when_parent_dies() -> None:
+    """A worker whose server was hard-killed would otherwise live on (idle forever, or until its run ends).
+    The run's late write would be ignored anyway (the run is marked failed on the next server start)."""
+    parent = multiprocessing.parent_process()
+    while True:
+        time.sleep(PARENT_CHECK_SECONDS)
+        if parent is None or not parent.is_alive():
+            os._exit(1)
 
 
 def _mark_worker() -> None:
     """Runs first in every worker process, before the database module is imported there."""
     config.IN_WORKER = True
+    threading.Thread(target=_exit_when_parent_dies, name="parent-watch", daemon=True).start()
 
 
 def get_executor():  # noqa: ANN201

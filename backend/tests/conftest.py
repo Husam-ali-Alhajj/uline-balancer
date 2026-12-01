@@ -8,6 +8,7 @@ from pathlib import Path
 _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["RUN_EXECUTOR"] = "inline"
+os.environ["SUPABASE_URL"] = ""  # sign-in off; auth tests set it themselves
 
 import pytest  # noqa: E402
 
