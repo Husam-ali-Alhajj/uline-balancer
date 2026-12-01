@@ -9,7 +9,8 @@ Instances (all seeds fixed): cycle time 20, task times uniform 1..20, input orde
   mixed: each task after the first gets 1 or 2 predecessors drawn from the 5 tasks just before it
          (a typical assembly network: long paths with branching).
 Sizes 8, 10, 12: 30 instances per shape and size, solved exactly (branch-and-bound). Size 50: 30 instances
-per shape; chains are solved exactly (DP), wide and mixed are compared with N_min only.
+per shape; chains are solved exactly (DP), wide and mixed are compared with N_min and LB only.
+LB (lower_bound) is N_min sharpened by the tasks longer than C/2; it is used only here, never in the API.
 Each instance is run with GA seeds 1, 2, 3, at the defaults and at the maximum settings (population 500,
 1000 generations, stagnation limit 1000), with the server's 60 s time limit.
 """
@@ -70,6 +71,29 @@ def n_min(inst: Instance) -> int:
     return max(1, math.ceil(sum(inst.times.values()) / inst.cycle_time - EPS))
 
 
+def lower_bound(inst: Instance) -> int:
+    """LB = max(N_min, n_big + ceil(n_half / 2)), a lower bound on the stations of ANY feasible solution.
+
+    Used only to report quality; the API keeps N_min as defined in the IE document.
+    n_big  = tasks with t > C/2 (here t > C/2 + 2 EPS), n_half = tasks with t = C/2 (here |t - C/2| <= EPS).
+    Why it is valid: a station holds tasks whose total time is at most C (+ EPS, the tolerance of the decoder,
+    placement check and exact solver).
+    - Two big tasks never share a station: their sum is above C + 4 EPS. So the n_big tasks need n_big stations.
+    - A half task never shares a station with a big task: the sum is above C + EPS. So half tasks sit only in
+      the other stations, and at most two of them fit in one (three sum to at least 3C/2 - 3 EPS, above C + EPS
+      whenever C > 8 EPS). They need ceil(n_half / 2) more stations.
+    - N_min = ceil(sum(t) / C) holds because the stations together must hold all the work.
+    Precedence and the U-line rule only remove solutions, never add any, so a bound for this pure packing
+    problem also bounds the U-line problem. Tasks just above C/2 + EPS but not above C/2 + 2 EPS are counted in
+    neither group, which can only make LB smaller, never wrong. With times given to ordinary precision (such as
+    0.1 minutes) the two groups are exactly t > C/2 and t = C/2.
+    """
+    half_c = inst.cycle_time / 2
+    n_big = sum(1 for t in inst.times.values() if t > half_c + 2 * EPS)
+    n_half = sum(1 for t in inst.times.values() if abs(t - half_c) <= EPS)
+    return max(n_min(inst), n_big + math.ceil(n_half / 2))
+
+
 def run_ga(job: tuple[str, int, int, str, int]) -> dict:
     shape, n, index, mode, seed = job
     inst = make_instance(shape, n, index)
@@ -91,22 +115,24 @@ def exact_of(shape: str, n: int, index: int) -> int | None:
     return solve_chain(inst).num_stations if shape == "chain" else None
 
 
-def table(runs: list[dict], exact: dict, nmin: dict, modes: list[str]) -> str:
+def table(runs: list[dict], exact: dict, nmin: dict, lb: dict, modes: list[str]) -> str:
     def pct(xs):
         return f"{100 * sum(xs) / len(xs):.0f}%"
 
     def mean(xs):
         return f"{statistics.mean(xs):.2f}"
 
-    head = ["shape", "size", "exact = N_min"]
+    head = ["shape", "size", "LB > N_min", "exact = N_min", "exact = LB"]
     for m in modes:
-        head += [f"GA {m} = exact", f"GA {m} gap to exact", f"GA {m} gap to N_min", f"GA {m} runtime (s)"]
+        head += [f"GA {m} = exact", f"GA {m} gap to exact", f"GA {m} gap to N_min", f"GA {m} gap to LB",
+                 f"GA {m} runtime (s)"]
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for n in (*SMALL_SIZES, LARGE_SIZE):
         for shape in SHAPES:
             keys = [(shape, n, i) for i in range(INSTANCES)]
             known = all(exact[k] is not None for k in keys)
-            row = [shape, str(n), pct([exact[k] == nmin[k] for k in keys]) if known else "n/a"]
+            row = [shape, str(n), pct([lb[k] > nmin[k] for k in keys])]
+            row += [pct([exact[k] == nmin[k] for k in keys]), pct([exact[k] == lb[k] for k in keys])] if known                 else ["n/a", "n/a"]
             for m in modes:
                 rs = [r for r in runs if (r["shape"], r["n"], r["mode"]) == (shape, n, m)]
                 pairs = [(r, (r["shape"], r["n"], r["index"])) for r in rs]
@@ -116,6 +142,7 @@ def table(runs: list[dict], exact: dict, nmin: dict, modes: list[str]) -> str:
                 else:
                     row += ["n/a", "n/a"]
                 row += [mean([r["stations"] - nmin[k] for r, k in pairs]),
+                        mean([r["stations"] - lb[k] for r, k in pairs]),
                         mean([r["runtime"] for r in rs])]
             lines.append("| " + " | ".join(row) + " |")
     return "\n".join(lines)
@@ -133,16 +160,18 @@ def main() -> None:
     started = time.perf_counter()
     exact = {k: exact_of(*k) for k in keys}
     nmin = {k: n_min(make_instance(*k)) for k in keys}
+    lb = {k: lower_bound(make_instance(*k)) for k in keys}
     print(f"exact optima: {time.perf_counter() - started:.1f} s", flush=True)
 
     jobs = [(*k, m, seed) for m in reversed(modes) for k in keys for seed in GA_SEEDS]
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         runs = list(pool.map(run_ga, jobs))
     print(f"GA runs: {len(runs)} in {time.perf_counter() - started:.0f} s, {args.workers} workers\n")
-    print(table(runs, exact, nmin, modes))
+    print(table(runs, exact, nmin, lb, modes))
     if args.out:
         args.out.write_text(json.dumps({"exact": {"-".join(map(str, k)): v for k, v in exact.items()},
                                         "nmin": {"-".join(map(str, k)): v for k, v in nmin.items()},
+                                        "lb": {"-".join(map(str, k)): v for k, v in lb.items()},
                                         "runs": runs}, indent=1))
 
 

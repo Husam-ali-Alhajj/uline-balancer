@@ -30,7 +30,7 @@ def _processes() -> list[tuple[int, int, str]]:
         out = subprocess.run(["powershell", "-NoProfile", "-Command", script],
                              capture_output=True, text=True, check=True).stdout
         return [(p["ProcessId"], p["ParentProcessId"], p["CommandLine"] or "") for p in json.loads(out)]
-    out = subprocess.run(["ps", "-axo", "pid=,ppid=,command="], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["ps", "-axww", "-o", "pid=,ppid=,command="], capture_output=True, text=True, check=True).stdout
     rows = []
     for line in out.splitlines():
         pid, ppid, *cmd = line.split(None, 2)

@@ -217,24 +217,35 @@ generations, stagnation limit 1000, 60 s limit.
 above N_min and never equal to it; on 8 to 12 tasks it equals N_min in only 33% to 90% of instances. A gap to
 N_min is therefore not a GA error; quality is measured against the exact optimum where one is known.
 
+**A sharper lower bound (LB), for reporting only.** `lower_bound` in `scripts/ga_quality.py`:
+LB = max(N_min, n_big + ceil(n_half / 2)), where n_big counts tasks with t > C/2 and n_half tasks with t = C/2.
+Two tasks longer than C/2 never share a station, and a task of exactly C/2 can share only with another one, so
+every feasible solution needs at least LB stations (the docstring gives the full argument, including the EPS
+tolerance). It ignores precedence and the U-line rule, so it is still not always reachable. The API keeps N_min
+as defined in the IE document; LB is used only in the quality scripts, and a test checks N_min <= LB <= exact
+optimum on 300 instances (`tests/test_lower_bound.py`).
+
 ### Before (30 instances x 3 seeds per row; runtimes measured with 14 runs in parallel)
 
-| shape | size | exact = N_min | default = exact | default gap to exact | default gap to N_min | default runtime (s) | max = exact | max gap to exact | max gap to N_min | max runtime (s) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| chain | 8 | 57% | 100% | 0.00 | 0.47 | 0.15 | 100% | 0.00 | 0.47 | 28.85 |
-| wide | 8 | 90% | 100% | 0.00 | 0.10 | 0.16 | 100% | 0.00 | 0.10 | 11.50 |
-| mixed | 8 | 80% | 100% | 0.00 | 0.23 | 0.20 | 100% | 0.00 | 0.23 | 15.95 |
-| chain | 10 | 40% | 100% | 0.00 | 0.67 | 0.33 | 100% | 0.00 | 0.67 | 52.00 |
-| wide | 10 | 53% | 100% | 0.00 | 0.63 | 0.23 | 100% | 0.00 | 0.63 | 41.59 |
-| mixed | 10 | 47% | 100% | 0.00 | 0.57 | 0.28 | 100% | 0.00 | 0.57 | 39.62 |
-| chain | 12 | 33% | 100% | 0.00 | 0.83 | 0.40 | 100% | 0.00 | 0.83 | 57.46 |
-| wide | 12 | 60% | 100% | 0.00 | 0.53 | 0.25 | 100% | 0.00 | 0.53 | 45.94 |
-| mixed | 12 | 67% | 98% | 0.02 | 0.39 | 0.32 | 100% | 0.00 | 0.37 | 43.07 |
-| chain | 50 | 0% | 64% | 0.38 | 3.41 | 4.54 | 96% | 0.04 | 3.08 | 60.43 |
-| wide | 50 | n/a | n/a | n/a | 1.26 | 2.28 | n/a | n/a | 1.04 | 60.42 |
-| mixed | 50 | n/a | n/a | n/a | 2.39 | 4.69 | n/a | n/a | 1.94 | 60.63 |
+| shape | size | exact = N_min | default = exact | default gap to exact | default gap to N_min | default gap to LB | default runtime (s) | max = exact | max gap to exact | max gap to N_min | max gap to LB | max runtime (s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| chain | 8 | 57% | 100% | 0.00 | 0.47 | 0.37 | 0.15 | 100% | 0.00 | 0.47 | 0.37 | 28.85 |
+| wide | 8 | 90% | 100% | 0.00 | 0.10 | 0.03 | 0.16 | 100% | 0.00 | 0.10 | 0.03 | 11.50 |
+| mixed | 8 | 80% | 100% | 0.00 | 0.23 | 0.13 | 0.20 | 100% | 0.00 | 0.23 | 0.13 | 15.95 |
+| chain | 10 | 40% | 100% | 0.00 | 0.67 | 0.57 | 0.33 | 100% | 0.00 | 0.67 | 0.57 | 52.00 |
+| wide | 10 | 53% | 100% | 0.00 | 0.63 | 0.13 | 0.23 | 100% | 0.00 | 0.63 | 0.13 | 41.59 |
+| mixed | 10 | 47% | 100% | 0.00 | 0.57 | 0.34 | 0.28 | 100% | 0.00 | 0.57 | 0.34 | 39.62 |
+| chain | 12 | 33% | 100% | 0.00 | 0.83 | 0.60 | 0.40 | 100% | 0.00 | 0.83 | 0.60 | 57.46 |
+| wide | 12 | 60% | 100% | 0.00 | 0.53 | 0.20 | 0.25 | 100% | 0.00 | 0.53 | 0.20 | 45.94 |
+| mixed | 12 | 67% | 98% | 0.02 | 0.39 | 0.22 | 0.32 | 100% | 0.00 | 0.37 | 0.20 | 43.07 |
+| chain | 50 | 0% | 64% | 0.38 | 3.41 | 2.81 | 4.54 | 96% | 0.04 | 3.08 | 2.48 | 60.43 |
+| wide | 50 | n/a | n/a | n/a | 1.26 | 0.73 | 2.28 | n/a | n/a | 1.04 | 0.51 | 60.42 |
+| mixed | 50 | n/a | n/a | n/a | 2.39 | 1.66 | 4.69 | n/a | n/a | 1.94 | 1.21 | 60.63 |
 
 Gaps are in stations, averaged over runs. Up to 12 tasks the defaults find the optimum in 808 of 810 runs.
+The gap-to-LB columns were added later without re-running: LB depends only on the instance, so the mean gap to
+LB is the mean gap to N_min minus the mean of LB - N_min over the 30 instances (it can differ by 0.01 from a
+direct count because the published gaps are rounded).
 The weak spot is 50 tasks, where max settings do clearly better than the defaults.
 
 ### Improvements tried (default settings, 50 tasks)
@@ -282,3 +293,37 @@ itself is its improvement over the greedy start (the "greedy alone" columns). Th
 chains (0.95 to 0.18 stations) and mixed graphs (0.60 to 0.35), and zero on 50-task wide graphs, where the
 greedy alone already matches the best known result. Before this change the GA's defaults did worse than the
 greedy alone on wide and mixed graphs (0.27 and 0.68 against 0.00 and 0.60).
+
+### Current GA against N_min and LB (same instances and seeds as "Before")
+
+`python scripts/ga_quality.py --workers 20`, run on 2026-12-01 with greedy seeding in place (2,160 runs, 40 min).
+Runtimes were measured with 20 runs in parallel, so they are higher than a single run (see the runtime re-check
+above).
+
+| shape | size | LB > N_min | exact = N_min | exact = LB | GA default = exact | GA default gap to exact | GA default gap to N_min | GA default gap to LB | GA default runtime (s) | GA max = exact | GA max gap to exact | GA max gap to N_min | GA max gap to LB | GA max runtime (s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| chain | 8 | 10% | 57% | 63% | 100% | 0.00 | 0.47 | 0.37 | 0.11 | 100% | 0.00 | 0.47 | 0.37 | 15.70 |
+| wide | 8 | 7% | 90% | 97% | 100% | 0.00 | 0.10 | 0.03 | 0.09 | 100% | 0.00 | 0.10 | 0.03 | 11.70 |
+| mixed | 8 | 7% | 80% | 87% | 100% | 0.00 | 0.23 | 0.13 | 0.11 | 100% | 0.00 | 0.23 | 0.13 | 13.65 |
+| chain | 10 | 10% | 40% | 47% | 100% | 0.00 | 0.67 | 0.57 | 0.16 | 100% | 0.00 | 0.67 | 0.57 | 51.07 |
+| wide | 10 | 33% | 53% | 87% | 100% | 0.00 | 0.63 | 0.13 | 0.13 | 100% | 0.00 | 0.63 | 0.13 | 45.88 |
+| mixed | 10 | 23% | 47% | 67% | 100% | 0.00 | 0.57 | 0.33 | 0.16 | 100% | 0.00 | 0.57 | 0.33 | 51.31 |
+| chain | 12 | 20% | 33% | 43% | 100% | 0.00 | 0.83 | 0.60 | 0.22 | 100% | 0.00 | 0.83 | 0.60 | 57.84 |
+| wide | 12 | 23% | 60% | 80% | 100% | 0.00 | 0.53 | 0.20 | 0.15 | 100% | 0.00 | 0.53 | 0.20 | 50.26 |
+| mixed | 12 | 17% | 67% | 80% | 98% | 0.02 | 0.39 | 0.22 | 0.19 | 100% | 0.00 | 0.37 | 0.20 | 44.25 |
+| chain | 50 | 40% | 0% | 7% | 77% | 0.23 | 3.27 | 2.67 | 2.23 | 96% | 0.04 | 3.08 | 2.48 | 60.41 |
+| wide | 50 | 30% | n/a | n/a | n/a | n/a | 1.00 | 0.47 | 1.27 | n/a | n/a | 0.96 | 0.42 | 60.22 |
+| mixed | 50 | 37% | n/a | n/a | n/a | n/a | 2.21 | 1.48 | 2.29 | n/a | n/a | 1.87 | 1.13 | 60.35 |
+
+- **How often LB is above N_min:** chain 10%, 10%, 20% of instances at 8, 10, 12 tasks and 40% at 50; wide 7%,
+  33%, 23% and 30%; mixed 7%, 23%, 17% and 37%. The bound helps most when many tasks are longer than C/2.
+- **What it shows.** LB equals the exact optimum far more often than N_min (for example wide, 10 tasks: 87%
+  against 53%), so a good part of the "gap to N_min" in the old table was never reachable. On 50-task chains the
+  optimum is still about 2.4 stations above LB: there the remaining distance comes from precedence, which no
+  packing bound sees, and the GA's own gap is only 0.23 (defaults) or 0.04 (max) to the exact optimum. On 50-task
+  wide and mixed graphs no exact optimum is known, so the gap to LB is an upper bound on the GA's real gap: on
+  wide graphs the defaults are within 0.47 stations of a proven bound (0.42 at max settings), on mixed graphs
+  within 1.48 (1.13); how much of the mixed-graph gap is the GA and how much is a loose bound is still unknown.
+  Compared with "Before", greedy seeding lowered the default gap on all three 50-task shapes (chain 0.38 to 0.23
+  to the exact optimum; wide 0.73 to 0.47 and mixed 1.66 to 1.48 to LB) and left 8 to 12 tasks unchanged.
+
