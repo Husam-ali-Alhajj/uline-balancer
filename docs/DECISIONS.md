@@ -30,9 +30,9 @@ Status: **Decided**, **Provisional** (the scaffold uses this value until the mee
 | Fitness cache bound | At most 20,000 chromosomes, least recently used dropped first (`FITNESS_CACHE_SIZE` in `ga/engine.py`); not a GA setting | Memory stays bounded on long runs; results are identical with any cache size |
 | D6 Special constraints | None in the MVP: no zoning, fixed tasks or parallel stations | Scope and time; the plain Type 1 problem is what the IE document and the GA design cover |
 | D7 Fitness | F = N + SI / (N x C), lower is better (`ga/fitness.py`, MASTER.md section 5) | Fewer stations always wins (the SI term is below 1), and among equal station counts the smoother balance wins |
-| D8 GA regression guard | A guard, not a performance claim. With the default settings and fixed seeds and instances: (a) the GA finds the exact optimum in at least 95% of all runs on 8- to 12-task instances (90 runs, all shapes counted together, because per shape one miss would already be the whole margin); (b) on 50-task chains its mean gap to the exact optimum is at most 0.5 stations. Checked on every CI run by `backend/tests/test_ga_quality_guard.py` (marked `slow`, about 25 s) | The thresholds sit below the measured values (99.8% and 0.18 stations, `docs/GA_DESIGN.md` section 9), so seed noise does not trip them but a GA change that clearly weakens the search does |
+| D8 GA regression guard | A guard, not a performance claim. With the default settings and fixed seeds and instances: (a) the GA finds the exact optimum in at least 95% of all runs on 8- to 12-task instances (90 runs, all shapes counted together, because per shape one miss would already be the whole margin); (b) on 50-task chains its mean gap to the exact optimum is at most 0.5 stations. Checked on every CI run by `backend/tests/test_ga_quality_guard.py` (marked `slow`, about 12 s) | The thresholds sit below the measured values (99.8% and 0.18 stations, `docs/GA_DESIGN.md` section 9), so seed noise does not trip them but a GA change that clearly weakens the search does |
 | Straight-line comparison | Report only: a script compares the U-line result with a straight-line balance for the report. No API or contract change | IE formulas document section 10 asks for the comparison; the app's users do not need it |
-| Guest-run cleanup | Guest runs (no owner) get a cleanup job. Details (age limit, how it is run) are set when it is built | Nobody can delete a guest run through the API, so without a job they stay in the database for ever |
+| Guest-run cleanup | Guest runs (no owner) get a cleanup job: runs that finished more than `GUEST_RUN_RETENTION_DAYS` days ago (default 7; 0 = off) are deleted at server start-up and by `python -m app.scripts.cleanup` | Nobody can delete a guest run through the API, so without a job they stay in the database for ever |
 
 ## User accounts design (D4, task A.2.8)
 
@@ -90,7 +90,7 @@ applies). Schema change: a new Alembic migration adds a nullable, indexed `owner
 - *Configuration:* a new env var `SUPABASE_URL` (`https://<project-ref>.supabase.co`). It is a public address,
   not a secret, but it lives in `backend/.env` so no project id is committed. If it is not set (tests, local
   without auth), every request is a guest and any token is rejected with `invalid_token`.
-- *Dependencies* (**approved by the integration engineer on 2026-11-27**, not installed yet): `PyJWT==2.15.1`
+- *Dependencies* (**approved by the integration engineer on 2026-11-27**): `PyJWT==2.15.1`
   (reads and checks tokens, and fetches the keys) and `cryptography==50.0.2` (the ES256 signature math), pinned on
   two separate lines; the `PyJWT[crypto]` extra would leave `cryptography` unpinned. Checked with a dry-run
   download for Linux x86_64, CPython 3.12 (binary wheels only): `pyjwt-2.15.1-py3-none-any.whl` and

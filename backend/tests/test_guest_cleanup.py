@@ -63,6 +63,17 @@ def test_cli_deletes_with_the_given_retention(client, capsys):  # noqa: ARG001
     assert "Deleted" in capsys.readouterr().out
 
 
+def test_cli_says_cleanup_is_off_at_zero(client, capsys):  # noqa: ARG001
+    old = _add("succeeded", 400 * 365)
+    assert cleanup.main(["--days", "0"]) == 0
+    out = capsys.readouterr().out
+    assert "guest cleanup is off" in out and "more than 0 days" not in out
+    assert old in _ids()  # nothing deleted
+    with SessionLocal() as session:
+        session.delete(session.get(Run, old))
+        session.commit()
+
+
 def test_cli_runs_as_a_module(tmp_path):
     env = os.environ | {"DATABASE_URL": f"sqlite:///{tmp_path}/cli.db", "SUPABASE_URL": ""}
     code = ("import sys; from app.db.models import Base; from app.db.session import engine; "

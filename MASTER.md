@@ -143,7 +143,7 @@ below 1 and one extra station is always worse than any smoothing gain.
 1. `POST /runs` validates the input, creates a run (`queued`), starts the solver, returns `202` and the run id.
 2. The worker sets `running`, runs the GA, and stores the result: `succeeded`, or `failed` with a safe message.
 3. The frontend polls `GET /runs/{id}` every 1.5 s until `succeeded` or `failed`. It can reload the page and keep polling.
-4. On server start, any run still `queued` or `running` is marked `failed` (`server_restarted`).
+4. On server start, any run still `queued` or `running` is marked `failed` (`server_restarted`), and guest runs older than `GUEST_RUN_RETENTION_DAYS` are deleted.
 
 **Endpoints**
 
@@ -241,7 +241,7 @@ Deliberately NOT used: Docker, Celery/Redis, microservices, Next.js, Prisma, Typ
 ## 11. Security rules (always apply)
 
 1. All input from the browser is untrusted. The backend validates everything (Pydantic) even if the frontend did.
-2. Limits: at most 50 tasks, request body limit, run time limit, cap on concurrent runs.
+2. Limits: at most 50 tasks, request body limit, run time limit, cap on concurrent runs, rate limit on `POST /runs` per IP.
 3. Secrets only in environment variables or `.env` files. `.env` is never committed. The database key is never in the frontend.
 4. Only the backend talks to the database. Use the ORM; never build SQL from strings.
 5. CORS allows only the frontend origin. HTTPS in deployment.
@@ -283,11 +283,9 @@ Known gaps:
   default settings takes about 0.35 to 0.85 s on average (single runs 0.24 to 1.2 s) on the development laptop,
   plugged in and idle.
 - The baseline heuristic is still a stub.
-- The straight-line comparison (for the report only, a script with no API change) is not built yet.
 - Frontend: no input form, no real U diagram and no sign-in yet. It does not repeat the backend's checks yet
   (cycle time longer than the total work content, GA-settings limits).
 - After a forced server kill, a GA worker notices within about 2 s and exits. A busy worker may still finish
   its run in that time; its write is ignored.
 - The server must run as one uvicorn process: the cap on active runs is kept per process.
-- Guest runs are never deleted yet (no cleanup job).
 - Not deployed yet; the deployment guide is not written.
