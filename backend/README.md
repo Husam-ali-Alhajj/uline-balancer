@@ -35,6 +35,41 @@ count is kept in memory in the one server process. The client IP is the connecti
 (deployment), set uvicorn's `FORWARDED_ALLOW_IPS` to the proxy's address so uvicorn takes the real client
 address from `X-Forwarded-For`. Without it, all users share the proxy's address and one limit.
 
+## Processes on Windows
+
+What runs: the uvicorn **server** process, and up to `MAX_WORKER_PROCESSES` **GA workers**, started with the first
+run and then kept waiting for the next one. With `--reload` there is also a **reloader** process, and the server
+is its child. Inside a virtual environment each of them can show up twice in Task Manager (the `.venv` launcher
+`python.exe` plus the real `python.exe`).
+
+- **Stop with Ctrl+C** in the terminal that runs the server. That ends everything within a second: the server,
+  the reloader and every GA worker, also one that is in the middle of a run (checked with and without
+  `--reload`, also after a reload). A GA worker may print a `KeyboardInterrupt` traceback while stopping; that
+  is harmless.
+- **Hard kill** (Task Manager, `Stop-Process`, a crash): GA workers notice within about 2 s that their server is
+  gone and exit by themselves. A result they were about to save is ignored.
+- **`--reload` is for development only** (the deployment command in `Procfile` has no `--reload`). Two ways it
+  can leave something behind: if the reloader process is killed hard, its server child keeps running and keeps
+  port 8000 busy; and if the server was started from a tool that ignores Ctrl+C (some IDE run buttons and
+  background shells), a reload never finishes, because on Windows the reloader stops the old server with a
+  Ctrl+C. Start it from a normal terminal.
+
+**Spot leftovers** (PowerShell):
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='python.exe'" |
+  Where-Object { $_.CommandLine -match 'uvicorn|spawn_main' } |
+  Select-Object ProcessId, ParentProcessId, CommandLine
+Get-NetTCPConnection -LocalPort 8000 -State Listen    # who holds the port
+```
+
+`spawn_main(parent_pid=N)` in a command line marks a GA worker or a `--reload` server; N is the process that
+started it. With `--reload`, the port can show the reloader's id even after the reloader is gone; the process
+that really holds it is the one with `spawn_main(parent_pid=<that id>)`.
+
+**End a leftover by hand**, after checking its command line is this project's: `Stop-Process -Id <ProcessId>`
+in PowerShell, `taskkill /PID <ProcessId> /F` in cmd, or Task Manager > Details > `python.exe` > End task.
+
 ## Check your work (run before every pull request)
 
 ```bash
