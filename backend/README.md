@@ -19,6 +19,12 @@ active runs (`MAX_ACTIVE_RUNS`) is enforced with a lock inside the process, so t
 could each accept runs up to the cap. The GA itself still uses several processes
 (`MAX_WORKER_PROCESSES`), started by the one server process.
 
+**Rate limit.** `POST /runs` accepts at most `RATE_LIMIT_RUNS_PER_MINUTE` requests (default 10, 0 = off) per
+client IP in any 60-second window; above it the answer is 429 `rate_limited` with a `Retry-After` header. The
+count is kept in memory in the one server process. The client IP is the connection address; behind a proxy
+(deployment), set uvicorn's `FORWARDED_ALLOW_IPS` to the proxy's address so uvicorn takes the real client
+address from `X-Forwarded-For`. Without it, all users share the proxy's address and one limit.
+
 ## Check your work (run before every pull request)
 
 ```bash

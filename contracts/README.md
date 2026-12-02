@@ -46,6 +46,7 @@ Every API error uses the standard format `{"error": {"code", "message", "details
 | `not_found` | 404 | No such run or path, or the run belongs to another user |
 | `run_in_progress` | 409 | A queued or running run cannot be deleted |
 | `too_many_active_runs` | 429 | `MAX_ACTIVE_RUNS` runs are already in progress; try again shortly |
+| `rate_limited` | 429 | This IP started more than `RATE_LIMIT_RUNS_PER_MINUTE` runs in the last 60 s; the `Retry-After` header gives the seconds to wait |
 | `invalid_token` | 401 | The sign-in token failed a check (signature, key, issuer, audience, malformed, sign-in not configured) |
 | `expired_token` | 401 | The sign-in token has expired; refresh it and retry |
 | `auth_unavailable` | 503 | The backend could not fetch Supabase's public keys to check the token; retry later |
