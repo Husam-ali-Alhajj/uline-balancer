@@ -21,8 +21,8 @@ In `frontend/.env` (never committed), next to `VITE_API_URL`:
   `.env`, code, comments or screenshots. The frontend has no use for it.
 - When either variable is missing, sign-in is off and every visitor is a guest.
 
-The Supabase JS client is the package `@supabase/supabase-js`. It is not installed yet; like every new
-dependency it is added only with the integration engineer's approval, pinned, with the lock file committed.
+The Supabase JS client is the package `@supabase/supabase-js`. It is not installed yet. It is approved
+(`docs/DECISIONS.md`, "Supabase JS client"): pin one exact version, commit the lock file, and run `npm audit` afterwards.
 
 ## 2. Sign-in and sign-out (email and password)
 

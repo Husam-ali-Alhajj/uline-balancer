@@ -1,0 +1,5 @@
+# Research-only dependencies (docs/DECISIONS.md, "Research-only dependencies"). Used by backend/research/ and
+# the benchmark scripts only; never installed in CI or in deployment. Install: pip install -r requirements-research.txt
+-r requirements-dev.txt
+ortools==9.15.6755
+openpyxl==3.1.5
