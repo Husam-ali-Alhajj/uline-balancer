@@ -19,13 +19,14 @@ lists the rules these items check.
 | 3b | 50-task limit (51 tasks) | **422** `validation_error`, field `tasks` | 2026-12-01 |
 | 3c | GA settings limits: `tournament_size` 21, `elitism_count` 21, `population_size` 501, `max_generations` 1001, `tournament_size` > `population_size`, `elitism_count` >= `population_size` | **422** `validation_error` for all six, each naming its field | 2026-12-01 |
 | 3d | Rate limit on `POST /runs` (10 per IP per 60 s) | The 11th `POST /runs` in a minute: **429** `rate_limited`, `Retry-After: 60`. Every `POST /runs` counts, including ones refused with 413 or 422 | 2026-12-01 |
-| 4 | Error responses contain no stack trace, file path or SQL | 18 error bodies checked (413, 422 x8, 404 x4, 405, 401, 429, 400 x2): none contains a trace, a path, SQL or a library name. All are in the standard format except Starlette's refused-preflight text "Disallowed CORS origin". Not checked: an unexpected 500 (none could be triggered); Starlette then answers a plain "Internal Server Error" without details | 2026-12-01 |
+| 4 | Error responses contain no stack trace, file path or SQL | 18 error bodies checked (413, 422 x8, 404 x4, 405, 401, 429, 400 x2): none contains a trace, a path, SQL or a library name. All are in the standard format except Starlette's refused-preflight text "Disallowed CORS origin". An unexpected exception: see 4b | 2026-12-01 |
+| 4b | Unexpected exception (a test-only route that raises, `tests/test_unexpected_errors.py`) | **500** `{"error": {"code": "internal_error", "message": "Unexpected server error", "details": []}}`; the allowed origin still gets `Access-Control-Allow-Origin`, another origin does not; the body has no traceback, exception text, path or SQL; the traceback is logged on the server. Without the catch middleware the same test fails | 2026-12-02 |
 | 5a | Code logs no headers, tokens or settings | The app's only log calls are 5 in `services/run_service.py`; they log run ids and error codes. Nothing logs headers, tokens, settings or `DATABASE_URL` | 2026-12-01 |
 | 5b | Logs at DEBUG: one signed-in run created, read, listed and deleted, plus one bad token; every logger at DEBUG, SQLAlchemy and psycopg included (185 lines) | Not found in the log: the access token, its signature, `DATABASE_URL`, the database password (plain or URL-encoded), the publishable key, either test user's password, the word "authorization". Found: the database host name (psycopg at DEBUG; public, not a secret). SQLAlchemy at DEBUG also logs row values (run inputs, owner ids), so it stays off in production | 2026-12-01 |
 | 6a | `.env` untracked | `backend/.env` and `frontend/.env` are not tracked and are ignored by `.gitignore` | 2026-12-01 |
 | 6b | Nothing secret in the git history (45 commits, all branches) | The real database URL and password, the publishable key, the test users' passwords and the project ref: none present. Patterns: 2 Postgres URLs with a password, both placeholders (`<password>`); 0 `sb_secret_`, 0 `sb_publishable_` values, 0 JWTs, 0 private keys | 2026-12-01 |
 | 7 | RLS on, no policies | `runs` and `alembic_version`: RLS on, 0 policies; roles `anon` and `authenticated` have neither SELECT nor INSERT privilege on either table | 2026-12-01 |
-| 8 | Known vulnerabilities in dependencies (`pip-audit` 2.10.1, run once from a throwaway environment, not added to the requirements) | `requirements.txt`, `requirements-dev.txt`, `requirements-ml.txt`: no known vulnerabilities. The installed development environment had two older indirect packages with advisories (`certifi` 2026.7.22, `opentelemetry-api` 1.45.1); a fresh install from the requirements already gets fixed versions | 2026-12-01 |
+| 8 | Known vulnerabilities in dependencies (`pip-audit` 2.10.1, run once from a throwaway environment, not added to the requirements) | `requirements.txt`, `requirements-dev.txt`, `requirements-ml.txt`: no known vulnerabilities. The installed development environment had two older indirect packages with advisories (`certifi` 2026.7.22, `opentelemetry-api` 1.45.1); a fresh install from the requirements already gets fixed versions. After updating them locally (`certifi` 2026.10.18, `opentelemetry-api` 1.45.2) the environment also has no known vulnerabilities | 2026-12-02 |
 
 ## Rate limit
 
@@ -37,6 +38,4 @@ proxy so that the real client address is used, and a client cannot choose its ow
 
 ## Not covered yet
 
-- An unexpected server error (500) is not in the standard error format (Starlette's plain text); it reveals no
-  details.
 - HTTPS and the deployed CORS origin: deployment is postponed (`docs/DECISIONS.md`, D12).

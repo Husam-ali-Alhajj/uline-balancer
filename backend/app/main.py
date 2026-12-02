@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -18,6 +19,9 @@ async def lifespan(_: FastAPI):  # noqa: ANN201
     get_executor()
     yield
     shutdown_executor()
+
+
+logger = logging.getLogger(__name__)
 
 
 app = FastAPI(title="U-Line Balancing API", version="0.1.0", lifespan=lifespan)
@@ -53,7 +57,21 @@ async def limit_run_rate(request: Request, call_next):  # noqa: ANN001, ANN201
     return await call_next(request)
 
 
-# Added after the size and rate limits so CORS headers are also present on their 413 and 429 responses.
+@app.middleware("http")
+async def catch_unexpected_errors(request: Request, call_next):  # noqa: ANN001, ANN201
+    # Registered after the other middleware and before CORS, so it wraps everything except CORS: an unexpected
+    # error still gets the standard format and CORS headers (Starlette's own handler sits outside CORS).
+    try:
+        return await call_next(request)
+    except Exception:
+        logger.exception("unhandled error on %s %s", request.method, request.url.path)  # traceback: server only
+        return JSONResponse(
+            status_code=500,
+            content={"error": {"code": "internal_error", "message": "Unexpected server error", "details": []}},
+        )
+
+
+# Added after the size and rate limits and the error catcher, so CORS headers are also on their responses.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.ALLOWED_ORIGINS,

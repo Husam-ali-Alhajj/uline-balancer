@@ -50,6 +50,7 @@ Every API error uses the standard format `{"error": {"code", "message", "details
 | `invalid_token` | 401 | The sign-in token failed a check (signature, key, issuer, audience, malformed, sign-in not configured) |
 | `expired_token` | 401 | The sign-in token has expired; refresh it and retry |
 | `auth_unavailable` | 503 | The backend could not fetch Supabase's public keys to check the token; retry later |
+| `internal_error` | 500 | An unexpected server error; the response has no details (they are logged on the server only) |
 | `http_error` | other 4xx/5xx | Any other HTTP error from the framework (for example 405 method not allowed) |
 
 **Run error codes.** These are not HTTP errors: `GET /runs/{id}` answers 200 with `status: "failed"` and
