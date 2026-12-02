@@ -76,6 +76,7 @@ def _hard_kill(pid: int) -> None:
     os.kill(pid, signal.SIGTERM if sys.platform == "win32" else signal.SIGKILL)
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(sys.platform != "win32" and shutil.which("ps") is None, reason="needs ps to list processes")
 def test_worker_exits_when_server_is_killed():
     tmp = tempfile.mkdtemp()

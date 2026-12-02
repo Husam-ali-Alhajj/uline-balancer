@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 import threading
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, null, select, update
+from sqlalchemy import delete, func, null, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import Run
@@ -85,6 +85,28 @@ def mark_stale_runs_failed() -> None:
             )
         )
         session.commit()
+
+
+def delete_old_guest_runs(retention_days: float, now: datetime | None = None) -> int:
+    """Delete guest runs (no owner) that finished more than `retention_days` ago; returns how many.
+
+    Nobody can delete a guest run through the API, so this keeps them from piling up (docs/DECISIONS.md,
+    "Guest-run cleanup"). Queued and running runs are never touched, and neither is any owned run.
+    A finished run without finished_at (not expected) counts from created_at. retention_days <= 0: off.
+    """
+    if retention_days <= 0:
+        return 0
+    cutoff = (now or _now()) - timedelta(days=retention_days)
+    with SessionLocal() as session:
+        outcome = session.execute(
+            delete(Run).where(
+                Run.owner_id.is_(None),
+                Run.status.not_in(ACTIVE),
+                func.coalesce(Run.finished_at, Run.created_at) < cutoff,
+            )
+        )
+        session.commit()
+        return outcome.rowcount
 
 
 def get_run(session: Session, run_id: str) -> Run | None:

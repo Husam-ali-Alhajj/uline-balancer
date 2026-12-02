@@ -5,12 +5,18 @@ Language: plain JavaScript (JSX). Read `../MASTER.md` first.
 
 ## Run it locally
 
+Needs Node 22 (what CI uses; check with `node --version`). Newer Node versions work too, but their npm can
+rewrite `package-lock.json`.
+
 ```bash
 cd frontend
 cp .env.example .env        # Windows: copy .env.example .env
-npm install                 # also creates public/mockServiceWorker.js (postinstall)
-npm run dev                 # http://localhost:5173
+npm ci                      # installs exactly package-lock.json (never rewrites it), like CI;
+                            # also creates public/mockServiceWorker.js (postinstall)
+npm run dev                 # http://localhost:5173 ; stop it with Ctrl+C
 ```
+
+Use `npm install <package>` only to add a dependency (with the integration engineer's approval), never for setup.
 
 With `VITE_USE_MOCKS=true` (default) the app runs against the mock API, no backend needed.
 Set it to `false` to use the real backend at `VITE_API_URL`.

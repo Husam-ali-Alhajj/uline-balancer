@@ -32,6 +32,7 @@ MAX_WORKER_PROCESSES = int(os.environ.get("MAX_WORKER_PROCESSES", "2"))
 MAX_ACTIVE_RUNS = int(os.environ.get("MAX_ACTIVE_RUNS", "4"))
 MAX_RUN_SECONDS = float(os.environ.get("MAX_RUN_SECONDS", "60"))
 MAX_BODY_BYTES = int(os.environ.get("MAX_BODY_BYTES", "1000000"))
+GUEST_RUN_RETENTION_DAYS = float(os.environ.get("GUEST_RUN_RETENTION_DAYS", "7"))  # 0 = keep guest runs
 RATE_LIMIT_RUNS_PER_MINUTE = int(os.environ.get("RATE_LIMIT_RUNS_PER_MINUTE", "10"))  # POST /runs per IP; 0 = off
 
 # Database connections per process (SQLAlchemy pool_size + max_overflow). The server serves the API;

@@ -3,6 +3,7 @@
 import itertools
 import random
 
+import pytest
 from helpers import instance_from_input, load_example, random_instance
 
 from app.ga.decoder import decode
@@ -34,6 +35,7 @@ def test_eight_task_example_needs_four_stations():
     assert check_solution(inst, result.stations) == []
 
 
+@pytest.mark.slow
 def test_matches_brute_force_over_all_decoded_permutations():
     rng = random.Random(606)
     for _ in range(200):

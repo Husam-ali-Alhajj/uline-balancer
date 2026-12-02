@@ -16,6 +16,8 @@ from app.services.rate_limit import SlidingWindowLimiter, retry_after_header
 @asynccontextmanager
 async def lifespan(_: FastAPI):  # noqa: ANN201
     run_service.mark_stale_runs_failed()
+    deleted = run_service.delete_old_guest_runs(config.GUEST_RUN_RETENTION_DAYS)
+    logger.info("deleted %d guest runs older than %g days", deleted, config.GUEST_RUN_RETENTION_DAYS)
     get_executor()
     yield
     shutdown_executor()

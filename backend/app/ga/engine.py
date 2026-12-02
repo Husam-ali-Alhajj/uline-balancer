@@ -50,8 +50,8 @@ def _settings(settings: dict) -> dict:
     return merged
 
 
-def _score(instance: Instance, chromosome: Sequence[str]) -> float:
-    stations = decode(instance, chromosome)
+def _score(instance: Instance, chromosome: Sequence[str], straight: bool = False) -> float:
+    stations = decode(instance, chromosome, straight)
     loads = [sum(instance.times[name] for name in station) for station in stations]
     metrics = compute_metrics(instance.cycle_time, loads)
     return compute_fitness(len(stations), metrics.smoothness_index, instance.cycle_time)
@@ -64,13 +64,13 @@ def greedy_chromosome(instance: Instance) -> list[str]:
     return sorted(instance.order, key=lambda name: (-instance.times[name], position[name]))
 
 
-def _place(instance: Instance, stations: list[list[str]]) -> list[list[Placement]]:
+def _place(instance: Instance, stations: list[list[str]], straight: bool = False) -> list[list[Placement]]:
     placed_stations: list[list[Placement]] = []
     assigned: set[str] = set()
     for group in stations:
-        placed = place_station(instance, group, assigned)
+        placed = place_station(instance, group, assigned, straight)
         if placed is None:
-            raise AssertionError("decoded station violates the U-line rule")
+            raise AssertionError("decoded station violates the precedence rule")
         placed_stations.append(placed)
         assigned.update(group)
     return placed_stations
@@ -83,8 +83,10 @@ def solve(
     progress: ProgressCallback | None = None,
     time_limit_s: float = 60.0,
     cache_size: int | None = FITNESS_CACHE_SIZE,
+    straight: bool = False,
 ) -> SolveOutcome:
-    """Run the GA. `cache_size` is for tests: 0 turns the cache off, None makes it unbounded."""
+    """Run the GA. `cache_size` is for tests: 0 turns the cache off, None makes it unbounded.
+    `straight` balances a straight line instead of a U-line (comparison scripts only; the API never sets it)."""
     started = time.perf_counter()
     used_seed = seed if seed is not None else random.randrange(2**31)
     rng = random.Random(used_seed)
@@ -102,7 +104,7 @@ def solve(
         if key in cache:
             cache.move_to_end(key)
             return cache[key]
-        value = _score(instance, chromosome)
+        value = _score(instance, chromosome, straight)
         if cache_size != 0:
             cache[key] = value
             if cache_size is not None and len(cache) > cache_size:
@@ -161,7 +163,7 @@ def solve(
             progress(generation, max_generations)
 
     return SolveOutcome(
-        stations=_place(instance, decode(instance, best_chromosome)),
+        stations=_place(instance, decode(instance, best_chromosome, straight), straight),
         generations_run=generation,
         stop_reason=stop_reason,
         best_fitness=best_fitness,

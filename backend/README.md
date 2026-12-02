@@ -4,15 +4,25 @@ Python 3.12, FastAPI, SQLAlchemy 2, Alembic. See `../MASTER.md` for the full pic
 
 ## Run it locally
 
+Needs Python 3.12 (what CI uses; 3.13 also works). Check with `python --version`. On Windows, if several
+versions are installed, create the environment with `py -3.12 -m venv .venv` instead of the second line.
+
 ```bash
 cd backend
 python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+source .venv/bin/activate            # Windows PowerShell or cmd: .venv\Scripts\activate
+                                     # Windows Git Bash: source .venv/Scripts/activate
 pip install -r requirements-dev.txt
 cp .env.example .env                 # Windows: copy .env.example .env
-alembic upgrade head                 # creates the tables (SQLite file by default)
-uvicorn app.main:app --reload        # http://localhost:8000/docs
+alembic upgrade head                 # creates the tables (SQLite file by default); runs 0001 to 0003
+uvicorn app.main:app --reload        # http://localhost:8000/docs ; stop it with Ctrl+C
 ```
+
+- PowerShell refuses `activate` with "running scripts is disabled": run
+  `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again.
+- On Windows the first request to `localhost` can take about 2 s (it tries IPv6 first; the server listens on
+  IPv4). `http://127.0.0.1:8000/docs` answers at once.
+- In every new terminal: `cd backend` and activate again before running anything.
 
 **Run exactly one uvicorn process** (no `--workers` above 1, here or in deployment). The cap on
 active runs (`MAX_ACTIVE_RUNS`) is enforced with a lock inside the process, so two server processes
@@ -29,7 +39,21 @@ address from `X-Forwarded-For`. Without it, all users share the proxy's address 
 
 ```bash
 ruff check .
-pytest
+pytest                               # everything, as CI runs it (a few minutes)
+pytest -m "not slow"                 # quick local run without the slow tests (about 15 s)
+```
+
+Tests that take about 5 s or more are marked `slow` (`pyproject.toml`). CI always runs all of them.
+
+## Guest-run cleanup
+
+Guest runs (no owner) that finished more than `GUEST_RUN_RETENTION_DAYS` days ago (default 7, 0 = keep them)
+are deleted every time the server starts. Queued and running runs and runs that belong to a user are never
+deleted. To run it by hand against the database in `.env`:
+
+```bash
+python -m app.scripts.cleanup              # uses GUEST_RUN_RETENTION_DAYS
+python -m app.scripts.cleanup --days 30
 ```
 
 ## Layout
@@ -42,6 +66,7 @@ pytest
 | `app/ga/` | the genetic algorithm | PURE Python, no web/DB imports |
 | `app/ml/` | recommender interface, rule-based version | PURE Python |
 | `app/db/` | SQLAlchemy models and session | tables change only via Alembic |
+| `app/scripts/` | small command-line tools (`python -m app.scripts.cleanup`) | call `app/services/`, no logic of their own |
 | `alembic/versions/` | migrations | never edit a merged migration |
 | `ml_training/` | ML training scripts (AI engineer) | not imported by `app/` |
 

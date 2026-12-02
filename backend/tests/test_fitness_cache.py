@@ -2,6 +2,7 @@
 
 import random
 
+import pytest
 from helpers import random_instance
 
 from app.ga import engine
@@ -13,9 +14,9 @@ SIZES = [0, 1_000, engine.FITNESS_CACHE_SIZE, None]  # off, small (evicts), defa
 def _run(inst, seed, size, monkeypatch, calls):
     original = engine._score
 
-    def counting(instance, chromosome):
+    def counting(instance, chromosome, straight=False):
         calls[size] = calls.get(size, 0) + 1
-        return original(instance, chromosome)
+        return original(instance, chromosome, straight)
 
     monkeypatch.setattr(engine, "_score", counting)
     outcome = engine.solve(inst, SETTINGS, seed=seed, time_limit_s=1e9, cache_size=size)
@@ -28,6 +29,7 @@ def _run(inst, seed, size, monkeypatch, calls):
     )
 
 
+@pytest.mark.slow
 def test_cache_size_does_not_change_results(monkeypatch):
     rng = random.Random(707)
     evicted = 0

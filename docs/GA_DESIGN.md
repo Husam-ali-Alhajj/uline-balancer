@@ -327,3 +327,44 @@ above).
   Compared with "Before", greedy seeding lowered the default gap on all three 50-task shapes (chain 0.38 to 0.23
   to the exact optimum; wide 0.73 to 0.47 and mixed 1.66 to 1.48 to LB) and left 8 to 12 tasks unchanged.
 
+## 10. Straight line vs U-line (report only)
+
+IE formulas document section 10 asks to compare the U-line with a straight line. This is for the report only:
+the API and the contracts always balance a U-line. The straight line uses the same code with one flag
+(`straight=True` in `is_eligible`, `place_station`, `decode`, `check_solution`, `engine.solve` and
+`solve_exact`): a task is eligible only when all its predecessors are done, so every task is on the front side.
+The U-line rule is not copied. `tests/test_straight_line.py` checks that straight solutions never use a back
+placement and always pass the straight-line check.
+
+**IE 8-task example (section 8, C = 10).** Straight line: 5 stations; U-line: 4. Both proven optimal by the exact
+solver, and the GA with default settings finds the same numbers for seeds 1 to 10. The example is two chains,
+A-B-C-D (7, 4, 6, 3) and E-F-G-H (6, 4, 5, 4). The U-line can put the first and the last task of a chain in one
+station (A + D = 10, G + H = 9); a straight line must follow each chain in order, so A (7) cannot be filled up
+and a fifth station is needed. This matches the plan (5 straight, 4 U-line).
+
+**Generated instances.** `python scripts/line_compare.py --workers 20` (run on 2026-12-02): the instances of
+section 9 (`ga_quality.py`, 30 per shape and size), default GA settings and seeds 1, 2, 3 for both lines.
+"U saves" counts the instances whose best U-line result over the three seeds has at least one station fewer
+than their best straight-line result; up to 12 tasks the same is shown for the exact optima.
+
+| shape | size | straight: mean stations | U-line: mean stations | U saves >= 1 station | exact straight | exact U-line | exact: U saves >= 1 station |
+|---|---|---|---|---|---|---|---|
+| chain | 8 | 5.40 | 5.00 | 40% | 5.40 | 5.00 | 40% |
+| wide | 8 | 4.80 | 4.77 | 3% | 4.80 | 4.77 | 3% |
+| mixed | 8 | 5.10 | 4.87 | 23% | 5.10 | 4.87 | 23% |
+| chain | 12 | 8.90 | 7.90 | 73% | 8.90 | 7.90 | 73% |
+| wide | 12 | 7.07 | 7.07 | 0% | 7.07 | 7.07 | 0% |
+| mixed | 12 | 7.23 | 6.92 | 33% | 7.23 | 6.90 | 33% |
+| chain | 50 | 34.90 | 30.67 | 100% | n/a | n/a | n/a |
+| wide | 50 | 28.17 | 28.00 | 10% | n/a | n/a | n/a |
+| mixed | 50 | 30.40 | 28.98 | 83% | n/a | n/a | n/a |
+
+- **The U-line saves the most where precedence is tight.** On chains it saves a station in 40% of the 8-task
+  instances, 73% at 12 tasks and every 50-task instance (4.2 stations on average). Mixed graphs are in between
+  (23%, 33%, 83%; 1.4 stations at 50 tasks). On wide graphs, where most tasks can go in any order anyway, a
+  straight line is almost as good (3%, 0%, 10%).
+- Up to 12 tasks the GA's averages equal the exact optima for both lines (one exception: 12-task mixed
+  U-line, 6.92 against 6.90), so the comparison measures the lines, not the GA. At 50 tasks both columns are GA
+  results with the same settings; section 9 shows the GA is close to optimal there, so the savings are an
+  estimate, not a proof.
+

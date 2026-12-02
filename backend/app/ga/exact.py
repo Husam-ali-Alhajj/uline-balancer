@@ -8,6 +8,8 @@ under the U-line rule (is_eligible in placement.py). Two facts keep the search s
     that is eligible stays eligible when more tasks are done.
   - Bound: stations used + ceil(remaining work / C) must be below the best solution found so far.
 A node or time limit stops the search; the result is then "unknown" (with the best solution found).
+With `straight=True` it solves the straight-line problem instead (same search, is_eligible without its back
+branch; both facts above still hold). Used only by the comparison scripts and tests.
 
 solve_chain: exact dynamic programming for a pure chain T1 -> T2 -> ... -> Tn. Under the U-line rule
 the unassigned tasks are always one contiguous run Ti..Tj, and a station takes some tasks from its
@@ -42,22 +44,22 @@ def _min_stations(work: float, cycle_time: float) -> int:
     return max(0, math.ceil(work / cycle_time - EPS))
 
 
-def _checked(instance: Instance, stations: list[list[str]]) -> list[list[str]]:
+def _checked(instance: Instance, stations: list[list[str]], straight: bool = False) -> list[list[str]]:
     ordered: list[list[str]] = []
     assigned: set[str] = set()
     for group in stations:
-        placed = place_station(instance, group, assigned)
+        placed = place_station(instance, group, assigned, straight)
         if placed is None:
-            raise AssertionError("exact solver built a station that violates the U-line rule")
+            raise AssertionError("exact solver built a station that violates the precedence rule")
         ordered.append([p.name for p in placed])
         assigned.update(group)
-    problems = check_solution(instance, ordered)
+    problems = check_solution(instance, ordered, straight)
     if problems:
         raise AssertionError(f"exact solver returned an invalid solution: {problems}")
     return ordered
 
 
-def _maximal_stations(instance, succ, assigned: frozenset[str]) -> list[frozenset[str]]:
+def _maximal_stations(instance, succ, assigned: frozenset[str], straight: bool = False) -> list[frozenset[str]]:
     """All maximal stations that can be opened after `assigned`, heaviest first."""
     free = [name for name in instance.order if name not in assigned]
     seen: set[frozenset[str]] = set()
@@ -70,7 +72,7 @@ def _maximal_stations(instance, succ, assigned: frozenset[str]) -> list[frozense
         for name in free:
             if name in station or load + instance.times[name] > instance.cycle_time + EPS:
                 continue
-            if is_eligible(instance, name, done, succ) is None:
+            if is_eligible(instance, name, done, succ, straight) is None:
                 continue
             extended = True
             bigger = station | {name}
@@ -86,14 +88,14 @@ def _maximal_stations(instance, succ, assigned: frozenset[str]) -> list[frozense
 
 
 def solve_exact(
-    instance: Instance, node_limit: int = NODE_LIMIT, time_limit_s: float = 30.0
+    instance: Instance, node_limit: int = NODE_LIMIT, time_limit_s: float = 30.0, straight: bool = False
 ) -> ExactResult:
     started = time.perf_counter()
     succ = instance.successors()
     total = sum(instance.times.values())
     lower = _min_stations(total, instance.cycle_time)
 
-    best = decode(instance, instance.order)  # a feasible start: the decoder on the input order
+    best = decode(instance, instance.order, straight)  # a feasible start: the decoder on the input order
     best_stations = [list(s) for s in best]
     nodes = 0
     limit_hit = False
@@ -110,7 +112,7 @@ def solve_exact(
         if reached.get(assigned, math.inf) <= len(path):
             return
         reached[assigned] = len(path)
-        for station in _maximal_stations(instance, succ, assigned):
+        for station in _maximal_stations(instance, succ, assigned, straight):
             nodes += 1
             if nodes > node_limit or time.perf_counter() - started > time_limit_s:
                 limit_hit = True
@@ -125,7 +127,7 @@ def solve_exact(
     search(frozenset(), total, [])
     if len(best_stations) == lower:
         limit_hit = False  # the lower bound proves the best solution optimal
-    stations = _checked(instance, best_stations)
+    stations = _checked(instance, best_stations, straight)
     return ExactResult("unknown" if limit_hit else "optimal", len(stations), stations, nodes)
 
 
