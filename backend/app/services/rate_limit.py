@@ -1,9 +1,16 @@
 """Rate limit for POST /runs: at most N requests per client IP in any 60-second window (sliding window).
 
 In memory and per process, which fits the rule that the server runs as one uvicorn process (MASTER.md section 14).
-The client IP is the connection address (request.client.host). Behind a proxy, uvicorn replaces it with the
-address from X-Forwarded-For, but only for proxies listed in its FORWARDED_ALLOW_IPS setting, so a client cannot
-pick its own address by sending that header.
+
+Which address is counted (client_key, setting CLIENT_IP_SOURCE):
+  - "connection" (default): the TCP peer, request.client.host. Uvicorn runs with --no-proxy-headers (Procfile),
+    so this is never rewritten from a header.
+  - "xff_last": the LAST entry of X-Forwarded-For, over all header lines; the connection address if there is no
+    usable entry. Behind a proxy that APPENDS the address it was connected from (Koyeb does), the last entry is
+    written by the proxy, not the client: a client's own "6.6.6.6" ends up in front of the real address. This is
+    safe only when that proxy is the only way to reach the app; on a host whose proxy does not append (or where
+    the app can be reached directly), the last entry is the client's own text and must not be used.
+Used only by the rate limiter; nothing else reads the client address.
 """
 
 from __future__ import annotations
@@ -46,6 +53,15 @@ class SlidingWindowLimiter:
     def _sweep(self, now: float) -> None:
         for key in [k for k, hits in self._hits.items() if not hits or hits[-1] <= now - self.window_s]:
             del self._hits[key]
+
+
+def client_key(forwarded_for: list[str], connection: str | None, source: str) -> str:
+    """The address the rate limiter counts. `forwarded_for` holds every X-Forwarded-For header line, in order."""
+    if source == "xff_last":
+        entries = [part.strip() for line in forwarded_for for part in line.split(",")]
+        if entries and entries[-1]:
+            return entries[-1]
+    return connection or "unknown"
 
 
 def retry_after_header(seconds: float) -> str:

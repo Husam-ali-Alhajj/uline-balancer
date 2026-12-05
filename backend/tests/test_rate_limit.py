@@ -3,8 +3,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main
-from app.services.rate_limit import SlidingWindowLimiter
+from app import config, main
+from app.services.rate_limit import SlidingWindowLimiter, client_key
 
 SMALL = {
     "tasks": [{"name": "A", "time": 4, "predecessors": []}, {"name": "B", "time": 3, "predecessors": ["A"]}],
@@ -62,3 +62,45 @@ def test_api_returns_429_rate_limited_with_retry_after(client, monkeypatch):
     assert other.post("/runs", json=SMALL).status_code == 202  # another IP is not affected
     assert first.get("/health").status_code == 200  # only POST /runs is limited
     assert first.post("/validate", json=SMALL).status_code == 200
+
+
+# ---- which address is counted (CLIENT_IP_SOURCE) ----
+
+def test_xff_last_uses_the_last_entry():
+    assert client_key(["1.1.1.1"], "10.0.0.9", "xff_last") == "1.1.1.1"
+
+
+def test_xff_last_ignores_a_spoofed_first_entry():
+    # the client sent "6.6.6.6"; the proxy appended the real address it saw
+    assert client_key(["6.6.6.6, 1.1.1.1"], "10.0.0.9", "xff_last") == "1.1.1.1"
+    assert client_key(["6.6.6.6", "1.1.1.1"], "10.0.0.9", "xff_last") == "1.1.1.1"  # same, as two header lines
+
+
+def test_xff_last_falls_back_to_the_connection_address():
+    assert client_key([], "10.0.0.9", "xff_last") == "10.0.0.9"
+    assert client_key(["1.1.1.1, "], "10.0.0.9", "xff_last") == "10.0.0.9"  # empty last entry
+    assert client_key([], None, "xff_last") == "unknown"
+
+
+def test_connection_mode_ignores_the_header():
+    assert client_key(["1.1.1.1"], "10.0.0.9", "connection") == "10.0.0.9"
+
+
+def test_api_xff_last_gives_each_last_entry_its_own_bucket(client, monkeypatch):
+    monkeypatch.setattr(main, "run_limiter", SlidingWindowLimiter(1))
+    monkeypatch.setattr(config, "CLIENT_IP_SOURCE", "xff_last")
+    proxy = TestClient(main.app, client=("10.0.0.9", 50000))  # every request arrives from the same proxy
+    assert proxy.post("/runs", json=SMALL, headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 202
+    assert proxy.post("/runs", json=SMALL, headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 429
+    spoof = {"X-Forwarded-For": "6.6.6.6, 1.1.1.1"}  # a fresh first entry does not give a fresh bucket
+    assert proxy.post("/runs", json=SMALL, headers=spoof).status_code == 429
+    assert proxy.post("/runs", json=SMALL, headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 202
+    assert proxy.post("/runs", json=SMALL).status_code == 202  # no header: the proxy's own address, a new bucket
+
+
+def test_api_connection_mode_ignores_x_forwarded_for(client, monkeypatch):
+    monkeypatch.setattr(main, "run_limiter", SlidingWindowLimiter(1))
+    monkeypatch.setattr(config, "CLIENT_IP_SOURCE", "connection")
+    same = TestClient(main.app, client=("10.0.0.7", 50000))
+    assert same.post("/runs", json=SMALL, headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 202
+    assert same.post("/runs", json=SMALL, headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 429

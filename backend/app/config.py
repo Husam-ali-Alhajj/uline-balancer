@@ -34,6 +34,14 @@ MAX_RUN_SECONDS = float(os.environ.get("MAX_RUN_SECONDS", "60"))
 MAX_BODY_BYTES = int(os.environ.get("MAX_BODY_BYTES", "1000000"))
 GUEST_RUN_RETENTION_DAYS = float(os.environ.get("GUEST_RUN_RETENTION_DAYS", "7"))  # 0 = keep guest runs
 RATE_LIMIT_RUNS_PER_MINUTE = int(os.environ.get("RATE_LIMIT_RUNS_PER_MINUTE", "10"))  # POST /runs per IP; 0 = off
+# Which address the rate limiter counts (services/rate_limit.py client_key):
+#   "connection": the TCP peer (default; right when nothing sits in front of the app),
+#   "xff_last":   the LAST entry of X-Forwarded-For (only behind a proxy that appends the real client address
+#                 and is the only way to reach the app, such as Koyeb; docs/DEPLOYMENT.md says why).
+CLIENT_IP_SOURCES = ("connection", "xff_last")
+CLIENT_IP_SOURCE = os.environ.get("CLIENT_IP_SOURCE", "connection").strip()
+if CLIENT_IP_SOURCE not in CLIENT_IP_SOURCES:
+    raise ValueError(f"CLIENT_IP_SOURCE must be one of {', '.join(CLIENT_IP_SOURCES)}, not {CLIENT_IP_SOURCE!r}")
 
 # Database connections per process (SQLAlchemy pool_size + max_overflow). The server serves the API;
 # a GA worker needs one connection at a time. Total = server + MAX_WORKER_PROCESSES x worker, which
