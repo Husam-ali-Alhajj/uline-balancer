@@ -23,6 +23,7 @@ M defaults to n, a valid upper bound: one task per station, in precedence order,
 
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import dataclass
 from decimal import Decimal
@@ -41,6 +42,8 @@ class UnfoldedResult:
     stations: list[list[str]]  # used stations in order; tasks in input order
     entry: dict[str, bool]  # z_i of the solution (True = entry leg)
     seconds: float
+    bound: int | None = None  # proven lower bound on the station count (equals num_stations when optimal)
+    deterministic_seconds: float = 0.0  # CP-SAT's own work measure, the same on every machine and run
 
 
 def scale_factor(instance: Instance) -> int:
@@ -59,10 +62,23 @@ def solve_unfolded(
     fixed: list[list[str]] | None = None,
     time_limit_s: float = 30.0,
     workers: int = 8,
+    hint: list[list[str]] | None = None,
+    deterministic_limit: float | None = None,
+    batch_limit: int | None = None,
+    random_seed: int = 0,
+    interleave: bool = False,
 ) -> UnfoldedResult:
     """Solve section 6. With `fixed` (a list of stations), x_ij is fixed to that assignment, so the call only
-    asks whether the assignment is feasible in the model (and returns its station count).
-    `seconds` covers building and solving the model."""
+    asks whether the assignment is feasible in the model (and returns its station count). `hint` (a feasible
+    list of stations, e.g. the greedy start) is passed to CP-SAT as a starting point; it changes no constraint.
+    `seconds` covers building and solving the model.
+    Reproducible runs: pass `deterministic_limit` (CP-SAT's max_deterministic_time, a work measure, not wall
+    time); the wall-clock limit is then not set, so the result cannot depend on machine speed or load. With more
+    than one worker, also pass `interleave=True` (CP-SAT's interleave_search); the normal parallel portfolio
+    shares solutions between threads as they come and is not deterministic. `random_seed` is fixed either way.
+    `batch_limit` (CP-SAT's max_num_deterministic_batches, interleaved search only) stops after a fixed number of
+    batches. It is the strictest choice: the deterministic-time readout varies a little between runs, so a
+    `deterministic_limit` can, rarely, stop one batch earlier or later."""
     started = time.perf_counter()
     names = list(instance.order)
     m = max_stations or len(names)
@@ -99,9 +115,26 @@ def solve_unfolded(
             for i in group:
                 model.add(x[i, j] == 1)
 
+    if hint is not None:
+        station_of = {i: j for j, group in enumerate(hint, start=1) for i in group}
+        for i in names:
+            for j in stations:
+                model.add_hint(x[i, j], station_of[i] == j)
+        for j in stations:
+            model.add_hint(y[j], j <= len(hint))
+
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit_s
+    if deterministic_limit is None and batch_limit is None:
+        solver.parameters.max_time_in_seconds = time_limit_s
+    if deterministic_limit is not None:
+        solver.parameters.max_deterministic_time = deterministic_limit
+    if batch_limit is not None:
+        if not interleave:
+            raise ValueError("batch_limit needs interleave=True")
+        solver.parameters.max_num_deterministic_batches = batch_limit
     solver.parameters.num_workers = workers
+    solver.parameters.random_seed = random_seed
+    solver.parameters.interleave_search = interleave
     code = solver.solve(model)
     seconds = time.perf_counter() - started
 
@@ -111,9 +144,11 @@ def solve_unfolded(
         cp_model.INFEASIBLE: "infeasible",
     }.get(code, "unknown")
     if status not in ("optimal", "feasible"):
-        return UnfoldedResult(status, None, [], {}, seconds)
+        return UnfoldedResult(status, None, [], {}, seconds, None, solver.response_proto.deterministic_time)
+    bound = math.ceil(solver.best_objective_bound - 1e-6)  # station counts are integers
 
     used = [j for j in stations if solver.value(y[j])]
     groups = [[i for i in names if solver.value(x[i, j])] for j in used]
     entry = {i: bool(solver.value(z[i])) for i in names}
-    return UnfoldedResult(status, round(solver.objective_value), groups, entry, seconds)
+    return UnfoldedResult(status, round(solver.objective_value), groups, entry, seconds, bound,
+                          solver.response_proto.deterministic_time)
