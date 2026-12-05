@@ -278,10 +278,9 @@ and in another terminal `cd frontend && npm install && npm run dev`.
 Known gaps:
 
 - GA quality: on small problems (8 to 12 tasks) the default settings find the proven optimum in almost every
-  run. On 50 tasks they end on average 0 to 0.3 stations above the best known result. N_min is often not
-  reachable at all: on 50-task chains the optimum is on average 3 stations above it. A 50-task run with the
-  default settings takes about 0.35 to 0.85 s on average (single runs 0.24 to 1.2 s) on the development laptop,
-  plugged in and idle.
+  run; on 50 tasks they end some way above the best known result. N_min is often not reachable at all, most
+  clearly on 50-task chains. The figures are in `docs/results/` (`docs/results/README.md`: figures 1 to 3 for GA
+  quality, 6 for N_min, 14 for the runtime of a 50-task run).
 - The baseline heuristic is still a stub.
 - Frontend: no input form, no real U diagram and no sign-in yet. It does not repeat the backend's checks yet
   (cycle time longer than the total work content, GA-settings limits).

@@ -9,7 +9,7 @@ Reference per instance: the exact optimum for chains (DP) and for up to 12 tasks
 wide and mixed graphs, the best result max settings found (1 run, seed 1; it stops on the 60 s time limit, so the
 reference can differ slightly on a slower or faster machine). Each variant runs with GA seeds 1, 2, 3 at the
 default settings. Gap = stations - reference. Runtimes are under parallel load: compare them only with each
-other (the idle single-process timing is in docs/GA_DESIGN.md section 9).
+other (the single-process timing is docs/results/timing_machine_dependent.md, from scripts/make_results.py).
 
 Variants: "after" is the real engine (app/ga/engine.py). The others use `_solve` below, a copy of the GA loop
 with switches, so changes that were tried and rejected can still be measured:

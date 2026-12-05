@@ -1,7 +1,9 @@
 # Unfolded-U model (IE section 6) vs exact.py: agreement report
 
 Task A.4.4, research only (nothing in `backend/app/` changed). Run on 2026-12-02.
-Raw data: `docs/results/unfolded_u_agreement.json` (every instance, its result and timings).
+**The reproducible table is `agreement.md` in the results pack** (`python scripts/make_results.py --table
+agreement`); quote counts from there. This note explains the model and the argument. Raw data of the 2026-12-02
+run, with its solver times: `docs/results/unfolded_u_agreement.json`.
 
 **Result: 288 of 288 instances agree.** Both solvers prove the same optimal station count on every instance,
 every CP-SAT solution passes `check_solution`, and every exact.py solution is feasible in the CP-SAT model with

@@ -11,6 +11,8 @@ A node or time limit stops the search; the result is then "unknown" (with the be
 With `straight=True` it solves the straight-line problem instead (same search, is_eligible without its back
 branch; both facts above still hold). Used only by the comparison scripts and tests.
 
+solve_chain_straight: the straight-line optimum for a pure chain, by greedy packing (proof in its docstring).
+
 solve_chain: exact dynamic programming for a pure chain T1 -> T2 -> ... -> Tn. Under the U-line rule
 the unassigned tasks are always one contiguous run Ti..Tj, and a station takes some tasks from its
 front end and some from its back end. DP over (front index, back index) is therefore exact.
@@ -143,6 +145,38 @@ def chain_order(instance: Instance) -> list[str] | None:
     while succ[chain[-1]]:
         chain.append(succ[chain[-1]][0])
     return chain if len(chain) == len(instance.order) else None
+
+
+def solve_chain_straight(instance: Instance) -> ExactResult:
+    """Exact straight-line optimum for a pure chain T1 -> T2 -> ... -> Tn, by greedy packing: each station takes
+    the next tasks of the chain, in order, while they fit in C.
+
+    Why it is optimal:
+    - In a straight line a task can be placed only after its predecessor, so after any number of stations the
+      assigned tasks are a prefix T1..Tf of the chain, and every station is one contiguous run of the chain.
+    - Let g_k be the length of the prefix covered by the first k greedy stations, and f_k the same for any other
+      feasible solution. Claim: f_k <= g_k for every k. True for k = 0 (both 0). If f_(k-1) <= g_(k-1), the
+      other solution's station k holds T(f_(k-1)+1)..T(f_k) within C. If f_k <= g_(k-1) we are done. Otherwise the
+      greedy station k starts at T(g_(k-1)+1), and T(g_(k-1)+1)..T(f_k) is part of that same run, so it also
+      fits (times are positive); the greedy station takes every next task that fits, so g_k >= f_k.
+    - So when any solution covers the chain with k stations (f_k = n), the greedy has too (g_k = n): greedy
+      packing uses the fewest stations.
+    """
+    chain = chain_order(instance)
+    if chain is None:
+        raise ValueError("solve_chain_straight needs a pure chain")
+    stations: list[list[str]] = []
+    load = math.inf
+    for name in chain:
+        time_ = instance.times[name]
+        if load + time_ <= instance.cycle_time + EPS:
+            stations[-1].append(name)
+            load += time_
+        else:
+            stations.append([name])
+            load = time_
+    stations = _checked(instance, stations, straight=True)
+    return ExactResult("optimal", len(stations), stations)
 
 
 def solve_chain(instance: Instance) -> ExactResult:

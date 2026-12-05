@@ -1,7 +1,7 @@
 """The IE benchmark workbook is read directly and its Parameters sheet matches the app (task A.4.5).
 
 Research only: skipped without requirements-research.txt (openpyxl, ortools), as in CI.
-The full benchmark: python scripts/benchmark.py (docs/results/benchmark.md).
+The full benchmark table: python scripts/make_results.py --table benchmark (docs/results/benchmark.md).
 """
 
 import sys

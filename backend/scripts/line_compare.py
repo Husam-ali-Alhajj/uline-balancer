@@ -1,5 +1,9 @@
 """Straight line vs U-line (IE formulas document section 10; report only, not part of the app). From backend/:
 
+Superseded for the report by `python scripts/make_results.py --table line` (docs/results/line.md), which also
+makes chain rows exact at 50 tasks. Kept for its process-pool run of the GA on both lines.
+
+
     python scripts/line_compare.py [--workers 14]
 
 Same instances as ga_quality.py (sizes 8, 12 and 50; chain, wide, mixed; 30 instances each), the same default GA

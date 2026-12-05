@@ -144,11 +144,11 @@ def _stats(values: list[float]) -> dict:
             "max": round(max(values), 4)}
 
 
-def run() -> dict:
+def run(sizes: tuple[int, ...] = SIZES, per_size: int = PER_SIZE) -> dict:
     rows = []
     for shape in SHAPES:
-        for n in SIZES:
-            for index in range(PER_SIZE):
+        for n in sizes:
+            for index in range(per_size):
                 inst = make_instance(shape, n, index)
                 row = {"shape": shape, "n": n, "index": index, **compare(inst)}
                 if not row["ok"]:
@@ -166,7 +166,7 @@ def run() -> dict:
         "seconds": {
             solver: {
                 "all": _stats([r[key] for r in rows]),
-                "10_tasks": _stats([r[key] for r in rows if r["n"] == 10]),
+                "10_tasks": _stats([r[key] for r in rows if r["n"] == 10]) if 10 in sizes else None,
             }
             for solver, key in (("cp_sat", "model_seconds"), ("exact_py", "exact_seconds"))
         },

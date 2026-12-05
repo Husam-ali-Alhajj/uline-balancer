@@ -1,7 +1,8 @@
 """D8 regression guard (docs/DECISIONS.md): fails when a GA change makes the default settings clearly worse.
 
-This is a guard, not a performance claim: the thresholds sit below what was measured (99.8% and 0.18 stations,
-docs/GA_DESIGN.md section 9), so seed noise does not trip it, but a real regression does.
+This is a guard, not a performance claim: the thresholds sit below what was measured (99.8%, i.e. 808 of 810 runs,
+in docs/results/quality.md; 0.18 stations on set B in docs/GA_DESIGN.md section 9, design history), so seed noise
+does not trip it, but a real regression does.
   (a) the GA finds the exact optimum in at least 95% of all runs on 8- to 12-task instances (all shapes together);
   (b) on 50-task chains, the mean gap to the exact optimum is at most 0.5 stations.
 Instances come from scripts/ga_quality.py (same generator as the measurement; final set B), with fixed seeds.
