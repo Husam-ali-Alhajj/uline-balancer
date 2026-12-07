@@ -10,7 +10,7 @@ from app.api import health, runs, validate
 from app.api.errors import register_error_handlers
 from app.services import run_service
 from app.services.executor import get_executor, shutdown_executor
-from app.services.rate_limit import SlidingWindowLimiter, client_key, retry_after_header
+from app.services.rate_limit import SlidingWindowLimiter, client_key, diag_line, retry_after_header
 
 
 @asynccontextmanager
@@ -48,8 +48,9 @@ run_limiter = SlidingWindowLimiter(config.RATE_LIMIT_RUNS_PER_MINUTE)
 async def limit_run_rate(request: Request, call_next):  # noqa: ANN001, ANN201
     # Every POST /runs counts, also one that fails validation later (POST /validate is not limited).
     if request.method == "POST" and request.url.path.rstrip("/") == "/runs":
-        key = client_key(request.headers.getlist("x-forwarded-for"),
-                         request.client.host if request.client else None, config.CLIENT_IP_SOURCE)
+        connection = request.client.host if request.client else None
+        key = client_key(request.headers, connection, config.CLIENT_IP_SOURCE)
+        logger.warning(diag_line(request.headers, connection, key))  # TEMPORARY diagnostic: remove (A.4.2)
         wait = run_limiter.check(key)
         if wait > 0:
             return JSONResponse(

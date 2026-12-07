@@ -37,11 +37,13 @@ RATE_LIMIT_RUNS_PER_MINUTE = int(os.environ.get("RATE_LIMIT_RUNS_PER_MINUTE", "1
 # Which address the rate limiter counts (services/rate_limit.py client_key):
 #   "connection": the TCP peer (default; right when nothing sits in front of the app),
 #   "xff_last":   the LAST entry of X-Forwarded-For (only behind a proxy that appends the real client address
-#                 and is the only way to reach the app, such as Koyeb; docs/DEPLOYMENT.md says why).
-CLIENT_IP_SOURCES = ("connection", "xff_last")
+#                 and is the only way to reach the app; docs/DEPLOYMENT.md says why),
+#   "header:<Name>": the value of that header, e.g. header:True-Client-IP (only when the host's proxy sets it and
+#                 overwrites a value the client sent).
 CLIENT_IP_SOURCE = os.environ.get("CLIENT_IP_SOURCE", "connection").strip()
-if CLIENT_IP_SOURCE not in CLIENT_IP_SOURCES:
-    raise ValueError(f"CLIENT_IP_SOURCE must be one of {', '.join(CLIENT_IP_SOURCES)}, not {CLIENT_IP_SOURCE!r}")
+if not (CLIENT_IP_SOURCE in ("connection", "xff_last")
+        or (CLIENT_IP_SOURCE.startswith("header:") and CLIENT_IP_SOURCE[len("header:"):].strip())):
+    raise ValueError(f"CLIENT_IP_SOURCE must be connection, xff_last or header:<Name>, not {CLIENT_IP_SOURCE!r}")
 
 # Database connections per process (SQLAlchemy pool_size + max_overflow). The server serves the API;
 # a GA worker needs one connection at a time. Total = server + MAX_WORKER_PROCESSES x worker, which

@@ -10,16 +10,22 @@ Which address is counted (client_key, setting CLIENT_IP_SOURCE):
     written by the proxy, not the client: a client's own "6.6.6.6" ends up in front of the real address. This is
     safe only when that proxy is the only way to reach the app; on a host whose proxy does not append (or where
     the app can be reached directly), the last entry is the client's own text and must not be used.
+  - "header:<Name>": the value of that header (e.g. header:True-Client-IP); the connection address if it is
+    missing or empty. Safe only when the host's proxy sets that header and replaces any value the client sent.
 Used only by the rate limiter; nothing else reads the client address.
 """
 
 from __future__ import annotations
 
+import hashlib  # TEMPORARY diagnostic: remove with diag_line
 import math
+import secrets  # TEMPORARY diagnostic: remove with diag_line
 import threading
 import time
 from collections import deque
 from collections.abc import Callable
+
+from starlette.datastructures import Headers
 
 WINDOW_SECONDS = 60.0
 _SWEEP_AT = 10_000  # tracked IPs before idle ones are dropped, so memory stays bounded
@@ -55,13 +61,35 @@ class SlidingWindowLimiter:
             del self._hits[key]
 
 
-def client_key(forwarded_for: list[str], connection: str | None, source: str) -> str:
-    """The address the rate limiter counts. `forwarded_for` holds every X-Forwarded-For header line, in order."""
+def client_key(headers: Headers, connection: str | None, source: str) -> str:
+    """The address the rate limiter counts (see the module docstring for `source`)."""
     if source == "xff_last":
-        entries = [part.strip() for line in forwarded_for for part in line.split(",")]
+        entries = [part.strip() for line in headers.getlist("x-forwarded-for") for part in line.split(",")]
         if entries and entries[-1]:
             return entries[-1]
+    elif source.startswith("header:"):
+        value = (headers.get(source[len("header:"):].strip()) or "").strip()
+        if value:
+            return value
     return connection or "unknown"
+
+
+# ---- TEMPORARY diagnostic (deployment check, task A.4.2): REMOVE after the proxy headers are understood ----
+_DIAG_SALT = secrets.token_bytes(16)  # per process: hashes compare within one run, cannot be reversed offline
+
+
+def _diag_hash(value: str | None) -> str:
+    return hashlib.sha256(_DIAG_SALT + value.strip().encode()).hexdigest()[:8] if value else "-"
+
+
+def diag_line(headers: Headers, connection: str | None, key: str) -> str:
+    """Short salted hashes of the client-address headers, never the addresses themselves."""
+    xff = [part for line in headers.getlist("x-forwarded-for") for part in line.split(",")]
+    return (f"TEMP-DIAG rate-limit xff_entries={len(xff)} xff=[{','.join(_diag_hash(p) for p in xff)}] "
+            f"true_client_ip={_diag_hash(headers.get('true-client-ip'))} "
+            f"cf_connecting_ip={_diag_hash(headers.get('cf-connecting-ip'))} "
+            f"connection={_diag_hash(connection)} key={_diag_hash(key)}")
+# ---- end of TEMPORARY diagnostic ----
 
 
 def retry_after_header(seconds: float) -> str:

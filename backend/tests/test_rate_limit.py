@@ -2,6 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.datastructures import Headers
 
 from app import config, main
 from app.services.rate_limit import SlidingWindowLimiter, client_key
@@ -66,24 +67,29 @@ def test_api_returns_429_rate_limited_with_retry_after(client, monkeypatch):
 
 # ---- which address is counted (CLIENT_IP_SOURCE) ----
 
+def xff(*lines: str) -> Headers:
+    """Headers holding these X-Forwarded-For lines."""
+    return Headers(raw=[(b"x-forwarded-for", line.encode()) for line in lines])
+
+
 def test_xff_last_uses_the_last_entry():
-    assert client_key(["1.1.1.1"], "10.0.0.9", "xff_last") == "1.1.1.1"
+    assert client_key(xff("1.1.1.1"), "10.0.0.9", "xff_last") == "1.1.1.1"
 
 
 def test_xff_last_ignores_a_spoofed_first_entry():
     # the client sent "6.6.6.6"; the proxy appended the real address it saw
-    assert client_key(["6.6.6.6, 1.1.1.1"], "10.0.0.9", "xff_last") == "1.1.1.1"
-    assert client_key(["6.6.6.6", "1.1.1.1"], "10.0.0.9", "xff_last") == "1.1.1.1"  # same, as two header lines
+    assert client_key(xff("6.6.6.6, 1.1.1.1"), "10.0.0.9", "xff_last") == "1.1.1.1"
+    assert client_key(xff("6.6.6.6", "1.1.1.1"), "10.0.0.9", "xff_last") == "1.1.1.1"  # same, as two header lines
 
 
 def test_xff_last_falls_back_to_the_connection_address():
-    assert client_key([], "10.0.0.9", "xff_last") == "10.0.0.9"
-    assert client_key(["1.1.1.1, "], "10.0.0.9", "xff_last") == "10.0.0.9"  # empty last entry
-    assert client_key([], None, "xff_last") == "unknown"
+    assert client_key(Headers(), "10.0.0.9", "xff_last") == "10.0.0.9"
+    assert client_key(xff("1.1.1.1, "), "10.0.0.9", "xff_last") == "10.0.0.9"  # empty last entry
+    assert client_key(Headers(), None, "xff_last") == "unknown"
 
 
 def test_connection_mode_ignores_the_header():
-    assert client_key(["1.1.1.1"], "10.0.0.9", "connection") == "10.0.0.9"
+    assert client_key(xff("1.1.1.1"), "10.0.0.9", "connection") == "10.0.0.9"
 
 
 def test_api_xff_last_gives_each_last_entry_its_own_bucket(client, monkeypatch):
@@ -104,3 +110,27 @@ def test_api_connection_mode_ignores_x_forwarded_for(client, monkeypatch):
     same = TestClient(main.app, client=("10.0.0.7", 50000))
     assert same.post("/runs", json=SMALL, headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 202
     assert same.post("/runs", json=SMALL, headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 429
+
+
+def test_header_mode_uses_that_header():
+    headers = Headers({"True-Client-IP": " 3.3.3.3 ", "X-Forwarded-For": "1.1.1.1"})
+    assert client_key(headers, "10.0.0.9", "header:True-Client-IP") == "3.3.3.3"
+    assert client_key(headers, "10.0.0.9", "header:true-client-ip") == "3.3.3.3"  # header names ignore case
+
+
+def test_header_mode_falls_back_to_the_connection_address():
+    assert client_key(Headers({"X-Forwarded-For": "1.1.1.1"}), "10.0.0.9", "header:True-Client-IP") == "10.0.0.9"
+    assert client_key(Headers({"True-Client-IP": " "}), "10.0.0.9", "header:True-Client-IP") == "10.0.0.9"
+
+
+def test_connection_mode_ignores_the_named_header():
+    assert client_key(Headers({"True-Client-IP": "3.3.3.3"}), "10.0.0.9", "connection") == "10.0.0.9"
+
+
+def test_api_header_mode_counts_the_header(client, monkeypatch):
+    monkeypatch.setattr(main, "run_limiter", SlidingWindowLimiter(1))
+    monkeypatch.setattr(config, "CLIENT_IP_SOURCE", "header:True-Client-IP")
+    proxy = TestClient(main.app, client=("10.0.0.9", 50000))
+    assert proxy.post("/runs", json=SMALL, headers={"True-Client-IP": "3.3.3.3"}).status_code == 202
+    assert proxy.post("/runs", json=SMALL, headers={"True-Client-IP": "3.3.3.3"}).status_code == 429
+    assert proxy.post("/runs", json=SMALL, headers={"True-Client-IP": "4.4.4.4"}).status_code == 202
