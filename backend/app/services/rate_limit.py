@@ -17,9 +17,7 @@ Used only by the rate limiter; nothing else reads the client address.
 
 from __future__ import annotations
 
-import hashlib  # TEMPORARY diagnostic: remove with diag_line
 import math
-import secrets  # TEMPORARY diagnostic: remove with diag_line
 import threading
 import time
 from collections import deque
@@ -73,23 +71,6 @@ def client_key(headers: Headers, connection: str | None, source: str) -> str:
             return value
     return connection or "unknown"
 
-
-# ---- TEMPORARY diagnostic (deployment check, task A.4.2): REMOVE after the proxy headers are understood ----
-_DIAG_SALT = secrets.token_bytes(16)  # per process: hashes compare within one run, cannot be reversed offline
-
-
-def _diag_hash(value: str | None) -> str:
-    return hashlib.sha256(_DIAG_SALT + value.strip().encode()).hexdigest()[:8] if value else "-"
-
-
-def diag_line(headers: Headers, connection: str | None, key: str) -> str:
-    """Short salted hashes of the client-address headers, never the addresses themselves."""
-    xff = [part for line in headers.getlist("x-forwarded-for") for part in line.split(",")]
-    return (f"TEMP-DIAG rate-limit xff_entries={len(xff)} xff=[{','.join(_diag_hash(p) for p in xff)}] "
-            f"true_client_ip={_diag_hash(headers.get('true-client-ip'))} "
-            f"cf_connecting_ip={_diag_hash(headers.get('cf-connecting-ip'))} "
-            f"connection={_diag_hash(connection)} key={_diag_hash(key)}")
-# ---- end of TEMPORARY diagnostic ----
 
 
 def retry_after_header(seconds: float) -> str:

@@ -10,7 +10,7 @@ from app.api import health, runs, validate
 from app.api.errors import register_error_handlers
 from app.services import run_service
 from app.services.executor import get_executor, shutdown_executor
-from app.services.rate_limit import SlidingWindowLimiter, client_key, diag_line, retry_after_header
+from app.services.rate_limit import SlidingWindowLimiter, client_key, retry_after_header
 
 
 @asynccontextmanager
@@ -50,7 +50,6 @@ async def limit_run_rate(request: Request, call_next):  # noqa: ANN001, ANN201
     if request.method == "POST" and request.url.path.rstrip("/") == "/runs":
         connection = request.client.host if request.client else None
         key = client_key(request.headers, connection, config.CLIENT_IP_SOURCE)
-        logger.warning(diag_line(request.headers, connection, key))  # TEMPORARY diagnostic: remove (A.4.2)
         wait = run_limiter.check(key)
         if wait > 0:
             return JSONResponse(
