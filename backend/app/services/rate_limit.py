@@ -6,12 +6,12 @@ Which address is counted (client_key, setting CLIENT_IP_SOURCE):
   - "connection" (default): the TCP peer, request.client.host. Uvicorn runs with --no-proxy-headers (Procfile),
     so this is never rewritten from a header.
   - "xff_last": the LAST entry of X-Forwarded-For, over all header lines; the connection address if there is no
-    usable entry. Behind a proxy that APPENDS the address it was connected from (Koyeb does), the last entry is
-    written by the proxy, not the client: a client's own "6.6.6.6" ends up in front of the real address. This is
-    safe only when that proxy is the only way to reach the app; on a host whose proxy does not append (or where
-    the app can be reached directly), the last entry is the client's own text and must not be used.
-  - "header:<Name>": the value of that header (e.g. header:True-Client-IP); the connection address if it is
-    missing or empty. Safe only when the host's proxy sets that header and replaces any value the client sent.
+    usable entry. Right only where the outermost proxy appends the client's address and nothing appends after
+    it. NOT on Render: there the last entry is one of Render's own proxies (shared by all clients, and it
+    changes), and the client's own entries come first (docs/DEPLOYMENT.md, "Client address").
+  - "header:<Name>": the value of that header; the connection address if it is missing or empty. Safe only when
+    the host's edge sets that header, replaces any value the client sent, and is the only way to reach the app.
+    Used on Render as header:True-Client-IP (measured: one value per client, a client's fake value replaced).
 Used only by the rate limiter; nothing else reads the client address.
 """
 
