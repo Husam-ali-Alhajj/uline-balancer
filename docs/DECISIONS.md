@@ -47,8 +47,8 @@ Sources: the Supabase Auth docs (`guides/auth/signing-keys`, `guides/auth/jwts`,
 **1. Guest runs (no token).** Allowed. `owner_id` is NULL. The run is reachable only by its id (a random UUID4,
 so it cannot be guessed) and is never listed: `GET /runs` without a token returns `[]`. Anyone who has the id
 can view the run, guest or signed in. **Guests cannot delete** a run, and since a guest run has no owner, no one
-can delete it through the API. Trade-off: guest runs stay in the database until a cleanup job removes them
-(not designed yet). The alternative, a delete token returned once by `POST /runs`, was rejected: it needs a new
+can delete it through the API. Trade-off: guest runs stay in the database until the cleanup job removes them
+("Guest-run cleanup" above; checked on Supabase in Sprint 4 with `backend/scripts/check_guest_cleanup.py`). The alternative, a delete token returned once by `POST /runs`, was rejected: it needs a new
 response field and a new column (a contract change), and the frontend would have to keep a secret the user can lose.
 
 **2. Signed-in users.** `owner_id` = the Supabase user id (the token's `sub` claim, a UUID). `GET /runs` lists
@@ -144,3 +144,5 @@ to block it).
 | D9 | What exactly does the ML module predict or recommend? |
 | D10 | ML training data: how it is generated and how much |
 | D13 to D18 | Repository rules, sprint rhythm, contract freeze date, cut list, benchmark instances, ownership: proposed in the PDF and in CONTRIBUTING.md and MASTER.md |
+| Benchmark source | Where the instances in `UALBP_benchmark_instances_with_parameters.xlsx` come from, and their real cycle times (every row of `docs/results/benchmark.md` is "source pending" with placeholder cycle times). Waits for the IE team |
+| Frontend deployment | Host and address of the frontend, which then goes into the backend's `ALLOWED_ORIGINS` (D12: Track B's) |

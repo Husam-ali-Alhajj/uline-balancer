@@ -287,4 +287,10 @@ Known gaps:
 - After a forced server kill, a GA worker notices within about 2 s and exits. A busy worker may still finish
   its run in that time; its write is ignored.
 - The server must run as one uvicorn process: the cap on active runs is kept per process.
-- Not deployed yet; the deployment guide is not written.
+- The backend runs on Render's free plan (`docs/DEPLOYMENT.md`). It sleeps after 15 idle minutes, and the
+  first request after that waits for it to start: about 30 s, once over 90 s. Deploys are started by hand.
+- The frontend is not deployed, so the backend only accepts requests from the local frontend.
+- The rate limit relies on a header that Render's edge sets. On any other host, check its headers again first.
+- Benchmark workbook: where the instances come from is not confirmed, and its cycle times are placeholders
+  (`docs/results/README.md`: figures 11 to 13).
+- 50-task wide and mixed graphs: there is no exact optimum, only a gap to the lower bound LB (figure 3).

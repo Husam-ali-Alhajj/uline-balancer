@@ -31,11 +31,13 @@ lists the rules these items check.
 ## Rate limit
 
 `POST /runs` accepts at most `RATE_LIMIT_RUNS_PER_MINUTE` requests (default 10, 0 = off) per client IP in any
-60-second window (`app/services/rate_limit.py`). The count is kept in memory in the one server process. The
-client IP is the connection address; behind the deployment proxy, uvicorn's `FORWARDED_ALLOW_IPS` must name the
-proxy so that the real client address is used, and a client cannot choose its own address through
-`X-Forwarded-For`.
+60-second window (`app/services/rate_limit.py`). The count is kept in memory in the one server process. Which
+address counts is the setting `CLIENT_IP_SOURCE`: the connection address by default (local runs), and on Render
+`header:True-Client-IP`, the address Render's edge sets and a client cannot override. Uvicorn runs with
+`--no-proxy-headers`, so it never takes an address from `X-Forwarded-For`. Measured and explained in
+`docs/DEPLOYMENT.md`, "Client address and the rate limit".
 
 ## Not covered yet
 
-- HTTPS and the deployed CORS origin: deployment is postponed (`docs/DECISIONS.md`, D12).
+- The deployed CORS origin: the frontend is not deployed yet, so `ALLOWED_ORIGINS` is only `http://localhost:5173`
+  (`docs/DECISIONS.md`, D12). The backend itself is served over HTTPS by Render.

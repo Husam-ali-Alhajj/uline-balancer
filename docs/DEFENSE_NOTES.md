@@ -97,6 +97,8 @@ code (`ga/__init__.py`). That keeps it testable and timeable on its own.
 
 ## Part 2. Likely questions
 
+*The "My words:" lines below are drafted for Husam to review.*
+
 ### 1. Why a genetic algorithm?
 
 U-line balancing (Type 1) is a hard combinatorial problem. Exact methods work on small instances but get slow
@@ -104,7 +106,7 @@ as instances grow. A GA gives a good feasible answer quickly at any size the app
 every chromosome is feasible, so the GA only has to search over task orders. It was also the method the
 project set out to build and explain.
 
-My words:
+My words: Finding the best line is a hard puzzle that gets slow to solve exactly as it grows. A GA tries many task orders and keeps improving the best one, and every order it tries gives a valid line.
 
 ### 2. Why your own GA and not a library?
 
@@ -112,7 +114,7 @@ Decision "GA implementation" (DECISIONS.md): write our own small GA, no DEAP. Th
 custom anyway, and a library would add code we must still explain line by line. Our GA is a few short files
 with tests, and every random choice goes through one seed.
 
-My words:
+My words: Our GA is only a few short files, and we can explain every line of it. A library would still need our own decoder and fitness, plus code we did not write and would have to defend.
 
 ### 3. Why the greedy seed, and what does it mean for "GA vs baseline"?
 
@@ -125,14 +127,14 @@ stations); the GA matches it in 69 of 90 runs (mean gap 0.23) (Fig. 2 and Fig. 5
 `ga/baseline.py` is still a stub; the baseline numbers come from `engine.greedy_chromosome` in the results
 script.
 
-My words:
+My words: One of the starting orders is the simple greedy one: biggest task first. The GA always keeps its best answer so far, so it can never end worse than greedy; the real question is how much better it gets.
 
 ### 4. Why this fitness function?
 
 F = N + SI / (N × C). The second term is always below 1, so fewer stations always wins, and smoothness only
 breaks ties. It is one number, so tournament selection can compare any two solutions.
 
-My words:
+My words: The score is the number of stations plus a small smoothness part that is always below 1. So one station fewer always wins, and smoothness only decides between answers with the same number of stations.
 
 ### 5. How good is the GA?
 
@@ -144,7 +146,7 @@ My words:
 
 All with default settings and seeds 1, 2, 3.
 
-My words:
+My words: On small problems the GA almost always finds the true best answer. On bigger ones it is usually close, and where we don't know the true best we only say how far it is at most.
 
 ### 6. Why is N_min not the target? What is LB?
 
@@ -155,7 +157,7 @@ longer than C/2 cannot share a station. LB is above N_min on 2 to 12 of the 30 i
 and size (Fig. 6). So "gap to N_min" overstates how far the GA is from the best possible (Fig. 4); we report
 the gap to the exact optimum where we know it, and to LB where we do not.
 
-My words:
+My words: N_min just divides the total work by the cycle time, so it ignores which task must come first and that tasks can't be split. LB adds one simple rule, that two long tasks can't share a station, so it is a fairer floor.
 
 ### 7. How do you know the results are correct?
 
@@ -167,7 +169,7 @@ Three independent checks:
    288 test instances: same optimal count, CP-SAT's solution passes `check_solution`, and `exact.py`'s
    solution is feasible in the IE model (Fig. 9, `agreement.md`).
 
-My words:
+My words: Every answer goes through a separate checker for time, tasks and the U rule. We also compare with an exact solver that finds the true best, and with the IE team's own model solved by another tool, and they all agree.
 
 ### 8. Why compare with the IE document's model at all?
 
@@ -176,7 +178,7 @@ on 288 of 288 instances (Fig. 9) shows that the app solves the problem the IE do
 small instances (3 to 10 tasks); `unfolded_u_agreement.md` gives the argument why it should hold at any size,
 but larger sizes were not tested (Fig. 16).
 
-My words:
+My words: Our code builds the line station by station, while the IE model lays the tasks out on an unfolded line. Because both give the same best answers, we know we solve the problem the IE team defined.
 
 ### 9. Is there a rounding problem with decimal task times?
 
@@ -184,7 +186,7 @@ The app compares loads with a tiny tolerance (`EPS`). The CP-SAT model uses exac
 test, 188 stations are filled to exactly C, and in 5 of them the floating-point sum is slightly above C; both
 solvers handle them the same (Fig. 10, `agreement.md`).
 
-My words:
+My words: Decimals can add up to a tiny bit more than the cycle time on a computer. We allow a tiny tolerance, and the exact model, which uses whole numbers, agrees with us on those cases.
 
 ### 10. When does a U-line help compared with a straight line?
 
@@ -198,14 +200,14 @@ At 50 tasks for wide and mixed graphs we only have GA estimates, not proofs: 3 o
 The reason: on a U-line a task can also go in once all its successors are done, which gives more choices;
 with few precedence links the straight line already has most of those choices.
 
-My words:
+My words: On a U-line a task can also be done from the back once everything after it is done, which gives more ways to fill a station. That helps most when tasks form a long chain, and very little when tasks barely depend on each other.
 
 ### 11. Does the IE 8-task example come out right?
 
 Yes: 5 stations on a straight line and 4 on a U-line, both proven optimal (Fig. 15, `docs/GA_DESIGN.md`
 section 10; kept under test by `backend/tests/test_straight_line.py`).
 
-My words:
+My words: Yes. Our solvers give the same station counts as the IE team's worked example, for both the straight line and the U-line, and a test keeps it that way.
 
 ### 12. What about real benchmark instances?
 
@@ -215,7 +217,7 @@ pending"** (the IE students have not yet confirmed where the instances come from
 exception is M1_n50 loose (GA best 24, optimum 23) (Fig. 12). The two 100-task sheets are rejected by the
 50-task rule with HTTP 422 (Fig. 13).
 
-My words:
+My words: On the benchmark rows where the exact solver proved the best answer, the GA matches it on all but one. But the source of these instances isn't confirmed yet and the cycle times are placeholders, so we treat them carefully.
 
 ### 13. How fast is it?
 
@@ -223,7 +225,7 @@ On the development laptop, a 50-task run with default settings takes a median of
 `timing_machine_dependent.md`). This depends on the machine; single runs vary by a factor of 2 to 3. The
 deployed free server is much slower (see `docs/DEPLOYMENT.md`, which is not part of the results pack).
 
-My words:
+My words: On a normal laptop a full-size run is quick. On the free server it is much slower, but the page polls for the result, so the wait still works.
 
 ### 14. What are the limits?
 
@@ -235,7 +237,7 @@ My words:
   graphs we cannot say exactly how far it is (Fig. 3).
 - **Small exact checks:** branch-and-bound only up to about 12 tasks; the CP-SAT agreement only up to 10.
 
-My words:
+My words: We only minimise stations for a given cycle time, we accept up to fifty tasks, and there are no special rules like fixed tasks or zones. The GA is a heuristic, so on big problems it is not guaranteed to find the very best answer.
 
 ### 15. Is the GA deterministic?
 
@@ -243,7 +245,7 @@ Yes, for a given seed. All randomness goes through one `random.Random(seed)`. Th
 every file except the timing table is byte-identical on a rerun (`docs/results/README.md`,
 "Reproducibility"). If no seed is given, one is drawn and reported, so the run can be repeated.
 
-My words:
+My words: Yes. All the randomness comes from one seed, so the same input and the same seed always give the same answer.
 
 ### 16. Why these default GA settings?
 
@@ -252,7 +254,7 @@ Population 50, 100 generations, stagnation limit 30, crossover 0.8, mutation 0.1
 optimum on almost all small instances (Fig. 1). In the 50-task timing runs, 89 of 90 stopped on stagnation
 before the generation limit (Fig. 14), so on those instances more generations would rarely be used.
 
-My words:
+My words: We kept the settings small so a run is quick. On small problems they already find the best answer almost every time, and most runs stop early because they stop improving.
 
 ### 17. How do accounts and the database stay safe?
 
@@ -265,7 +267,7 @@ My words:
 - **No secrets in the repository:** the database address is set only on the server.
 - **Limits:** request size, active runs and a per-client rate limit on starting runs.
 
-My words:
+My words: Only our backend can reach the database; the public keys can't read any table. Sign-in tokens are checked on our server, and you can only see or delete your own runs.
 
 ### 18. What happens when the server crashes mid-run?
 
@@ -277,7 +279,7 @@ My words:
 - **An unexpected error inside a run** marks that run failed with `internal_error`; the server keeps running.
 - **The run is not resumed;** the user starts it again. With the same seed, they get the same result.
 
-My words:
+My words: When the server starts again, any run that was still going is marked as failed with a clear message, so nothing hangs. The user just starts it again, and with the same seed gets the same answer.
 
 ### 19. Why does a run start and then get polled, instead of one request?
 
@@ -285,7 +287,7 @@ Decision D5: `POST /runs` returns an id at once, and the page polls `GET /runs/{
 out the request, and reloading the page does not lose the run. The GA runs in a separate process, so the web
 server stays responsive while it computes.
 
-My words:
+My words: Starting a run gives back an id right away, and the page then asks for the result every few seconds. A long run can't time out, and reloading the page doesn't lose it.
 
 ### 20. What would you do with more time?
 
@@ -294,4 +296,4 @@ with CP-SAT given more time), so Fig. 3 becomes a real gap; confirm the benchmar
 (Fig. 11 to 13); test the IE-model agreement on larger instances; and Type 2 or special constraints if the IE
 team needs them.
 
-My words:
+My words: Find the exact best answers for the big mixed problems, so we know the real gap. We'd also confirm the benchmark source, test the IE model on bigger problems, and add special rules if the IE team needs them.
