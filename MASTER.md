@@ -31,7 +31,7 @@ built yet.
 
 | Track | Owner | Works in | Notes |
 |---|---|---|---|
-| Backend, GA, integration, reviews | Integration engineer | `backend/app/` (all except `ml/`), `contracts/`, `docs/` | Merges every pull request |
+| Backend, GA, integration, reviews | Integration engineer | `backend/app/` (all except `ml/`), `contracts/`, `docs/` | Merges every pull request; also writes `app/ga/baseline.py` (ownership exception, `docs/DECISIONS.md`) |
 | Frontend | Frontend engineer | `frontend/` | Builds against the mock API first |
 | ML recommendations | AI engineer | `backend/app/ml/`, `backend/ml_training/` | Rule-based version already exists |
 | Data and validation | Industrial engineering students | provide benchmark and real data | Real data is anonymised and never committed |
@@ -173,8 +173,8 @@ with loose settings (`StoredGASettings`): today's `GASettings` limits apply to n
 ## 7. Modules and contracts
 
 **GA (`backend/app/ga/`).** `placement.py` (U-line rule and the independent checker), `metrics.py`,
-`fitness.py`, `decoder.py`, `operators.py`, `engine.py` (entry point `solve()`, the GA loop), and the
-stub `baseline.py` (Track C). The design is set in `docs/GA_DESIGN.md` (with a hand-worked 6-task example): permutation chromosome; a
+`fitness.py`, `decoder.py`, `operators.py`, `engine.py` (entry point `solve()`, the GA loop), and
+`baseline.py` (the D8 baseline: the greedy chromosome decoded; written by Track A). The design is set in `docs/GA_DESIGN.md` (with a hand-worked 6-task example): permutation chromosome; a
 decoder that fills each station with the first eligible task (IE formulas document section 5) that fits,
 so every solution is feasible by construction; tournament selection, order crossover, swap mutation,
 elitism; stop on time limit, stagnation or max generations; fixed seed for reproducibility. Written by the
@@ -281,7 +281,6 @@ Known gaps:
   run; on 50 tasks they end some way above the best known result. N_min is often not reachable at all, most
   clearly on 50-task chains. The figures are in `docs/results/` (`docs/results/README.md`: figures 1 to 3 for GA
   quality, 6 for N_min, 14 for the runtime of a 50-task run).
-- The baseline heuristic is still a stub.
 - Frontend: no input form, no real U diagram and no sign-in yet. It does not repeat the backend's checks yet
   (cycle time longer than the total work content, GA-settings limits).
 - After a forced server kill, a GA worker notices within about 2 s and exits. A busy worker may still finish
