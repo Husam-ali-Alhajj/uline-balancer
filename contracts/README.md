@@ -18,6 +18,53 @@ The agreement between the backend, the frontend and the ML module.
 Cross-field validation rules that JSON Schema cannot express are listed in `MASTER.md` section 4 and implemented in
 `backend/app/schemas/problem.py`. Workers and the max task count are provisional; fitness is decided (D7). See `docs/DECISIONS.md`.
 
+## Validation error paths
+
+`POST /validate` and `POST /runs` validate the same way and return the same 422 `validation_error`. `details` lists
+**every** problem at once, the field rules and the cross-field rules together, one entry per problem:
+`{"field": "<path>", "message": "<text>"}`.
+
+The path uses **dots**, with list positions counted from 0: `tasks.2.time` is the time of the third task, and
+`tasks.3.predecessors.0` is the first predecessor of the fourth task. `{i}` is a task's position and `{j}` a
+predecessor's position. A missing required field gives its path with the message `Field required`, and an unknown
+field gives its own path (for example `tasks.0.color`) with `Extra inputs are not permitted`.
+
+| Path | Kind | Example message |
+|---|---|---|
+| `""` (empty) | field | `Input should be a valid dictionary or object to extract fields from` (the body is not an object) |
+| `title` | field | `String should have at most 100 characters` |
+| `tasks` | field | `List should have at least 1 item after validation, not 0` / `List should have at most 50 items after validation, not 51` |
+| `tasks` | cross-field | `precedence graph contains a cycle involving: D, E` |
+| `tasks.{i}` | field | `Input should be a valid dictionary or object to extract fields from` |
+| `tasks.{i}.name` | field | `String should have at least 1 character` / `String should have at most 40 characters` |
+| `tasks.{i}.name` | cross-field | `duplicate task names: A` (on every repeat after the first) |
+| `tasks.{i}.time` | field | `Input should be greater than 0` |
+| `tasks.{i}.time` | cross-field | `task 'B' (9 min) is longer than the cycle time (8 min)` |
+| `tasks.{i}.predecessors` | field | `Input should be a valid list` / `predecessors must not contain duplicates` |
+| `tasks.{i}.predecessors.{j}` | field | `Input should be a valid string` |
+| `tasks.{i}.predecessors.{j}` | cross-field | `task 'C' has unknown predecessor 'Z'` / `task 'A' cannot be its own predecessor` |
+| `working_time_per_day` | field | `Input should be greater than 0` |
+| `break_time_per_day` | field | `Input should be greater than or equal to 0` |
+| `break_time_per_day` | cross-field | `break and down time must be smaller than the working time per day` |
+| `production_per_day` | field | `Input should be greater than or equal to 1` |
+| `production_per_day` | cross-field | `the cycle time (48 min) is longer than the total work content (2 min); increase the production per day` |
+| `workers` | field | `Input should be greater than or equal to 1` |
+| `ga_settings` | field | `Input should be a valid dictionary or object to extract fields from` |
+| `ga_settings.population_size` | field | `Input should be greater than or equal to 10` |
+| `ga_settings.max_generations` | field | `Input should be greater than or equal to 10` |
+| `ga_settings.crossover_rate`, `ga_settings.mutation_rate` | field | `Input should be less than or equal to 1` |
+| `ga_settings.elitism_count` | field | `Input should be less than or equal to 20` |
+| `ga_settings.elitism_count` | cross-field | `must be smaller than population_size (10)` |
+| `ga_settings.tournament_size` | field | `Input should be greater than or equal to 2` |
+| `ga_settings.tournament_size` | cross-field | `must not be larger than population_size (10)` |
+| `ga_settings.stagnation_limit` | field | `Input should be greater than or equal to 1` |
+| `ga_settings.seed` | field | `Input should be greater than or equal to 0` |
+
+The field messages come from Pydantic and can change with its version: show them, but do not match on their
+text. Match on the path. A cross-field rule that needs a field which is itself invalid is skipped, because that
+field already has an error. One known side effect: when a task's name is invalid, a task that lists it as a
+predecessor also gets `unknown predecessor`.
+
 ## Authentication (designed in A.2.8, built in A.2.9)
 
 See `docs/DECISIONS.md`, "User accounts design", and `backend/app/auth.py`. The JSON schemas do not change.
