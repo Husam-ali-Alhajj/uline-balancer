@@ -19,6 +19,7 @@ async def lifespan(_: FastAPI):  # noqa: ANN201
     deleted = run_service.delete_old_guest_runs(config.GUEST_RUN_RETENTION_DAYS)
     logger.info("deleted %d guest runs older than %g days", deleted, config.GUEST_RUN_RETENTION_DAYS)
     get_executor()
+    run_service.start_warm_up()  # does not wait: /health answers while the worker starts
     yield
     shutdown_executor()
 

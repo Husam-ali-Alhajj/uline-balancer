@@ -5,7 +5,9 @@ from __future__ import annotations
 import logging
 import threading
 import uuid
+from concurrent.futures import Future
 from datetime import UTC, datetime, timedelta
+from functools import partial
 
 from sqlalchemy import delete, func, null, select, update
 from sqlalchemy.orm import Session
@@ -15,7 +17,7 @@ from app.db.session import SessionLocal
 from app.schemas.problem import ProblemInput
 from app.schemas.result import RunResult
 from app.schemas.run import RunError, RunProgress, RunStatus, RunSummary
-from app.services.executor import get_executor
+from app.services import executor as worker_pool
 from app.services.solver import SolverError, solve_problem
 
 logger = logging.getLogger(__name__)
@@ -64,7 +66,59 @@ def create_run_within_cap(
 
 
 def start_run(run_id: str) -> None:
-    get_executor().submit(execute_run, run_id)
+    worker_pool.submit_job(execute_run, run_id, on_crash=partial(_worker_crashed, run_id))
+
+
+WORKER_CRASHED = {"code": "worker_crashed",
+                  "message": "The calculation stopped unexpectedly. Please start it again."}
+
+
+def _worker_crashed(run_id: str) -> None:
+    """The worker process died (or no working pool was left): the run can never finish, so mark it failed."""
+    key = uuid.UUID(run_id)
+    for expected in ("queued", "running"):
+        if _update_if_status(key, expected, status="failed", error=dict(WORKER_CRASHED), finished_at=_now()):
+            logger.warning("run %s failed: its GA worker process died", run_id)
+            return
+
+
+# A tiny problem for warm_up: two tasks, cycle time 5, the smallest GA settings. No database row.
+WARM_UP_PROBLEM = {
+    "tasks": [{"name": "A", "time": 2}, {"name": "B", "time": 3, "predecessors": ["A"]}],
+    "working_time_per_day": 5,
+    "production_per_day": 1,
+    "ga_settings": {"population_size": 10, "max_generations": 10, "seed": 1},
+}
+
+
+def warm_up() -> int:
+    """Runs in a GA worker at server start-up: starting the process and importing the solver, the GA and the
+    recommender there costs a few seconds, which the first user run would otherwise pay. Touches no database."""
+    return solve_problem(ProblemInput.model_validate(WARM_UP_PROBLEM)).solution.num_stations
+
+
+def start_warm_up() -> None:
+    """Starts one worker with the warm-up job and returns at once; a failure is only logged as a warning.
+    Skipped with the inline executor (tests), where there is no worker to start."""
+    if isinstance(worker_pool.get_executor(), worker_pool.InlineExecutor):
+        return
+    try:
+        # a crash breaks the pool: submit_job replaces it, and _log_warm_up logs the warning
+        future = worker_pool.submit_job(warm_up, on_crash=lambda: None)
+    except Exception as exc:  # the warm-up is optional; the server must still start
+        logger.warning("GA worker warm-up could not start: %s", exc)
+        return
+    if future is not None:
+        future.add_done_callback(_log_warm_up)
+
+
+def _log_warm_up(future: Future) -> None:
+    if future.cancelled():
+        return
+    if future.exception() is not None:
+        logger.warning("GA worker warm-up failed: %s", future.exception())
+    else:
+        logger.info("GA worker warmed up")
 
 
 def count_active(session: Session) -> int:

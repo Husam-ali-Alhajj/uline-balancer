@@ -108,3 +108,4 @@ Every API error uses the standard format `{"error": {"code", "message", "details
 | `server_restarted` | The server restarted while the run was queued or running |
 | `internal_error` | The run failed unexpectedly |
 | `invalid_solution` | The solver's result failed the independent feasibility check, so it was not returned |
+| `worker_crashed` | The GA worker process stopped unexpectedly (for example killed, or out of memory) while the run was queued or running. The server starts a new worker, so starting the run again works |
