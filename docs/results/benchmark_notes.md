@@ -116,3 +116,65 @@ not part of the pack.
 - **The straight-line GA:** takes about the same time on both sets.
 - **Noise:** a single run can still vary by a factor of 2 to 3 on the same instance and seed, so compare
   medians.
+
+### Reachability and search fixes (task A.5.2)
+
+**Every proven optimum is reachable.** `research/reachability.py` (`python -m research.reachability`, research
+dependencies) re-solves every row with the CP-SAT settings above, writes each proven optimum as a chromosome
+(stations in order, each station in its `place_station` order) and decodes it.
+
+| Row | Optimum | Decoded stations | Reached | Same stations | Optimal stations that are not maximal |
+|---|---|---|---|---|---|
+| S1_n20 tight | 9 | 9 | yes | yes | none |
+| S1_n20 medium | 7 | 7 | yes | yes | none |
+| S1_n20 loose | 6 | 6 | yes | yes | none |
+| S2_n20 tight | 19 | 19 | yes | yes | none |
+| S2_n20 medium | 15 | 15 | yes | yes | none |
+| S2_n20 loose | 11 | 11 | yes | no | 6 |
+| S3_n20 tight | 16 | 16 | yes | yes | none |
+| S3_n20 medium | 11 | 11 | yes | yes | none |
+| S3_n20 loose | 9 | 9 | yes | yes | none |
+| S4_n20 tight | 10 | 10 | yes | yes | none |
+| S4_n20 medium | 8 | 8 | yes | yes | none |
+| S4_n20 loose | 7 | 7 | yes | yes | none |
+| S5_n20 tight | 16 | 16 | yes | yes | none |
+| S5_n20 medium | 12 | 12 | yes | yes | none |
+| S5_n20 loose | 9 | 9 | yes | yes | none |
+| M1_n50 tight | 45 | 45 | yes | no | 17, 18, 19, 20, 22, 23, 27, 29 |
+| M1_n50 loose | 23 | 23 | yes | yes | none |
+| M2_n50 tight | 42 | 42 | yes | yes | none |
+| M3_n50 tight | 41 | 41 | yes | no | 7, 15, 25 |
+
+- **19 of 19 reached.** The other 5 rows are not proved optimal, so there is no optimum to write down.
+- **M1_n50 loose decodes to exactly CP-SAT's 23 stations,** as found in Sprint 4.
+- **"Not maximal"** means the optimum closes a station although an eligible task of a later station would still
+  fit. The decoder never closes a station early, so it fills such a station differently ("Same stations: no"),
+  but on all three rows it still reaches the optimal count. Closing early is therefore never what blocks an
+  optimum here.
+
+**So the GA's misses are a search limit.** Two fixes were tried, one at a time, deterministic (fixed order, no
+randomness). Tuning set: `ga_quality.make_instance(shape, 50, i, "A")`, chain, wide and mixed, 20 each, GA seeds
+1 to 3 (180 runs); then the 9 fifty-task benchmark rows, seeds 1 to 3 (27 runs). Times were measured under
+parallel load, so compare them only with each other.
+
+| Variant | Set A mean stations | Set A better / worse | Set A median time | Benchmark, total stations (27 runs) |
+|---|---|---|---|---|
+| Default GA | 28.894 | (reference) | 2.53 s | 862 |
+| (a) Local search on the final best: empty the lightest station by moving its tasks (and, when a target station is full, first moving one of its tasks elsewhere); accept only a solution with fewer stations | 28.894 | 0 / 0 | 3.38 s | 862 |
+| (b) Stagnation limit 1 x tasks (50) | 28.889 | 1 / 0 | 3.53 s | 862 |
+| (b) Stagnation limit 2 x tasks (100) | 28.889 | 1 / 0 | 4.68 s | 862 |
+
+- **Neither fix is kept:** (a) gains nothing; (b) gains one station in 1 of 180 runs and nothing on the benchmark,
+  for 40% to 85% more time. The engine is unchanged, so no results table changes and no fresh set was needed.
+- **M1_n50 loose stays at 24.** Neither fix reaches 23 on any seed. Even 1000 generations without a stagnation
+  stop gives 24 on seeds 1 to 3 (15 to 29 s).
+- **Why the local search cannot help on M1_n50 loose:** the lightest station holds two tasks of 442 and 420 min,
+  while no station has more than 178 min idle. Going from 24 to 23 stations leaves 853 min of slack in total
+  (about 37 min per station), so it needs a near-complete repacking, not a few moves.
+- **Why more generations do not help:** the 23-station solutions are a tiny, isolated region for the GA.
+  Starting from the optimal chromosome, 1 random swap (the GA's mutation) keeps 23 stations in 287 of 2000 tries
+  (14%), 2 swaps in 59 (3%) and 5 swaps in 1 (0.05%); the rest decode to 24 or more. Around it lies a wide
+  24-station plateau where solutions differ only in the smoothness tie-breaker, which gives no direction
+  towards 23.
+- **The trial code is not kept** (a throw-away prototype; the conclusions above are what matters). The
+  reachability check is kept in `research/reachability.py`.

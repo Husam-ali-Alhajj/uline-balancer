@@ -119,6 +119,20 @@ From the development laptop on home Wi-Fi to the service in Frankfurt, 2026-12-0
 | Disallowed origin (`https://evil.example`) | CORS preflight refused (400) and no `Access-Control-Allow-Origin` on any response; `http://localhost:5173` is allowed |
 | Sign-in (test user A, a real Supabase token) | All 10 checks passed: A lists and reads its own run; a broken token gets 401 `invalid_token`; a guest gets 404 reading or deleting A's run; A deletes it (204), then 404 |
 
+**After the GA worker warm-up** (commit `e81e385`, deployed 2026-12-08 22:13; same laptop and network). The
+server now starts one GA worker and runs a tiny warm-up job at start-up, so the first user run no longer waits for
+the worker process (4.2 s in the 6-task row above). End to end = `POST /runs` until `GET /runs/{id}` says
+`succeeded`, polled every 0.1 s; server time = `started_at` to `finished_at`.
+
+| Measurement | Result |
+|---|---|
+| 6-task example, **first run after the deploy** | Succeeded with 3 stations. **0.87 s** end to end (was 4.7 s); 0.19 s from `created_at` to `started_at`, 0.29 s server time. Measured about 1 minute after the deploy went live |
+| 6-task example, warm runs | 8 runs, all succeeded with 3 stations. End to end median **0.75 s**, range 0.33 to 2.60 s. In the first 5 runs (the other 3 did not record it): 0.02 s from `created_at` to `started_at` and 0.17 to 0.26 s server time. The two slow runs (2.60 s, 2.01 s) lost the time outside the server, like one warm `GET /health` of 1.75 s in the same minutes; split timing of three later runs: `POST` 0.13 to 0.16 s, each `GET` 0.10 to 0.37 s. Target under 1.5 s: met by 6 of 8 runs and by the median. With the frontend's 1.5 s polling, the user sees the result at the first poll |
+| 50-task run, default GA settings (same instance as above) | Succeeded with 29 stations, `stop_reason` **`max_generations`** (100 generations). **16.4 s** server time, 16.6 s end to end. Slower than the 10.9 s above with the same GA code, the same instance and the same result: the free plan's shared CPU varies; well within `MAX_RUN_SECONDS` (60) |
+| Start-up logs | No warm-up failure, worker crash or pool rebuild in the hour after the deploy. The success message ("GA worker warmed up") is INFO, which the app does not log, so it does not appear |
+
+The 10 runs of these measurements were guest runs. They were deleted the same day, directly in the database; afterwards each id answered 404.
+
 Every run created by these tests was deleted afterwards (A's run through the API; the guest runs, which the API
 cannot delete, directly in the database).
 
