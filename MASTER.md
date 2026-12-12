@@ -292,4 +292,7 @@ Known gaps:
 - The rate limit relies on a header that Render's edge sets. On any other host, check its headers again first.
 - Benchmark workbook: where the instances come from is not confirmed, and its cycle times are placeholders
   (`docs/results/README.md`: figures 11 to 13).
-- 50-task wide and mixed graphs: there is no exact optimum, only a gap to the lower bound LB (figure 3).
+- 50-task wide and mixed graphs: CP-SAT proves the optimum on only 40% of them (8 of 20 per shape). Where it
+  does, the GA at default settings finds it on every wide graph but on no mixed graph (1.25 stations above it
+  on average; 0.75 at the maximum settings, which take the full 60 s). Elsewhere only a gap to CP-SAT's best
+  bound is known (figure 15).

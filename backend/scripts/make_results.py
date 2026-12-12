@@ -15,21 +15,27 @@ Tables (file names without .csv / .md):
                        mixed graphs are exact up to 12 tasks (branch-and-bound) and GA-only at 50 tasks.
   agreement            The IE section 6 CP-SAT model against exact.py (research/compare_exact.py, task A.4.4).
   benchmark            The IE benchmark workbook (scripts/benchmark.py, task A.4.5), with deterministic CP-SAT.
+  cp_sat_50            50-task wide and mixed graphs of a fresh instance set (seed set "C", never used in tuning),
+                       against CP-SAT (the benchmark's deterministic setup): % proved, GA default settings' gap to
+                       the proved optimum, or to CP-SAT's best bound where it is not proved.
+  cp_sat_50_machine_dependent
+                       The same instances: CP-SAT and GA runtimes, and the GA at the maximum settings (stopped by
+                       the 60 s wall-clock limit, so machine-dependent).
   timing_machine_dependent
                        GA runtime, default settings, 50 tasks, one run at a time in one process. The only table
                        that depends on the machine and changes from run to run.
 
-Every table except timing_machine_dependent is byte-identical on every run: seeds are fixed, no table holds a
+Every table except the two *_machine_dependent ones is byte-identical on every run: seeds are fixed, no table holds a
 runtime, the GA never reaches its 60 s limit (checked: a run that does stops the script), every exact solver
 proves its optimum (checked), and CP-SAT is run deterministically or only its proved optimum is used.
-Not in the pack: GA results at the maximum settings. At 50 tasks those runs stop on the 60 s wall-clock limit,
-so their results depend on the machine.
+GA results at the maximum settings are only in cp_sat_50_machine_dependent: at 50 tasks those runs stop on the
+60 s wall-clock limit, so their results depend on the machine.
 
 Instances: scripts/ga_quality.py make_instance with seed set "" (cycle time 20, task times 1 to 20, shapes chain,
 wide, mixed, input order shuffled), the same set as the earlier tables in docs/GA_DESIGN.md. The D8 regression
 guard (tests/test_ga_quality_guard.py) uses a different set (B) and is not a result.
 
-The agreement and benchmark tables need requirements-research.txt (ortools, openpyxl).
+The agreement, benchmark and cp_sat_50 tables need requirements-research.txt (ortools, openpyxl).
 GA and exact runs of quality, lower_bound and line use a process pool (--workers); the results do not depend on
 it. The timing table always runs last, alone, in this process.
 """
@@ -54,7 +60,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 sys.path.insert(0, str(BACKEND / "scripts"))
 
-from ga_quality import GA_SEEDS, SHAPES, lower_bound, make_instance, n_min  # noqa: E402
+from ga_quality import GA_SEEDS, MODES, SHAPES, lower_bound, make_instance, n_min  # noqa: E402
 
 from app.ga import engine  # noqa: E402
 from app.ga.decoder import decode  # noqa: E402
@@ -62,9 +68,14 @@ from app.ga.exact import solve_chain, solve_chain_straight, solve_exact  # noqa:
 from app.ga.placement import check_solution  # noqa: E402
 
 RESULTS = BACKEND.parent / "docs" / "results"
-TABLES = ("quality", "lower_bound", "line", "agreement", "benchmark", "timing_machine_dependent")
+TABLES = ("quality", "lower_bound", "line", "agreement", "benchmark", "cp_sat_50", "cp_sat_50_machine_dependent",
+          "timing_machine_dependent")
 EXACT_MAX_TASKS = 12  # branch-and-bound above this is too slow; chains are exact at any size
 GA_TIME_LIMIT_S = 60.0  # the server's limit; never reached with the default settings (checked)
+CP50_SEED_SET = "C"  # fresh: "" is the pack's set, "A" and "B" were used for tuning and the D8 guard
+CP50_SHAPES = ("wide", "mixed")
+CP50_SIZE = 50
+CP50_MAX_POOL = 8  # GA runs at the maximum settings side by side; they hit the wall-clock limit, so load matters
 
 
 @dataclass(frozen=True)
@@ -77,12 +88,15 @@ class Plan:
     agreement_sizes: tuple[int, ...]
     agreement_per_size: int
     benchmark_rows: set[str] | None  # None: all 24 rows
+    cp50_count: int  # instances per shape for cp_sat_50
 
 
 FULL = Plan(sizes=(8, 10, 12, 50), line_sizes=(8, 12, 50), count=30, timing_count=10, timing_size=50,
-            agreement_sizes=tuple(range(3, 11)), agreement_per_size=6, benchmark_rows=None)
+            agreement_sizes=tuple(range(3, 11)), agreement_per_size=6, benchmark_rows=None,
+            cp50_count=20)
 QUICK = Plan(sizes=(8, 10), line_sizes=(8,), count=3, timing_count=1, timing_size=50,
-             agreement_sizes=(3, 4, 5), agreement_per_size=1, benchmark_rows={"S1_n20:tight", "S4_n20:loose"})
+             agreement_sizes=(3, 4, 5), agreement_per_size=1, benchmark_rows={"S1_n20:tight", "S4_n20:loose"},
+             cp50_count=1)
 
 
 # ---------- jobs (module level, so the process pool can run them) ----------
@@ -114,6 +128,20 @@ def _exact_job(job: tuple[str, int, int, bool]) -> tuple[tuple[str, int, int, bo
     return job, result.num_stations
 
 
+def _cp50_ga_job(job: tuple[str, int, int, str]) -> tuple[tuple[str, int, int, str], dict]:
+    shape, index, seed, mode = job
+    inst = make_instance(shape, CP50_SIZE, index, CP50_SEED_SET)
+    started = time.perf_counter()
+    outcome = engine.solve(inst, MODES[mode], seed=seed, time_limit_s=GA_TIME_LIMIT_S)
+    seconds = time.perf_counter() - started
+    if mode == "default" and outcome.stop_reason == "time_limit":
+        raise RuntimeError(f"GA hit the time limit on {job}: the result would depend on the machine")
+    stations = [[p.name for p in s] for s in outcome.stations]
+    if check_solution(inst, stations):
+        raise AssertionError(f"GA returned an invalid solution on {job}")
+    return job, {"stations": len(stations), "seconds": seconds, "stop": outcome.stop_reason}
+
+
 class Runs:
     """GA and exact results, computed once per invocation and shared by the tables."""
 
@@ -121,6 +149,7 @@ class Runs:
         self.workers = workers
         self.ga: dict[tuple, int] = {}
         self.exact: dict[tuple, int | None] = {}
+        self.cp50: dict | None = None
 
     def need(self, keys: list[tuple[str, int, int]], straight: bool) -> None:
         ga_jobs = [(*k, seed, straight) for k in keys for seed in GA_SEEDS if (*k, seed, straight) not in self.ga]
@@ -340,6 +369,127 @@ def table_benchmark(plan: Plan, runs: Runs, out: Path) -> None:
     write_table(out, "benchmark", "IE benchmark workbook", notes, header, rows)
 
 
+def _cp50(plan: Plan, runs: Runs) -> dict:
+    """CP-SAT and GA (default and maximum settings) on the cp_sat_50 instances, computed once per invocation.
+    The GAs run before CP-SAT, as in the benchmark, so CP-SAT's 8 threads cannot slow the GA timing."""
+    if runs.cp50 is not None:
+        return runs.cp50
+    import benchmark
+
+    from research.unfolded_u import solve_unfolded
+
+    keys = [(shape, i) for shape in CP50_SHAPES for i in range(plan.cp50_count)]
+    ga: dict[tuple, dict] = {}
+    for mode, pool_size in (("default", runs.workers), ("max", min(runs.workers, CP50_MAX_POOL))):
+        jobs = [(*k, seed, mode) for k in keys for seed in GA_SEEDS]
+        started = time.perf_counter()
+        with ProcessPoolExecutor(max_workers=pool_size) as pool:
+            ga.update(pool.map(_cp50_ga_job, jobs))
+        print(f"  cp_sat_50: {len(jobs)} GA runs at the {mode} settings ({time.perf_counter() - started:.0f} s)",
+              file=sys.stderr, flush=True)
+    cp = {}
+    for k in keys:
+        inst = make_instance(k[0], CP50_SIZE, k[1], CP50_SEED_SET)
+        greedy = decode(inst, engine.greedy_chromosome(inst))
+        result = solve_unfolded(inst, max_stations=len(greedy), hint=greedy, batch_limit=benchmark.BATCH_LIMIT,
+                                **benchmark.CP_SAT_SETTINGS)
+        if result.status not in ("optimal", "feasible") or check_solution(inst, result.stations):
+            raise AssertionError(f"CP-SAT gave no valid solution on {k} ({result.status})")
+        best_ga = min(ga[(*k, seed, mode)]["stations"] for seed in GA_SEEDS for mode in MODES)
+        if best_ga < result.bound or len(greedy) < result.bound:
+            raise AssertionError(f"a heuristic beat CP-SAT's proven bound on {k}: the model or a solver is wrong")
+        cp[k] = {"stations": result.num_stations, "bound": result.bound, "proved": result.status == "optimal",
+                 "seconds": result.seconds, "greedy": len(greedy), "n_min": n_min(inst), "lb": lower_bound(inst)}
+    print(f"  cp_sat_50: {len(keys)} CP-SAT solves", file=sys.stderr, flush=True)
+    runs.cp50 = {"keys": keys, "ga": ga, "cp": cp}
+    return runs.cp50
+
+
+def _cp50_quality(data: dict, shape: str, mode: str) -> list:
+    """[runs, GA = optimum (proved), mean gap to optimum (proved), mean gap to bound (unproved)]."""
+    ks = [k for k in data["keys"] if k[0] == shape]
+    cp = data["cp"]
+    pairs = [(k, data["ga"][(*k, seed, mode)]["stations"]) for k in ks for seed in GA_SEEDS]
+    proved = [(k, c) for k, c in pairs if cp[k]["proved"]]
+    unproved = [(k, c) for k, c in pairs if not cp[k]["proved"]]
+    return [len(pairs),
+            _pct(sum(c == cp[k]["stations"] for k, c in proved), len(proved)) if proved else "n/a",
+            _fmt(statistics.mean(c - cp[k]["stations"] for k, c in proved)) if proved else "n/a",
+            _fmt(statistics.mean(c - cp[k]["bound"] for k, c in unproved)) if unproved else "n/a"]
+
+
+def _cp50_notes(plan: Plan) -> list[str]:
+    import benchmark
+
+    settings = benchmark.CP_SAT_SETTINGS
+    return [
+        f"Instances: `ga_quality.make_instance(shape, {CP50_SIZE}, index, \"{CP50_SEED_SET}\")` for index 0 to "
+        f"{plan.cp50_count - 1}, shapes wide and mixed (cycle time 20, task times 1 to 20, input order shuffled). "
+        f"Seed set \"{CP50_SEED_SET}\" was never used in tuning: set \"\" is the rest of the pack, \"A\" and \"B\" were the "
+        "tuning and final sets of `ga_tune.py` and the D8 guard.",
+        f"CP-SAT: IE section 6 model, the benchmark's deterministic setup (random_seed {settings['random_seed']}, "
+        f"{settings['workers']} workers with interleave_search, at most {benchmark.BATCH_LIMIT} batches, M = greedy "
+        "station count, greedy solution as a hint). Proved = optimum proved within that limit; otherwise its best "
+        "bound is a proven lower bound on the stations of any solution.",
+        "Gaps are in stations, averaged over GA runs (3 seeds per instance): to the proved optimum on proved "
+        "instances, to CP-SAT's bound on the others (an upper bound on the real gap). n/a = no such instance.",
+        "Every GA and CP-SAT solution passes `check_solution`; the script stops if a GA or the greedy start beats "
+        "a proven bound.",
+    ]
+
+
+def table_cp_sat_50(plan: Plan, runs: Runs, out: Path) -> None:
+    data = _cp50(plan, runs)
+    cp = data["cp"]
+    header = ["shape", "tasks", "instances", "CP-SAT proved", "mean N_min", "mean LB", "mean CP-SAT stations",
+              "mean CP-SAT bound", "greedy alone = CP-SAT", "GA runs", "GA = proved optimum",
+              "GA mean gap to proved optimum", "GA mean gap to bound (unproved)"]
+    rows = []
+    for shape in CP50_SHAPES:
+        ks = [k for k in data["keys"] if k[0] == shape]
+        rows.append([shape, CP50_SIZE, len(ks), _pct(sum(cp[k]["proved"] for k in ks), len(ks)),
+                     _fmt(statistics.mean(cp[k]["n_min"] for k in ks)), _fmt(statistics.mean(cp[k]["lb"] for k in ks)),
+                     _fmt(statistics.mean(cp[k]["stations"] for k in ks)),
+                     _fmt(statistics.mean(cp[k]["bound"] for k in ks)),
+                     _pct(sum(cp[k]["greedy"] == cp[k]["stations"] for k in ks), len(ks)),
+                     *_cp50_quality(data, shape, "default")])
+    notes = [*_cp50_notes(plan),
+             "GA: default settings (population 50, 100 generations, stagnation limit 30), seeds 1, 2, 3; none "
+             "reaches the 60 s limit (checked). The maximum settings and all runtimes: "
+             "`cp_sat_50_machine_dependent.md`."]
+    write_table(out, "cp_sat_50", "50-task wide and mixed graphs against CP-SAT", notes, header, rows)
+
+
+def table_cp_sat_50_timing(plan: Plan, runs: Runs, out: Path) -> None:
+    data = _cp50(plan, runs)
+    header = ["shape", "solver", "runs", "= proved optimum", "mean gap to proved optimum",
+              "mean gap to bound (unproved)", "median s", "max s", "stopped by the 60 s limit"]
+    rows = []
+    for shape in CP50_SHAPES:
+        ks = [k for k in data["keys"] if k[0] == shape]
+        secs = [data["cp"][k]["seconds"] for k in ks]
+        rows.append([shape, "CP-SAT", len(ks), "", "", "", f"{statistics.median(secs):.2f}", f"{max(secs):.2f}", ""])
+        for mode in MODES:
+            rs = [data["ga"][(*k, seed, mode)] for k in ks for seed in GA_SEEDS]
+            secs = [r["seconds"] for r in rs]
+            rows.append([shape, f"GA {mode}", *_cp50_quality(data, shape, mode), f"{statistics.median(secs):.2f}",
+                         f"{max(secs):.2f}", sum(r["stop"] == "time_limit" for r in rs)])
+    notes = [
+        "**MACHINE-DEPENDENT: these numbers change from run to run and between machines.** The GA at the maximum "
+        "settings stops on the 60 s wall-clock limit, so its station counts depend on the machine too.",
+        f"Machine: {platform.system()} {platform.release()}, {platform.machine()}, {os.cpu_count()} logical CPUs, "
+        f"Python {platform.python_version()}.",
+        *_cp50_notes(plan),
+        "GA default: population 50, 100 generations, stagnation limit 30, run in a process pool of "
+        f"{runs.workers}. GA max: population 500, 1000 generations, stagnation limit 1000, a pool of "
+        f"{min(runs.workers, CP50_MAX_POOL)} (runs side by side, so each is a little slower than alone). CP-SAT "
+        "runs one instance at a time, after all GA runs. Wall-clock seconds; CP-SAT's include building the model.",
+        "CP-SAT rows: quality columns are empty (CP-SAT defines the optimum and the bound).",
+    ]
+    write_table(out, "cp_sat_50_machine_dependent", "50-task wide and mixed graphs against CP-SAT: runtimes and "
+                "maximum settings (machine-dependent)", notes, header, rows)
+
+
 def table_timing(plan: Plan, runs: Runs, out: Path) -> None:
     rows = []
     every = []
@@ -380,7 +530,8 @@ def _timing_row(label: str, rs: list[dict]) -> list:
 
 BUILDERS: dict[str, Callable[[Plan, Runs, Path], None]] = {
     "quality": table_quality, "lower_bound": table_lower_bound, "line": table_line,
-    "agreement": table_agreement, "benchmark": table_benchmark, "timing_machine_dependent": table_timing,
+    "agreement": table_agreement, "benchmark": table_benchmark, "cp_sat_50": table_cp_sat_50,
+    "cp_sat_50_machine_dependent": table_cp_sat_50_timing, "timing_machine_dependent": table_timing,
 }
 
 
