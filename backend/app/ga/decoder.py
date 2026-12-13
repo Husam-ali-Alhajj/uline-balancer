@@ -17,8 +17,9 @@ from .placement import is_eligible, place_station
 from .types import EPS, Instance
 
 
-def decode(instance: Instance, chromosome: Sequence[str]) -> list[list[str]]:
-    """Return the stations as lists of task names, each in place_station order."""
+def decode(instance: Instance, chromosome: Sequence[str], straight: bool = False) -> list[list[str]]:
+    """Return the stations as lists of task names, each in place_station order.
+    `straight`: decode for a straight line (comparison scripts only)."""
     if len(chromosome) != len(instance.order) or set(chromosome) != set(instance.order):
         raise ValueError("chromosome must be a permutation of all task names")
 
@@ -36,7 +37,7 @@ def decode(instance: Instance, chromosome: Sequence[str]) -> list[list[str]]:
             for name in chromosome:
                 if name in assigned or instance.times[name] > remaining + EPS:
                     continue
-                if is_eligible(instance, name, assigned, succ) is not None:
+                if is_eligible(instance, name, assigned, succ, straight) is not None:
                     group.append(name)
                     assigned.add(name)
                     remaining -= instance.times[name]
@@ -45,8 +46,8 @@ def decode(instance: Instance, chromosome: Sequence[str]) -> list[list[str]]:
         if not group:
             # cannot happen for a validated instance (every task time <= cycle time)
             raise ValueError("a task does not fit in an empty station")
-        placed = place_station(instance, group, before)
+        placed = place_station(instance, group, before, straight)
         if placed is None:
-            raise AssertionError("decoder built a station that violates the U-line rule")
+            raise AssertionError("decoder built a station that violates the precedence rule")
         stations.append([p.name for p in placed])
     return stations

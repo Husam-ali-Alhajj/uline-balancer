@@ -1,4 +1,4 @@
-"""Fitness function (lower is better). PROVISIONAL: decision D7 is still open.
+"""Fitness function (lower is better). Decision D7 (docs/DECISIONS.md).
 
 Primary goal: fewer stations. Tie-breaker: smoother workload. The tie-breaker term
 is always below 1, so it can never outweigh one whole station.

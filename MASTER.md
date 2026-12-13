@@ -24,13 +24,14 @@ metrics, charts and short recommendations. Every run is stored so it can be reop
 a neural network that warm-starts the GA, phone layouts, special constraints such as zoning or parallel
 stations.
 
-User accounts with saved calculations are planned (Supabase Auth); not built yet.
+User accounts with saved calculations (Supabase Auth): the backend part is built; the frontend sign-in is not
+built yet.
 
 ## 2. Team and ownership
 
 | Track | Owner | Works in | Notes |
 |---|---|---|---|
-| Backend, GA, integration, reviews | Integration engineer | `backend/app/` (all except `ml/`), `contracts/`, `docs/` | Merges every pull request |
+| Backend, GA, integration, reviews | Integration engineer | `backend/app/` (all except `ml/`), `contracts/`, `docs/` | Merges every pull request; also writes `app/ga/baseline.py` (ownership exception, `docs/DECISIONS.md`) |
 | Frontend | Frontend engineer | `frontend/` | Builds against the mock API first |
 | ML recommendations | AI engineer | `backend/app/ml/`, `backend/ml_training/` | Rule-based version already exists |
 | Data and validation | Industrial engineering students | provide benchmark and real data | Real data is anonymised and never committed |
@@ -65,7 +66,7 @@ total task time exceeds C and the U-line rule holds. Secondary goal: workloads a
 time per day (zero or more, below the working time), production per day, optional worker count, optional
 GA settings and seed.
 
-**Validation rules** (backend `app/schemas/problem.py`, mirrored in the frontend):
+**Validation rules** (backend `app/schemas/problem.py`; the frontend repeats these checks for user feedback):
 unique task names, positive times, predecessors must exist, a task cannot precede itself, no cycles in the
 precedence graph, every task time <= cycle time, cycle time <= total work content (max(tᵢ) <= C <= Σt,
 IE formulas document section 2), at most 50 tasks, production >= 1, break and down time per day smaller
@@ -75,9 +76,16 @@ than the working time per day.
 - all its predecessors are already assigned (it goes on the **front** leg), or
 - all its successors are already assigned (it goes on the **back** leg).
 
-Inside a station, tasks are ordered deterministically: repeat "place every task whose predecessors are all
-assigned (front); if none, place the first task whose successors are all assigned (back)". A task is labelled
-`back` only when it could not be placed as `front`. This is implemented in `backend/app/ga/placement.py`.
+**Side labels (rule R2).** Inside a station, a task is labelled:
+1. `front` if all its predecessors are in earlier stations;
+2. else `back` if all its successors are in earlier stations;
+3. then, repeatedly, `front` if all its predecessors are in earlier stations or are `front` tasks of this
+   station (front closure);
+4. every remaining task is `back`.
+
+The labels depend only on the precedence graph and the stations, never on input order, and steps 1 and 2 follow
+the IE document's reasoning (section 8). A station is ordered front tasks first, each after its predecessors, then
+back tasks, each after its successors. This is implemented in `backend/app/ga/placement.py`.
 
 ## 5. Formulas (single definition; code and docs must match)
 
@@ -105,7 +113,7 @@ STⱼ = station time of station j (sum of its task times), STmax = the largest S
 | Throughput rate (reference only, not computed) | 1 / C |
 | Bottleneck stations | stations whose STⱼ equals STmax |
 | High-idle stations | stations with Iⱼ above 20% of C |
-| Fitness (PROVISIONAL, D7) | F = N + SI / (N x C), lower is better |
+| Fitness (D7) | F = N + SI / (N x C), lower is better |
 | Suggested workers (PROVISIONAL, D3) | N (one per station); the user may override |
 | Workload per worker | Σt / worker count |
 
@@ -117,15 +125,17 @@ below 1 and one extra station is always worse than any smoothing gain.
 
 ```
  Browser (React)  <--JSON over HTTPS-->  FastAPI backend  <--SQL-->  Supabase Postgres
-                                          |-- validation (Pydantic)
+   |  (sign-in only)                      |-- sign-in token check (app/auth.py)
+   '---> Supabase Auth                    |-- validation (Pydantic)
                                           |-- run service (start-and-poll)
                                           |-- GA engine   (pure Python)
                                           '-- recommender (pure Python, rule-based first)
 ```
 
 - A **modular monolith**: one FastAPI app, separated modules, no microservices.
-- **Only the backend talks to the database.** The frontend never calls Supabase. The database key stays
-  on the server.
+- **Only the backend talks to the database.** The frontend never reads or writes Supabase tables. Its only
+  Supabase call is sign-in (Supabase Auth, with the public publishable key); it then sends the user's access
+  token to our backend. The database key stays on the server.
 - The GA and the recommender are **pure modules**: no web, no database. Plain data in, plain data out.
 - The GA is CPU-bound, so runs execute in a **separate process** (`ProcessPoolExecutor`, `spawn`).
 
@@ -133,7 +143,7 @@ below 1 and one extra station is always worse than any smoothing gain.
 1. `POST /runs` validates the input, creates a run (`queued`), starts the solver, returns `202` and the run id.
 2. The worker sets `running`, runs the GA, and stores the result: `succeeded`, or `failed` with a safe message.
 3. The frontend polls `GET /runs/{id}` every 1.5 s until `succeeded` or `failed`. It can reload the page and keep polling.
-4. On server start, any run still `queued` or `running` is marked `failed` (`server_restarted`).
+4. On server start, any run still `queued` or `running` is marked `failed` (`server_restarted`), and guest runs older than `GUEST_RUN_RETENTION_DAYS` are deleted.
 
 **Endpoints**
 
@@ -141,21 +151,30 @@ below 1 and one extra station is always worse than any smoothing gain.
 |---|---|
 | `POST /runs` | validate, create and start a run; returns `{run_id, status}` |
 | `GET /runs/{id}` | status, progress, and the result once `succeeded` |
-| `GET /runs` | list past runs (summary) |
-| `DELETE /runs/{id}` | delete a finished run |
+| `GET /runs` | list the caller's past runs (summary); a guest gets `[]` |
+| `DELETE /runs/{id}` | delete a finished run (owner only) |
 | `POST /validate` | dry-run validation plus cycle time and minimum stations |
 | `GET /health` | liveness |
 
+**Users and guests** (`docs/DECISIONS.md`, "User accounts design"). Every `/runs` endpoint takes an optional
+`Authorization: Bearer <Supabase access token>` header. No header: a guest. A signed-in user's runs get
+`owner_id` = their user id; `GET /runs` lists only their runs, and someone else's run answers 404. A guest run
+(`owner_id` NULL) is never listed, is readable by anyone with its id, and cannot be deleted through the API.
+Tokens are checked in the backend (`app/auth.py`): ES256 signature with the project's public keys (cached
+10 minutes), expiry with 30 s leeway, issuer and audience. Errors: 401 `invalid_token` or `expired_token`,
+503 `auth_unavailable` when the keys cannot be fetched. Sign-in is off when `SUPABASE_URL` is not set.
+
 **Error format (every error):** `{"error": {"code": "...", "message": "...", "details": [{"field": "...", "message": "..."}]}}`
 
-**Data model.** One table so far: `runs` (id, title, status, input JSON, result JSON, error JSON, progress,
-model_version, timestamps). New tables only through an Alembic migration.
+**Data model.** One table so far: `runs` (id, owner_id, title, status, input JSON, result JSON, error JSON,
+progress, model_version, timestamps). New tables only through an Alembic migration. A saved result is loaded
+with loose settings (`StoredGASettings`): today's `GASettings` limits apply to new requests only.
 
 ## 7. Modules and contracts
 
 **GA (`backend/app/ga/`).** `placement.py` (U-line rule and the independent checker), `metrics.py`,
-`fitness.py`, `decoder.py`, `operators.py`, `engine.py` (entry point `solve()`, the GA loop), and the
-stub `baseline.py` (Track C). The design is set in `docs/GA_DESIGN.md` (with a hand-worked 6-task example): permutation chromosome; a
+`fitness.py`, `decoder.py`, `operators.py`, `engine.py` (entry point `solve()`, the GA loop), and
+`baseline.py` (the D8 baseline: the greedy chromosome decoded; written by Track A). The design is set in `docs/GA_DESIGN.md` (with a hand-worked 6-task example): permutation chromosome; a
 decoder that fills each station with the first eligible task (IE formulas document section 5) that fits,
 so every solution is feasible by construction; tournament selection, order crossover, swap mutation,
 elitism; stop on time limit, stagnation or max generations; fixed seed for reproducibility. Written by the
@@ -222,13 +241,19 @@ Deliberately NOT used: Docker, Celery/Redis, microservices, Next.js, Prisma, Typ
 ## 11. Security rules (always apply)
 
 1. All input from the browser is untrusted. The backend validates everything (Pydantic) even if the frontend did.
-2. Limits: at most 50 tasks, request body limit, run time limit, cap on concurrent runs.
+2. Limits: at most 50 tasks, request body limit, run time limit, cap on concurrent runs, rate limit on `POST /runs` per IP.
 3. Secrets only in environment variables or `.env` files. `.env` is never committed. The database key is never in the frontend.
 4. Only the backend talks to the database. Use the ORM; never build SQL from strings.
 5. CORS allows only the frontend origin. HTTPS in deployment.
 6. Errors shown to users are short and safe, never stack traces.
 7. Real factory data is anonymised and never committed. Benchmark datasets are credited to their source.
 8. Add dependencies only with the integration engineer's approval; keep versions pinned (lock files committed).
+9. Sign-in tokens are verified in the backend on every request that sends one, and never logged. Only ES256 is
+   accepted. A bad or expired token is rejected (401), never treated as a guest.
+10. The frontend uses only the publishable (anon) key, for sign-in. The secret (service_role) key is never in the
+   frontend. RLS stays on with no policies (migration 0002), so that key cannot reach any table.
+11. Someone else's run answers 404, the same as a run that does not exist, so ids of other users' runs are not
+   confirmed.
 
 ## 12. Roadmap
 
@@ -252,17 +277,22 @@ and in another terminal `cd frontend && npm install && npm run dev`.
 
 Known gaps:
 
-- GA: the real GA runs behind the API (Sprint 1, Track A). The baseline is still a stub (task C.1.2).
-- GA performance (Sprint 1 measurement, 50 tasks, 3 seeds per graph shape): the defaults finish in under
-  1 s. With the largest population and generation settings (500 and 1000) and the default
-  stagnation limit (30), a run takes 4 to 21 s and stops on stagnation. It reaches the 60 s time limit
-  only when `stagnation_limit` is raised as well (tested with 1000).
-- GA quality: with the default settings, 50-task chains end 2 to 3 stations above N_min (mixed graphs 1,
-  wide graphs 0). The largest settings bring chains to 1 above N_min.
-- GA memory: the fitness cache is unbounded. One run with the largest settings and a raised stagnation
-  limit used up to 126 MB (49 MB with the default stagnation limit).
-- Validation: the backend rejects a cycle time longer than the total work content; the frontend does not
-  check this yet.
-- Comparison with a straight-line baseline (IE formulas document section 10) is an open decision.
-- Frontend: no input form and no real U diagram yet.
-- Not done yet: user accounts, deployment and the Supabase connection.
+- GA quality: on small problems (8 to 12 tasks) the default settings find the proven optimum in almost every
+  run; on 50 tasks they end some way above the best known result. N_min is often not reachable at all, most
+  clearly on 50-task chains. The figures are in `docs/results/` (`docs/results/README.md`: figures 1 to 3 for GA
+  quality, 6 for N_min, 14 for the runtime of a 50-task run).
+- Frontend: no input form, no real U diagram and no sign-in yet. It does not repeat the backend's checks yet
+  (cycle time longer than the total work content, GA-settings limits).
+- After a forced server kill, a GA worker notices within about 2 s and exits. A busy worker may still finish
+  its run in that time; its write is ignored.
+- The server must run as one uvicorn process: the cap on active runs is kept per process.
+- The backend runs on Render's free plan (`docs/DEPLOYMENT.md`). It sleeps after 15 idle minutes, and the
+  first request after that waits for it to start: about 30 s, once over 90 s. Deploys are started by hand.
+- The frontend is not deployed, so the backend only accepts requests from the local frontend.
+- The rate limit relies on a header that Render's edge sets. On any other host, check its headers again first.
+- Benchmark workbook: where the instances come from is not confirmed, and its cycle times are placeholders
+  (`docs/results/README.md`: figures 11 to 13).
+- 50-task wide and mixed graphs: CP-SAT proves the optimum on only 40% of them (8 of 20 per shape). Where it
+  does, the GA at default settings finds it on every wide graph but on no mixed graph (1.25 stations above it
+  on average; 0.75 at the maximum settings, which take the full 60 s). Elsewhere only a gap to CP-SAT's best
+  bound is known (figure 15).

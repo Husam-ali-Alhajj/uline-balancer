@@ -38,6 +38,7 @@ def _fitness_of(inst, stations):
                            inst.cycle_time)
 
 
+@pytest.mark.slow
 def test_same_result_across_hash_seeds():
     inst = random_instance(random.Random(21), 30, 0.15, 15)
     payload = json.dumps({"times": inst.times, "preds": inst.predecessors, "c": inst.cycle_time,
@@ -62,6 +63,7 @@ def test_six_task_example_three_stations_for_many_seeds(seed):
     assert len(outcome.stations) == 3
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("elitism", [0, 2])
 def test_best_fitness_never_increases(elitism):
     rng = random.Random(55)
@@ -96,6 +98,7 @@ def _greedy_topological_fill(inst):
     return groups
 
 
+@pytest.mark.slow
 def test_ga_is_never_worse_than_greedy_fill():
     rng = random.Random(90)
     for seed in range(15):
@@ -111,10 +114,10 @@ def test_fitness_cache_is_keyed_by_order_and_matches_fresh_decodes(monkeypatch):
     scored = {}
     original = engine._score
 
-    def spy(instance, chromosome):
+    def spy(instance, chromosome, straight=False):
         key = tuple(chromosome)
         assert key not in scored, "a cached chromosome was scored again"
-        scored[key] = original(instance, chromosome)
+        scored[key] = original(instance, chromosome, straight)
         return scored[key]
 
     monkeypatch.setattr(engine, "_score", spy)

@@ -1,6 +1,7 @@
 """Settings, read from environment variables (and an optional backend/.env file)."""
 
 import os
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -31,3 +32,41 @@ MAX_WORKER_PROCESSES = int(os.environ.get("MAX_WORKER_PROCESSES", "2"))
 MAX_ACTIVE_RUNS = int(os.environ.get("MAX_ACTIVE_RUNS", "4"))
 MAX_RUN_SECONDS = float(os.environ.get("MAX_RUN_SECONDS", "60"))
 MAX_BODY_BYTES = int(os.environ.get("MAX_BODY_BYTES", "1000000"))
+GUEST_RUN_RETENTION_DAYS = float(os.environ.get("GUEST_RUN_RETENTION_DAYS", "7"))  # 0 = keep guest runs
+RATE_LIMIT_RUNS_PER_MINUTE = int(os.environ.get("RATE_LIMIT_RUNS_PER_MINUTE", "10"))  # POST /runs per IP; 0 = off
+# Which address the rate limiter counts (services/rate_limit.py client_key):
+#   "connection": the TCP peer (default; right when nothing sits in front of the app),
+#   "xff_last":   the LAST entry of X-Forwarded-For (only behind a proxy that appends the real client address
+#                 and is the only way to reach the app; docs/DEPLOYMENT.md says why),
+#   "header:<Name>": the value of that header, e.g. header:True-Client-IP (only when the host's proxy sets it and
+#                 overwrites a value the client sent).
+CLIENT_IP_SOURCE = os.environ.get("CLIENT_IP_SOURCE", "connection").strip()
+if not (CLIENT_IP_SOURCE in ("connection", "xff_last")
+        or (CLIENT_IP_SOURCE.startswith("header:") and CLIENT_IP_SOURCE[len("header:"):].strip())):
+    raise ValueError(f"CLIENT_IP_SOURCE must be connection, xff_last or header:<Name>, not {CLIENT_IP_SOURCE!r}")
+
+# Database connections per process (SQLAlchemy pool_size + max_overflow). The server serves the API;
+# a GA worker needs one connection at a time. Total = server + MAX_WORKER_PROCESSES x worker, which
+# must stay well under the Supabase pooler limit (15 on the free plan). Defaults: 3 + 2 and 1 + 0.
+DB_POOL_SIZE = int(os.environ.get("DB_POOL_SIZE", "3"))
+DB_MAX_OVERFLOW = int(os.environ.get("DB_MAX_OVERFLOW", "2"))
+DB_WORKER_POOL_SIZE = int(os.environ.get("DB_WORKER_POOL_SIZE", "1"))
+DB_WORKER_MAX_OVERFLOW = int(os.environ.get("DB_WORKER_MAX_OVERFLOW", "0"))
+IN_WORKER = False  # set to True in GA worker processes by services/executor.py
+
+# Supabase project address, e.g. https://<project-ref>.supabase.co (public, not a secret; kept in .env so no
+# project id is committed). Used to verify sign-in tokens (app/auth.py). Unset: every request is a guest.
+def supabase_url(raw: str) -> str:
+    """Trailing slashes are dropped. Anything after the host (such as /rest/v1) would break the token issuer and
+    key-page URLs, so it stops start-up instead. The value itself is never put in the message."""
+    url = raw.strip().rstrip("/")
+    parts = urlsplit(url)
+    if parts.path or parts.query or parts.fragment:
+        raise RuntimeError(
+            "SUPABASE_URL must be only the project address, https://<project-ref>.supabase.co, with nothing "
+            "after the host. Fix it in backend/.env."
+        )
+    return url
+
+
+SUPABASE_URL = supabase_url(os.environ.get("SUPABASE_URL", ""))

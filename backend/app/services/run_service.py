@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import logging
 import threading
-import time
 import uuid
-from datetime import UTC, datetime
+from concurrent.futures import Future
+from datetime import UTC, datetime, timedelta
+from functools import partial
 
-from sqlalchemy import func, null, select, update
+from sqlalchemy import delete, func, null, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import Run
@@ -16,7 +17,7 @@ from app.db.session import SessionLocal
 from app.schemas.problem import ProblemInput
 from app.schemas.result import RunResult
 from app.schemas.run import RunError, RunProgress, RunStatus, RunSummary
-from app.services.executor import get_executor
+from app.services import executor as worker_pool
 from app.services.solver import SolverError, solve_problem
 
 logger = logging.getLogger(__name__)
@@ -35,9 +36,11 @@ def _aware(value: datetime | None) -> datetime | None:
     return value
 
 
-def create_run(session: Session, problem: ProblemInput) -> Run:
+def create_run(session: Session, problem: ProblemInput, owner_id: uuid.UUID | None = None) -> Run:
+    """owner_id: the signed-in user's id, or None for a guest run."""
     run = Run(
         id=uuid.uuid4(),
+        owner_id=owner_id,
         title=problem.title,
         status="queued",
         input=problem.model_dump(mode="json"),
@@ -48,7 +51,9 @@ def create_run(session: Session, problem: ProblemInput) -> Run:
     return run
 
 
-def create_run_within_cap(session: Session, problem: ProblemInput, max_active: int) -> Run | None:
+def create_run_within_cap(
+    session: Session, problem: ProblemInput, max_active: int, owner_id: uuid.UUID | None = None
+) -> Run | None:
     """Create a run unless `max_active` runs are already queued or running (then return None).
 
     The lock makes the count and the insert one step, so concurrent requests cannot all pass the
@@ -57,11 +62,63 @@ def create_run_within_cap(session: Session, problem: ProblemInput, max_active: i
     with _create_lock:
         if count_active(session) >= max_active:
             return None
-        return create_run(session, problem)
+        return create_run(session, problem, owner_id)
 
 
 def start_run(run_id: str) -> None:
-    get_executor().submit(execute_run, run_id)
+    worker_pool.submit_job(execute_run, run_id, on_crash=partial(_worker_crashed, run_id))
+
+
+WORKER_CRASHED = {"code": "worker_crashed",
+                  "message": "The calculation stopped unexpectedly. Please start it again."}
+
+
+def _worker_crashed(run_id: str) -> None:
+    """The worker process died (or no working pool was left): the run can never finish, so mark it failed."""
+    key = uuid.UUID(run_id)
+    for expected in ("queued", "running"):
+        if _update_if_status(key, expected, status="failed", error=dict(WORKER_CRASHED), finished_at=_now()):
+            logger.warning("run %s failed: its GA worker process died", run_id)
+            return
+
+
+# A tiny problem for warm_up: two tasks, cycle time 5, the smallest GA settings. No database row.
+WARM_UP_PROBLEM = {
+    "tasks": [{"name": "A", "time": 2}, {"name": "B", "time": 3, "predecessors": ["A"]}],
+    "working_time_per_day": 5,
+    "production_per_day": 1,
+    "ga_settings": {"population_size": 10, "max_generations": 10, "seed": 1},
+}
+
+
+def warm_up() -> int:
+    """Runs in a GA worker at server start-up: starting the process and importing the solver, the GA and the
+    recommender there costs a few seconds, which the first user run would otherwise pay. Touches no database."""
+    return solve_problem(ProblemInput.model_validate(WARM_UP_PROBLEM)).solution.num_stations
+
+
+def start_warm_up() -> None:
+    """Starts one worker with the warm-up job and returns at once; a failure is only logged as a warning.
+    Skipped with the inline executor (tests), where there is no worker to start."""
+    if isinstance(worker_pool.get_executor(), worker_pool.InlineExecutor):
+        return
+    try:
+        # a crash breaks the pool: submit_job replaces it, and _log_warm_up logs the warning
+        future = worker_pool.submit_job(warm_up, on_crash=lambda: None)
+    except Exception as exc:  # the warm-up is optional; the server must still start
+        logger.warning("GA worker warm-up could not start: %s", exc)
+        return
+    if future is not None:
+        future.add_done_callback(_log_warm_up)
+
+
+def _log_warm_up(future: Future) -> None:
+    if future.cancelled():
+        return
+    if future.exception() is not None:
+        logger.warning("GA worker warm-up failed: %s", future.exception())
+    else:
+        logger.info("GA worker warmed up")
 
 
 def count_active(session: Session) -> int:
@@ -84,12 +141,50 @@ def mark_stale_runs_failed() -> None:
         session.commit()
 
 
+def delete_old_guest_runs(retention_days: float, now: datetime | None = None) -> int:
+    """Delete guest runs (no owner) that finished more than `retention_days` ago; returns how many.
+
+    Nobody can delete a guest run through the API, so this keeps them from piling up (docs/DECISIONS.md,
+    "Guest-run cleanup"). Queued and running runs are never touched, and neither is any owned run.
+    A finished run without finished_at (not expected) counts from created_at. retention_days <= 0: off.
+    """
+    if retention_days <= 0:
+        return 0
+    cutoff = (now or _now()) - timedelta(days=retention_days)
+    with SessionLocal() as session:
+        outcome = session.execute(
+            delete(Run).where(
+                Run.owner_id.is_(None),
+                Run.status.not_in(ACTIVE),
+                func.coalesce(Run.finished_at, Run.created_at) < cutoff,
+            )
+        )
+        session.commit()
+        return outcome.rowcount
+
+
 def get_run(session: Session, run_id: str) -> Run | None:
     try:
         key = uuid.UUID(run_id)
     except ValueError:
         return None
     return session.get(Run, key)
+
+
+def get_visible_run(session: Session, run_id: str, user_id: uuid.UUID | None) -> Run | None:
+    """The run if the caller may see it, else None (the API answers 404 either way).
+
+    A guest run (no owner) is readable by anyone who has its id; an owned run only by its owner.
+    """
+    run = get_run(session, run_id)
+    if run is None or (run.owner_id is not None and run.owner_id != user_id):
+        return None
+    return run
+
+
+def can_delete(run: Run, user_id: uuid.UUID | None) -> bool:
+    """Only the owner deletes. A guest run has no owner, so nobody deletes it through the API."""
+    return user_id is not None and run.owner_id == user_id
 
 
 def to_status(run: Run) -> RunStatus:
@@ -109,8 +204,12 @@ def to_status(run: Run) -> RunStatus:
     )
 
 
-def list_runs(session: Session, limit: int = 50) -> list[RunSummary]:
-    runs = session.execute(select(Run).order_by(Run.created_at.desc()).limit(limit)).scalars()
+def list_runs(session: Session, user_id: uuid.UUID | None, limit: int = 50) -> list[RunSummary]:
+    """The caller's runs, newest first. Guest runs are never listed, so a guest gets []."""
+    if user_id is None:
+        return []
+    stmt = select(Run).where(Run.owner_id == user_id).order_by(Run.created_at.desc()).limit(limit)
+    runs = session.execute(stmt).scalars()
     summaries = []
     for run in runs:
         result = run.result or {}
@@ -150,6 +249,54 @@ def _update_if_status(run_id: uuid.UUID, expected: str, **values: object) -> boo
         return outcome.rowcount == 1
 
 
+class _ProgressWriter:
+    """Writes a run's latest progress from a background thread, at most once per `interval` seconds.
+
+    The GA only records the latest generation and never waits for the database: on a remote
+    database one write takes over a second, which used to slow the GA down by the same amount.
+    """
+
+    def __init__(self, run_id: uuid.UUID, interval: float = 1.0) -> None:
+        self._run_id = run_id
+        self._interval = interval
+        self._lock = threading.Lock()
+        self._latest: tuple[int, int] | None = None
+        self._written: tuple[int, int] | None = None
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def update(self, generation: int, max_generations: int) -> None:
+        with self._lock:
+            self._latest = (generation, max_generations)
+
+    def stop(self) -> dict:
+        """Stop the thread and return the latest progress, to be written with the final status."""
+        self._stop.set()
+        self._thread.join()
+        with self._lock:
+            latest = self._latest
+        if latest is None:
+            return {}
+        return {"progress_generation": latest[0], "progress_max": latest[1]}
+
+    def _loop(self) -> None:
+        while not self._stop.wait(self._interval):
+            with self._lock:
+                latest = self._latest
+            if latest is None or latest == self._written:
+                continue
+            try:
+                _update_if_status(
+                    self._run_id, "running", progress_generation=latest[0], progress_max=latest[1]
+                )
+                self._written = latest
+            except Exception:  # a failed progress write must not stop the run; retried next tick
+                logger.warning("progress write for run %s failed", self._run_id, exc_info=True)
+
+
 def _fail(run_id: uuid.UUID, code: str, message: str, final_progress: dict) -> None:
     error = {"code": code, "message": message}
     if not _update_if_status(
@@ -170,30 +317,19 @@ def execute_run(run_id: str) -> None:
         return
     problem = ProblemInput.model_validate(data)
 
-    last_write = 0.0
-    # the latest progress seen, throttled or not; written with the run's final status
-    final_progress: dict = {}
-
-    def progress(generation: int, max_generations: int) -> None:
-        nonlocal last_write
-        final_progress.update(progress_generation=generation, progress_max=max_generations)
-        now = time.monotonic()
-        if now - last_write < 1.0 and generation < max_generations:
-            return
-        last_write = now
-        _update_if_status(
-            key, "running", progress_generation=generation, progress_max=max_generations
-        )
-
+    writer = _ProgressWriter(key)
+    writer.start()
     try:
-        result = solve_problem(problem, progress)
+        result = solve_problem(problem, writer.update)
     except SolverError as exc:
-        _fail(key, exc.code, str(exc), final_progress)
+        _fail(key, exc.code, str(exc), writer.stop())
         return
     except Exception:
         logger.exception("run %s failed", run_id)
-        _fail(key, "internal_error", "The run failed unexpectedly. Please try again.", final_progress)
+        _fail(key, "internal_error", "The run failed unexpectedly. Please try again.", writer.stop())
         return
+    # the latest progress is written together with the final status
+    final_progress = writer.stop()
 
     stored = _update_if_status(
         key,

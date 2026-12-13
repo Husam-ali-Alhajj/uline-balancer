@@ -1,0 +1,7 @@
+shape,solver,runs,= proved optimum,mean gap to proved optimum,mean gap to bound (unproved),median s,max s,stopped by the 60 s limit
+wide,CP-SAT,20,,,,16.25,21.65,
+wide,GA default,60,24/24 (100.0%),0.00,1.17,1.30,2.37,0
+wide,GA max,60,24/24 (100.0%),0.00,1.17,60.11,60.34,60
+mixed,CP-SAT,20,,,,15.65,22.18,
+mixed,GA default,60,0/24 (0.0%),1.25,1.94,2.35,4.35,0
+mixed,GA max,60,6/24 (25.0%),0.75,1.42,60.23,60.68,60
