@@ -1,0 +1,164 @@
+"""Compare the trained model with the rule-based version (deliverable "Model evaluation"). Run from backend/:
+
+    python -m ml_training.evaluate --data ml_training/data/test.csv
+
+The test data comes from a separate seed set ("test"), so none of its instances was used in training.
+The model is run through app/ml/tree_model.py, the exact code the app uses. Reported: accuracy and macro F1
+against the rule labels, a majority-class reference, per-class precision and recall, the confusion matrix,
+results per solution source and per precedence shape, every disagreement, and the time per call of the model
+and of the rules. Writes ml_training/results/evaluation.md and evaluation.json. Standard library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import time
+from collections import Counter
+from pathlib import Path
+
+from app.ml.features import FEATURE_NAMES
+from app.ml.main_issue import ISSUES, label
+from app.ml.tree_model import DEFAULT_ARTIFACT, DecisionTree
+
+RESULTS = Path(__file__).resolve().parent / "results"
+
+
+def scores(truth: list[str], pred: list[str]) -> dict:
+    per_class = {}
+    for c in ISSUES:
+        tp = sum(t == c and p == c for t, p in zip(truth, pred, strict=True))
+        predicted = sum(p == c for p in pred)
+        actual = sum(t == c for t in truth)
+        precision = tp / predicted if predicted else 0.0
+        recall = tp / actual if actual else 0.0
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        per_class[c] = {"support": actual, "precision": precision, "recall": recall, "f1": f1}
+    present = [c for c in ISSUES if per_class[c]["support"]]
+    return {
+        "n": len(truth),
+        "accuracy": sum(t == p for t, p in zip(truth, pred, strict=True)) / len(truth),
+        "macro_f1": sum(per_class[c]["f1"] for c in present) / len(present),
+        "per_class": per_class,
+    }
+
+
+def timing(fn, items: list, repeat: int = 3) -> float:
+    best = float("inf")
+    for _ in range(repeat):
+        started = time.perf_counter()
+        for item in items:
+            fn(item)
+        best = min(best, time.perf_counter() - started)
+    return 1e6 * best / len(items)  # microseconds per call
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--model", type=Path, default=DEFAULT_ARTIFACT)
+    parser.add_argument("--out-dir", type=Path, default=RESULTS)
+    args = parser.parse_args()
+
+    tree = DecisionTree.load(args.model)
+    with args.data.open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    features = [{name: float(row[name]) for name in FEATURE_NAMES} for row in rows]
+    vectors = [[fs[name] for name in FEATURE_NAMES] for fs in features]
+    truth = [row["label"] for row in rows]
+    if truth != [label(fs) for fs in features]:
+        raise SystemExit("the labels in the data do not match the current rules; regenerate the data")
+    pred = [tree.predict(v) for v in vectors]
+
+    overall = scores(truth, pred)
+    majority = Counter(truth).most_common(1)[0][0]
+    reference = scores(truth, [majority] * len(truth))
+    by = {}
+    for key in ("source", "shape"):
+        by[key] = {}
+        for value in sorted({row[key] for row in rows}):
+            idx = [i for i, row in enumerate(rows) if row[key] == value]
+            s = scores([truth[i] for i in idx], [pred[i] for i in idx])
+            by[key][value] = {"n": s["n"], "accuracy": s["accuracy"]}
+    confusion = Counter(zip(truth, pred, strict=True))
+    wrong = [
+        {"instance": rows[i]["instance"], "source": rows[i]["source"], "rules": truth[i], "model": pred[i],
+         **{k: round(features[i][k], 4) for k in ("max_util", "busiest_minus_median", "efficiency",
+                                                   "high_idle_share", "util_std")}}
+        for i in range(len(rows)) if truth[i] != pred[i]
+    ]
+    micro_model = timing(tree.predict, vectors)
+    micro_rules = timing(label, features)
+
+    result = {
+        "model_version": tree.version,
+        "data": args.data.name,
+        "model": overall,
+        "majority_class": {"class": majority, **reference},
+        "by": by,
+        "confusion": {f"{t}->{p}": n for (t, p), n in sorted(confusion.items())},
+        "disagreements": wrong,
+        "microseconds_per_call": {"model": round(micro_model, 2), "rules": round(micro_rules, 2)},
+    }
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    (args.out_dir / "evaluation.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+    (args.out_dir / "evaluation.md").write_text(markdown(result), encoding="utf-8")
+    print(markdown(result))
+
+
+def markdown(r: dict) -> str:
+    m, ref = r["model"], r["majority_class"]
+    lines = [
+        "# Main-issue model: evaluation against the rule-based version",
+        "",
+        "Generated by `python -m ml_training.evaluate` (from `backend/`); do not edit by hand.",
+        f"Model `{r['model_version']}`, test data `{r['data']}`: {m['n']} solutions of instances that were not "
+        "used in training (seed set `test`).",
+        "",
+        "**Reading these figures honestly.** The labels are produced by the rules in `app/ml/main_issue.py`, "
+        "so the model can at best reproduce the rules: agreement is the only thing measured, and every "
+        "disagreement is a model error. The model adds no knowledge the rules do not have; its use is a "
+        "tested pipeline that can be retrained in minutes once the IE students' rules or expert-labelled "
+        "cases are available. The rule-based recommender remains the default and the fallback.",
+        "",
+        "| | accuracy | macro F1 |",
+        "|---|---|---|",
+        f"| model | {m['accuracy']:.4f} | {m['macro_f1']:.4f} |",
+        f"| always `{ref['class']}` (reference) | {ref['accuracy']:.4f} | {ref['macro_f1']:.4f} |",
+        "",
+        "## Per class",
+        "",
+        "| class | support | precision | recall | F1 |",
+        "|---|---|---|---|---|",
+    ]
+    for c, s in m["per_class"].items():
+        lines.append(f"| {c} | {s['support']} | {s['precision']:.4f} | {s['recall']:.4f} | {s['f1']:.4f} |")
+    lines += ["", "## Confusion (rules -> model)", "", "| rules -> model | count |", "|---|---|"]
+    lines += [f"| {k} | {n} |" for k, n in r["confusion"].items()]
+    for key, title in (("source", "solution source"), ("shape", "precedence shape")):
+        lines += ["", f"## By {title}", "", f"| {key} | n | accuracy |", "|---|---|---|"]
+        lines += [f"| {v} | {s['n']} | {s['accuracy']:.4f} |" for v, s in r["by"][key].items()]
+    lines += ["", f"## Disagreements ({len(r['disagreements'])})", ""]
+    if r["disagreements"]:
+        cols = list(r["disagreements"][0].keys())
+        lines += ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+        lines += ["| " + " | ".join(str(d[c]) for c in cols) + " |" for d in r["disagreements"]]
+        lines += ["", "Compare the values with the thresholds in `app/ml/main_issue.py`: a disagreement next to a "
+                  "threshold means the tree's split sits slightly off the rule's value."]
+    else:
+        lines.append("None.")
+    t = r["microseconds_per_call"]
+    lines += [
+        "",
+        "## Speed",
+        "",
+        f"Model {t['model']} µs per call, rules {t['rules']} µs per call (feature extraction not included; "
+        "machine dependent). Both are negligible next to a GA run.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    main()
