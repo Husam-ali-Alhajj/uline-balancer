@@ -24,7 +24,10 @@ def database_url() -> str:
 
 ALLOWED_ORIGINS = [
     o.strip()
-    for o in os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+    for o in os.environ.get(
+        "ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5175",
+    ).split(",")
     if o.strip()
 ]
 RUN_EXECUTOR = os.environ.get("RUN_EXECUTOR", "process")  # "process" or "inline" (tests)
