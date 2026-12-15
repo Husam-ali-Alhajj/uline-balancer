@@ -1,0 +1,129 @@
+{
+ "model_version": "main-issue-tree-v1",
+ "data": "test.csv",
+ "model": {
+  "n": 1800,
+  "accuracy": 0.9994444444444445,
+  "macro_f1": 0.9986820261862486,
+  "per_class": {
+   "NONE": {
+    "support": 777,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "BOTTLENECK": {
+    "support": 107,
+    "precision": 0.9907407407407407,
+    "recall": 1.0,
+    "f1": 0.9953488372093023
+   },
+   "HIGH_IDLE": {
+    "support": 806,
+    "precision": 1.0,
+    "recall": 0.9987593052109182,
+    "f1": 0.9993792675356922
+   },
+   "UNEVEN_WORKLOAD": {
+    "support": 110,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  }
+ },
+ "majority_class": {
+  "class": "HIGH_IDLE",
+  "n": 1800,
+  "accuracy": 0.4477777777777778,
+  "macro_f1": 0.15464313123561013,
+  "per_class": {
+   "NONE": {
+    "support": 777,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "BOTTLENECK": {
+    "support": 107,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "HIGH_IDLE": {
+    "support": 806,
+    "precision": 0.4477777777777778,
+    "recall": 1.0,
+    "f1": 0.6185725249424405
+   },
+   "UNEVEN_WORKLOAD": {
+    "support": 110,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  }
+ },
+ "by": {
+  "source": {
+   "baseline": {
+    "n": 600,
+    "accuracy": 1.0
+   },
+   "ga": {
+    "n": 600,
+    "accuracy": 1.0
+   },
+   "random": {
+    "n": 600,
+    "accuracy": 0.9983333333333333
+   }
+  },
+  "shape": {
+   "assembly": {
+    "n": 372,
+    "accuracy": 1.0
+   },
+   "chain": {
+    "n": 366,
+    "accuracy": 0.9972677595628415
+   },
+   "layered": {
+    "n": 366,
+    "accuracy": 1.0
+   },
+   "random": {
+    "n": 366,
+    "accuracy": 1.0
+   },
+   "wide": {
+    "n": 330,
+    "accuracy": 1.0
+   }
+  }
+ },
+ "confusion": {
+  "BOTTLENECK->BOTTLENECK": 107,
+  "HIGH_IDLE->BOTTLENECK": 1,
+  "HIGH_IDLE->HIGH_IDLE": 805,
+  "NONE->NONE": 777,
+  "UNEVEN_WORKLOAD->UNEVEN_WORKLOAD": 110
+ },
+ "disagreements": [
+  {
+   "instance": "test:428",
+   "source": "random",
+   "rules": "HIGH_IDLE",
+   "model": "BOTTLENECK",
+   "max_util": 0.99,
+   "busiest_minus_median": 0.15,
+   "efficiency": 0.7989,
+   "high_idle_share": 0.1111,
+   "util_std": 0.2179
+  }
+ ],
+ "microseconds_per_call": {
+  "model": 0.23,
+  "rules": 0.09
+ }
+}
