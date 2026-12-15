@@ -105,6 +105,18 @@ function validateInput(tasks, workingTime, breakTime, production) {
   ) {
     errors.production =
       "Enter a whole number of units greater than 0.";
+  } else if (cycleTime !== null) {
+    // Same rule as the backend: the cycle time cannot be longer than the
+    // total work content (contracts/README.md).
+    const totalWork = tasks.reduce((sum, task) => {
+      const time = Number(task.time);
+      return Number.isFinite(time) && time > 0 ? sum + time : sum;
+    }, 0);
+
+    if (totalWork > 0 && cycleTime > totalWork + EPSILON) {
+      errors.production =
+        `The cycle time (${cycleTime.toFixed(2)} min) is longer than the total work (${totalWork.toFixed(2)} min). Increase the production per day.`;
+    }
   }
 
   if (tasks.length < 1) {
