@@ -26,5 +26,10 @@ dist/
 .DS_Store
 Thumbs.db
 
+# Real factory data for scripts/compare_ie.py (MASTER.md section 11, rule 7; never commit)
+backend/ie_data/
+*.ie-data.xlsx
+*.compare.csv
+
 # ML artifacts (large); commit only if the lead approves
 backend/ml_training/artifacts/*.joblib
