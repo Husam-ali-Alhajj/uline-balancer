@@ -11,6 +11,44 @@ or the settings table in `docs/DEPLOYMENT.md`.
 
 ---
 
+## 0. Introduction
+
+**The problem.** A factory assembles a product in many small tasks. Some tasks must come before others. The line
+must produce a given number of units per day, which sets the cycle time C: the time each station has for one
+unit. Track A builds the part of the app that assigns the tasks to as few stations as possible on a
+**U-shaped line**, where a station may take tasks from both ends of the process. Every solution must respect
+the task order, the U-line rule and the cycle time.
+
+**My role.** Husam Alhajj, technical lead and integration engineer. I own the backend, the genetic algorithm
+(GA) and the integration of the three tracks: I review and merge their work and keep the shared contracts.
+
+**What this chapter covers.**
+1. The architecture of the app and why each part was chosen.
+2. The GA: its design, its results against exact methods, and its limits.
+3. The backend and its security.
+4. The deployment and what was measured on it.
+5. How the work was tested.
+6. How AI tools were used.
+
+> **Terms**
+> - **Chain, wide and mixed graphs:** the three kinds of test problem made by the generator
+>   (`backend/scripts/ga_quality.py`). Every task time is a whole number from 1 to 20, the cycle time is 20, and
+>   the input order is shuffled (`docs/results/README.md`).
+>   - *Chain:* each task needs the task before it, so there is one fixed order.
+>   - *Wide:* each task has, with a 50% chance, one predecessor chosen at random from all earlier tasks; otherwise
+>     none. This gives many tasks that can go in any order.
+>   - *Mixed:* each task has one or two predecessors chosen from the five tasks just before it.
+> - **N_min:** the minimum number of stations by the IE formula, ceil(total task time / C). A lower bound: no
+>   solution can use fewer stations, but often no solution reaches it.
+> - **LB:** a stronger lower bound, used only in this report. It also counts tasks longer than C/2, which can
+>   never share a station.
+> - **CP-SAT:** an exact solver from Google OR-Tools, run here on the IE document's model. Within its time limit
+>   it either proves the optimum or gives a proven lower bound.
+> - **Stagnation:** the GA's best solution has not improved for a set number of generations (30 by default).
+> - **Best-so-far:** the best solution the GA has found in any generation. It is what the GA returns.
+
+---
+
 ## 1. Architecture
 
 ### 1.1 Components
@@ -52,7 +90,7 @@ A 50-task run can take several seconds on the server (section 4.2). So the API d
 3. The frontend polls `GET /runs/{id}` every 1.5 s until the run is finished.
 
 **Why:** a long run never blocks a request, and the user can reload the page and keep polling. This design is
-hard to add later, so it was decided first (D5 in `docs/DECISIONS.md`).
+hard to add later, so it was decided first ("Run execution" in `docs/DECISIONS.md`).
 
 The GA is CPU-bound, so it runs in a **separate process** (`ProcessPoolExecutor`, `spawn`). The web server stays
 responsive while a run computes.
@@ -66,6 +104,14 @@ never left waiting for ever.
 
 The design is in `docs/GA_DESIGN.md`. It follows the IE team's formulas document.
 
+### Why a genetic algorithm
+
+- **The problem is NP-hard.** No known method finds the optimum quickly on every problem.
+- **Exact methods slow down sharply with size.** On 50-task wide and mixed graphs, CP-SAT proves the optimum on
+  only 40% of instances within its limit (8 of 20 per shape). Figure 15, `cp_sat_50.md`.
+- **The GA gives a good answer fast.** On 50 tasks its median runtime on the development laptop is 0.67 s.
+  Figure 14, `timing_machine_dependent.md`. Section 2.2 shows how good the answers are.
+
 ### 2.1 Design
 
 - **Chromosome.** A permutation of all task names. The order is a priority list.
@@ -75,24 +121,30 @@ The design is in `docs/GA_DESIGN.md`. It follows the IE team's formulas document
   successors are assigned (back leg). The rule lives only in `app/ga/placement.py`.
 - **Feasible by construction.** Every permutation decodes to a feasible solution. No station load is above C,
   and the U-line rule always holds. So the GA needs no repair step and no penalty.
-- **Side labels (rule R2).** Inside a station, each task is labelled `front` or `back`. The labels depend only
+- **Side labels.** Inside a station, each task is labelled `front` or `back`. The labels depend only
   on the precedence graph and the stations, not on the input order. The IE team confirmed the rule.
 - **Fitness.** F = N + SI / (N × C), lower is better. The second term is always below 1. So one station fewer
   always beats any smoothing gain, and the smoothness index SI only breaks ties.
 - **Operators.** Tournament selection (size 3), order crossover (rate 0.8), swap mutation (rate 0.1),
   elitism (2).
 - **Greedy seed.** Generation 0 is random, except for one chromosome: all tasks, largest first. Decoded, this
-  is the classic greedy heuristic. It is also the D8 baseline.
+  is the classic greedy heuristic. It is also the greedy baseline.
 - **Best-so-far.** The GA returns the best solution it has ever found. It is only replaced by a strictly
   better one.
-- **Stop rules.** Checked after each generation: the time limit (60 s), then stagnation (30 generations with no
-  improvement), then the generation limit (100).
+- **Stop rules.** Checked before each new generation is built: the time limit (60 s), then stagnation
+  (30 generations with no improvement), then the generation limit (100).
 - **Reproducible.** All randomness uses one seeded generator. The same input and seed give the same result.
 
 **The baseline.** Because the greedy chromosome is in generation 0 and the GA keeps its best-so-far solution,
 the GA **cannot be worse than the greedy baseline, by construction**. This is a guarantee, not a measured result.
 
 ### 2.2 Results
+
+**Key findings.** On small problems (8 to 12 tasks) the greedy start alone is already strong, and the GA finds
+the optimum in almost every run. On 50-task chains the GA raises the share of optimal answers from 36.7% (greedy
+alone, per instance) to 76.7% (per run). On 50-task wide graphs it found the proved optimum in every run. On
+50-task mixed graphs it is on average about 1.25 stations above the proved optimum.
+Figures 1, 2, 5 and 15.
 
 All results use the GA's default settings and fixed seeds. Every solution passes `check_solution`.
 
@@ -259,11 +311,14 @@ result. The demo and Render use the rules (`docs/DECISIONS.md`, "Recommendation 
 ### 3.9 The broken-pool rebuild
 
 If a GA worker process dies, Python marks the whole worker pool as broken. Without a fix, every later run would
-fail until the server restarts.
+fail until the server restarts. The backend handles two cases (`app/services/executor.py`):
 
-- The backend now replaces a broken pool **once** and submits the job again (`app/services/executor.py`).
-- If the new pool also breaks before it finishes any job, it is not rebuilt again. This avoids a rebuild loop.
-  An error is logged, and runs fail with `worker_crashed` until the server is restarted.
+- **The pool is found broken when a run is submitted.** The backend rebuilds the pool and submits the run to the
+  new pool. The run had not started, so it is not lost.
+- **A worker dies during a run.** That run fails with `worker_crashed`. The pool is rebuilt once, so the next run
+  works without a server restart.
+- **No rebuild loop.** If the new pool also breaks before it finishes any job, it is not rebuilt again. An error
+  is logged, and runs fail with `worker_crashed` until the server is restarted.
 - On Render: no worker crash or pool rebuild appeared in the logs in the hour after the deploy. DEPLOYMENT:
   "After the GA worker warm-up", row "Start-up logs".
 
@@ -273,7 +328,8 @@ fail until the server restarts.
 
 ### 4.1 Render
 
-The backend runs as a Render free web service in Frankfurt, next to the Supabase database (D12). The full
+The backend runs as a Render free web service in Frankfurt, next to the Supabase database ("Deployment" in
+`docs/DECISIONS.md`). The full
 settings are in `docs/DEPLOYMENT.md`.
 
 - One uvicorn process, because the cap on active runs is kept per process.
@@ -335,7 +391,7 @@ DEPLOYMENT: "Measured numbers", row "Smoke test".
   The 8-task straight-line vs U-line result stays under test (Figure 16, `test_straight_line.py`).
 - **API and security tests:** validation errors and paths, ownership (404 for others), tokens, CORS, limits,
   the rate limit, unexpected errors, migrations, the worker warm-up and the broken-pool rebuild.
-- **The D8 guard** (`tests/test_ga_quality_guard.py`). It fails if a GA change makes the default settings
+- **The GA quality guard** (`tests/test_ga_quality_guard.py`). It fails if a GA change makes the default settings
   clearly worse: at least 95% optimal on 8 to 12 tasks, and at most 0.5 stations mean gap on 50-task chains.
   The thresholds sit below the measured values on purpose, so seed noise does not trip them. **It is a guard,
   not a performance claim** (`docs/results/README.md`, "Regression guard, not a result").
@@ -352,6 +408,12 @@ there. They run where the results pack is made.
 
 ---
 
+## 6. AI tool use
+
+<to be written by Husam according to the university's policy>
+
+---
+
 ## List of figures and tables
 
 **Figures from `docs/results/README.md`, as cited above**
@@ -361,7 +423,7 @@ there. They run where the results pack is made.
 | 1 | GA quality, 8 to 12 tasks | `quality.md` | 2.2 |
 | 2 | GA quality, 50-task chains | `quality.md` | 2.2 |
 | 3 | 50-task wide and mixed: gap to LB | `quality.md` | 2.2 |
-| 5 | Greedy start alone (D8 baseline) | `quality.md` | 2.2 |
+| 5 | Greedy start alone (the greedy baseline) | `quality.md` | 2.2 |
 | 6 | N_min, LB and the exact optimum | `lower_bound.md` | 2.2 |
 | 7 | U-line vs straight line, exact | `line.md` | 2.2 |
 | 8 | U-line vs straight line, 50-task GA estimate | `line.md` | 2.2 |

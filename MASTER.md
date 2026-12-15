@@ -282,7 +282,8 @@ Known gaps:
   clearly on 50-task chains. The figures are in `docs/results/` (`docs/results/README.md`: figures 1 to 3 for GA
   quality, 6 for N_min, 14 for the runtime of a 50-task run).
 - Frontend: no input form, no real U diagram and no sign-in yet. It does not repeat the backend's checks yet
-  (cycle time longer than the total work content, GA-settings limits).
+  (cycle time longer than the total work content, GA-settings limits). The `Frontend` branch has an input form
+  that is not merged into `main` yet; the merge waits for two review fixes (`docs/DECISIONS.md`, "Sprint 5 close").
 - After a forced server kill, a GA worker notices within about 2 s and exits. A busy worker may still finish
   its run in that time; its write is ignored.
 - The server must run as one uvicorn process: the cap on active runs is kept per process.
