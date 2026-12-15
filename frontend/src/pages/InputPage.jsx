@@ -52,20 +52,26 @@ function findCycleTasks(tasks) {
     .map((task) => task.id);
 }
 
-function validateInput(tasks, workingTime, production) {
+function validateInput(tasks, workingTime, breakTime, production) {
   const errors = {
     tasks: {},
     workingTime: "",
+    breakTime: "",
     production: "",
     general: "",
   };
 
   const working = Number(workingTime);
+  const breaks = Number(breakTime);
   const dailyProduction = Number(production);
 
+  // Cycle time = (working time - break time) / production (MASTER.md section 5).
+  const breakOk =
+    Number.isFinite(breaks) && breaks >= 0 && breaks < working;
+
   const cycleTime =
-    working > 0 && dailyProduction > 0
-      ? working / dailyProduction
+    working > 0 && breakOk && dailyProduction > 0
+      ? (working - breaks) / dailyProduction
       : null;
 
   const names = tasks.map((task) => task.name.trim());
@@ -82,6 +88,14 @@ function validateInput(tasks, workingTime, production) {
   ) {
     errors.workingTime =
       "Enter working time greater than 0 minutes.";
+  }
+
+  if (!Number.isFinite(breaks) || breaks < 0) {
+    errors.breakTime =
+      "Enter break time of 0 minutes or more.";
+  } else if (working > 0 && breaks >= working) {
+    errors.breakTime =
+      "Break time must be smaller than the working time per day.";
   }
 
   if (
@@ -160,6 +174,7 @@ function validateInput(tasks, workingTime, production) {
     errors,
     valid:
       !errors.workingTime &&
+      !errors.breakTime &&
       !errors.production &&
       !errors.general &&
       Object.keys(errors.tasks).length === 0,
@@ -184,6 +199,7 @@ export default function InputPage() {
   const [tasks, setTasks] = useState([makeTask(1, "A", "4")]);
   const [nextTaskId, setNextTaskId] = useState(2);
   const [workingTime, setWorkingTime] = useState("480");
+  const [breakTime, setBreakTime] = useState("0");
   const [production, setProduction] = useState("60");
   const [workerOverride, setWorkerOverride] = useState("");
 
@@ -195,8 +211,8 @@ export default function InputPage() {
   });
 
   const validation = useMemo(
-    () => validateInput(tasks, workingTime, production),
-    [tasks, workingTime, production]
+    () => validateInput(tasks, workingTime, breakTime, production),
+    [tasks, workingTime, breakTime, production]
   );
 
   const totalWork = tasks.reduce((sum, task) => {
@@ -305,6 +321,7 @@ export default function InputPage() {
       })),
 
       working_time_per_day: Number(workingTime),
+      break_time_per_day: Number(breakTime || 0),
       production_per_day: Number(production),
     };
 
@@ -343,6 +360,10 @@ export default function InputPage() {
 
     setWorkingTime(
       String(exampleInput.working_time_per_day)
+    );
+
+    setBreakTime(
+      String(exampleInput.break_time_per_day ?? 0)
     );
 
     setProduction(
@@ -618,6 +639,25 @@ export default function InputPage() {
               </label>
 
               <label className="block text-sm font-medium text-slate-700">
+                Break and down time per day (minutes)
+
+                <input
+                  className={`${inputClass} mt-1`}
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={breakTime}
+                  onChange={(event) =>
+                    setBreakTime(event.target.value)
+                  }
+                />
+
+                <FieldError>
+                  {visibleErrors?.breakTime}
+                </FieldError>
+              </label>
+
+              <label className="block text-sm font-medium text-slate-700">
                 Production per day (units)
 
                 <input
@@ -704,7 +744,7 @@ export default function InputPage() {
             </dl>
 
             <p className="mt-3 text-xs text-slate-500">
-              Cycle time = working minutes per day ÷ units per day.
+              Cycle time = (working minutes − break minutes) per day ÷ units per day.
               Minimum stations = total task time ÷ cycle time,
               rounded up.
             </p>
