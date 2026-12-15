@@ -296,3 +296,5 @@ Known gaps:
   does, the GA at default settings finds it on every wide graph but on no mixed graph (1.25 stations above it
   on average; 0.75 at the maximum settings, which take the full 60 s). Elsewhere only a gap to CP-SAT's best
   bound is known (figure 15).
+- Recommendations: the trained recommendation model is merged but opt-in (`ULINE_RECOMMENDER=model`); the demo
+  and the Render service use the rule-based recommender.

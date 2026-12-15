@@ -61,7 +61,8 @@ into the repository.
 | `PYTHON_VERSION` | the version in `backend/.python-version` | Render's Python version |
 
 Not set: `PORT` (Render sets it), `FORWARDED_ALLOW_IPS` (ignored with `--no-proxy-headers`), `MAX_BODY_BYTES`
-(the default, 1 MB).
+(the default, 1 MB), and `ULINE_RECOMMENDER`: unset means the rule-based recommender, which the demo uses by
+decision (`docs/DECISIONS.md`, "Recommendation model (AI merge)"); the trained model is opt-in.
 
 ## Client address and the rate limit
 

@@ -31,9 +31,10 @@ could each accept runs up to the cap. The GA itself still uses several processes
 
 **Rate limit.** `POST /runs` accepts at most `RATE_LIMIT_RUNS_PER_MINUTE` requests (default 10, 0 = off) per
 client IP in any 60-second window; above it the answer is 429 `rate_limited` with a `Retry-After` header. The
-count is kept in memory in the one server process. The client IP is the connection address; behind a proxy
-(deployment), set uvicorn's `FORWARDED_ALLOW_IPS` to the proxy's address so uvicorn takes the real client
-address from `X-Forwarded-For`. Without it, all users share the proxy's address and one limit.
+count is kept in memory in the one server process. `CLIENT_IP_SOURCE` chooses which address is counted:
+`connection` (the default, right locally), `xff_last` or `header:<Name>`. Behind a proxy the connection address
+is the proxy's, so all users would share one limit; on Render the setting is `header:True-Client-IP`, and
+`../docs/DEPLOYMENT.md` ("Client address and the rate limit") explains why and how to check another host.
 
 ## Processes on Windows
 
@@ -79,6 +80,10 @@ pytest -m "not slow"                 # quick local run without the slow tests (a
 ```
 
 Tests that take about 5 s or more are marked `slow` (`pyproject.toml`). CI always runs all of them.
+
+With only `requirements-dev.txt` installed (as in CI), 8 tests are **skipped**: they need `openpyxl` or `ortools`,
+which are research-only (`requirements-research.txt`, `../docs/DECISIONS.md` "Research-only dependencies").
+That is expected. To run them too: `pip install -r requirements-research.txt`.
 
 ## Guest-run cleanup
 

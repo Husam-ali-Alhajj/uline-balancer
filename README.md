@@ -19,7 +19,7 @@ uvicorn app.main:app --reload                          # http://localhost:8000/d
 # terminal 2: frontend  (details in frontend/README.md)
 cd frontend
 cp .env.example .env                                   # Windows: copy .env.example .env
-npm install
+npm ci                                                 # installs exactly package-lock.json
 npm run dev                                            # http://localhost:5173
 ```
 
