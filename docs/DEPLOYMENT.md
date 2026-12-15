@@ -3,6 +3,8 @@
 The backend runs as a Render **free web service** in **Frankfurt (EU Central)**, next to the Supabase database
 (also Frankfurt): `https://uline-balancer-api.onrender.com`. The frontend deployment belongs to Track B and is
 not covered here (docs/DECISIONS.md, D12). Everything below was set up and measured on 2026-12-07.
+The service settings and environment variables below were checked by hand against the Render dashboard on
+2026-12-15 (task A.5.7) and match it.
 
 ## Host
 
@@ -119,6 +121,7 @@ From the development laptop on home Wi-Fi to the service in Frankfurt, 2026-12-0
 | Bad input (`{}`, broken JSON, unknown run id) | 422 `validation_error`, 422 `validation_error`, 404 `not_found`: all in the standard `{"error": {"code", "message", "details"}}` format, no stack trace |
 | Disallowed origin (`https://evil.example`) | CORS preflight refused (400) and no `Access-Control-Allow-Origin` on any response; `http://localhost:5173` is allowed |
 | Sign-in (test user A, a real Supabase token) | All 10 checks passed: A lists and reads its own run; a broken token gets 401 `invalid_token`; a guest gets 404 reading or deleting A's run; A deletes it (204), then 404 |
+| Smoke test (`scripts/smoke_test.py`, `docs/DEMO_CHECKLIST.md`) | **2026-12-09, against Render with `--sign-in`: 11 passed, 0 failed.** Earlier, without a token: 8 passed, 0 failed, both locally and on Render |
 
 **After the GA worker warm-up** (commit `e81e385`, deployed 2026-12-08 22:13; same laptop and network). The
 server now starts one GA worker and runs a tiny warm-up job at start-up, so the first user run no longer waits for
