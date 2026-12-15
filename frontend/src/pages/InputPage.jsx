@@ -186,7 +186,6 @@ export default function InputPage() {
   const [workingTime, setWorkingTime] = useState("480");
   const [production, setProduction] = useState("60");
   const [workerOverride, setWorkerOverride] = useState("");
-  const [showErrors, setShowErrors] = useState(false);
 
   const mutation = useMutation({
     mutationFn: createRun,
@@ -280,7 +279,6 @@ export default function InputPage() {
 
   function handleSubmit(event) {
     event.preventDefault();
-    setShowErrors(true);
 
     if (
       !validation.valid ||
@@ -357,16 +355,15 @@ export default function InputPage() {
         : String(exampleInput.workers)
     );
 
-    setShowErrors(false);
     mutation.reset();
   }
 
   const inputClass =
     "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100";
 
-  const visibleErrors = showErrors
-    ? validation.errors
-    : null;
+  // Shown while typing, not only after a submit (the submit button is
+  // disabled while the input is invalid, so the user must see why).
+  const visibleErrors = validation.errors;
 
   return (
     <main className="space-y-6">
@@ -658,9 +655,7 @@ export default function InputPage() {
                   }
                 />
 
-                {showErrors && (
-                  <FieldError>{workerError}</FieldError>
-                )}
+                <FieldError>{workerError}</FieldError>
 
                 <span className="mt-1 block text-xs font-normal text-slate-500">
                   Leave blank to use the suggested worker count.

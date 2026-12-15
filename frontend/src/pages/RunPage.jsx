@@ -31,7 +31,7 @@ export default function RunPage() {
   if (run.status === "failed") {
     return (
       <p className="text-red-700">
-        The run failed: {run.error}
+        The run failed: {run.error?.message}
       </p>
     );
   }
