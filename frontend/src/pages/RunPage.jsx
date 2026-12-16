@@ -1,38 +1,144 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useRun } from "../hooks/useRun.js";
 import MetricCards from "../components/MetricCards.jsx";
 import UDiagram from "../components/UDiagram.jsx";
 import ConvergenceChart from "../components/ConvergenceChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
 
+// Fields: contracts/run_status.schema.json. Everything is read with optional chaining, so an unexpected
+// response shows a message instead of a blank page.
 export default function RunPage() {
   const { runId } = useParams();
   const { data: run, isPending, isError, error } = useRun(runId);
 
-  if (isPending) return <p>Loading...</p>;
-  if (isError) return <p className="text-red-700">{error.message}</p>;
+  if (isPending) return <Page><p className="text-slate-600">Loading the run...</p></Page>;
 
-  if (run.status === "failed") {
-    return <p className="text-red-700">The run failed: {run.error?.message}</p>;
-  }
-  if (run.status !== "succeeded") {
-    const p = run.progress;
+  if (isError && error?.status === 404) {
     return (
-      <p>
-        Run {run.status}
-        {p ? ` (generation ${p.generation} of ${p.max_generations})` : ""}...
-      </p>
+      <Page>
+        <ErrorBox title="Run not found">
+          Run not found. It may have been deleted or belong to another account.
+        </ErrorBox>
+      </Page>
     );
   }
 
-  const { result } = run;
   return (
-    <main className="space-y-6">
-      <h1 className="text-2xl font-semibold">{run.title ?? "Result"}</h1>
-      <MetricCards instance={result.instance} metrics={result.metrics} solution={result.solution} />
-      <UDiagram solution={result.solution} cycleTime={result.instance.cycle_time} />
-      <ConvergenceChart convergence={result.ga.convergence} />
-      <Recommendations items={result.recommendations} />
+    <Page title={run?.title}>
+      {isError && (
+        <ErrorBox title="Can't load the run">
+          {error?.message ?? "Unknown error"}
+          {!isDone(run) ? " Still trying every 1.5 seconds." : ""}
+        </ErrorBox>
+      )}
+      {run && <RunBody run={run} />}
+    </Page>
+  );
+}
+
+const isDone = (run) => run?.status === "succeeded" || run?.status === "failed";
+
+function RunBody({ run }) {
+  const status = run?.status ?? "unknown";
+  return (
+    <div className="space-y-4">
+      <p>
+        Status: <StatusBadge status={status} />
+      </p>
+
+      {(status === "queued" || status === "running") && <Progress run={run} />}
+
+      {status === "failed" && (
+        <ErrorBox title="The run failed">
+          {run?.error?.message ?? "No reason was given."}
+          {run?.error?.code && <span className="block text-xs text-red-600">Code: {run.error.code}</span>}
+        </ErrorBox>
+      )}
+
+      {status === "succeeded" && <Result result={run?.result} />}
+    </div>
+  );
+}
+
+function Progress({ run }) {
+  const generation = run?.progress?.generation;
+  const max = run?.progress?.max_generations;
+  if (run?.status === "queued" || !(max > 0)) {
+    return <p className="text-slate-600">{run?.status === "queued" ? "Waiting for a free worker..." : "Starting..."}</p>;
+  }
+  const percent = Math.min(100, Math.round(((generation ?? 0) / max) * 100));
+  return (
+    <div className="max-w-xl space-y-1">
+      <div
+        className="h-3 overflow-hidden rounded bg-slate-200"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={generation ?? 0}
+      >
+        <div className="h-full bg-slate-900 transition-all" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="text-sm text-slate-600">
+        Generation {generation ?? 0} of {max} ({percent}%)
+      </p>
+    </div>
+  );
+}
+
+function Result({ result }) {
+  // The scaffold result views need these parts; without them only the raw JSON is shown.
+  const complete = result?.instance && result?.metrics && result?.solution?.stations;
+  return (
+    <div className="space-y-6">
+      {complete && (
+        <>
+          <MetricCards instance={result.instance} metrics={result.metrics} solution={result.solution} />
+          <UDiagram solution={result.solution} cycleTime={result.instance.cycle_time} />
+          <ConvergenceChart convergence={result.ga?.convergence ?? []} />
+          <Recommendations items={result.recommendations ?? []} />
+        </>
+      )}
+      {/* B.1.5 adds the summary; until then the raw result is here. */}
+      <details className="rounded border bg-white p-3" data-testid="result-json">
+        <summary className="cursor-pointer font-semibold">Result JSON</summary>
+        <pre className="mt-2 max-h-[32rem] overflow-auto text-xs">{JSON.stringify(result ?? null, null, 2)}</pre>
+      </details>
+    </div>
+  );
+}
+
+const BADGE = {
+  queued: "bg-slate-200 text-slate-800",
+  running: "bg-blue-100 text-blue-800",
+  succeeded: "bg-green-100 text-green-800",
+  failed: "bg-red-100 text-red-800",
+};
+
+function StatusBadge({ status }) {
+  return (
+    <span className={`rounded px-2 py-0.5 text-sm font-semibold ${BADGE[status] ?? "bg-slate-200"}`} data-testid="run-status">
+      {status}
+    </span>
+  );
+}
+
+function ErrorBox({ title, children }) {
+  return (
+    <div className="max-w-2xl rounded border border-red-300 bg-red-50 p-4 text-red-800" role="alert">
+      <p className="font-semibold">{title}</p>
+      <p className="text-sm">{children}</p>
+    </div>
+  );
+}
+
+function Page({ title, children }) {
+  return (
+    <main className="space-y-4">
+      <Link to="/" className="text-sm text-slate-600 hover:underline">
+        ← Back to the form
+      </Link>
+      <h1 className="text-2xl font-semibold">{title || "Balancing run"}</h1>
+      {children}
     </main>
   );
 }

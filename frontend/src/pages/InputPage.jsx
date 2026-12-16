@@ -8,7 +8,6 @@ import { useValidation } from "../hooks/useValidation.js";
 import exampleInput from "../../../contracts/examples/six_task_input.json";
 
 const MAX_TASKS = 50; // MASTER.md section 4; the backend enforces it too
-const RUN_WIRED = false; // TODO B.1.4: start the run from the form
 
 let nextRowId = 1;
 const emptyTask = () => ({ id: nextRowId++, name: "", time: "", predecessors: "" });
@@ -45,7 +44,14 @@ export default function InputPage() {
   // retry: false, so a stopped backend shows as not reachable at once instead of after several retries.
   const health = useQuery({ queryKey: ["health"], queryFn: getHealth, retry: false });
 
-  const [form, setForm] = useState(initialForm);
+  const [form, setFormState] = useState(initialForm);
+  // Errors stay hidden on a fresh page until the first change ("Load example" counts).
+  const [touched, setTouched] = useState(false);
+  const setForm = (update) => {
+    setTouched(true);
+    setFormState(update);
+    run.reset(); // an old "could not be started" message no longer applies after an edit
+  };
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const setTask = (id, key, value) =>
     setForm((f) => ({ ...f, tasks: f.tasks.map((t) => (t.id === id ? { ...t, [key]: value } : t)) }));
@@ -55,10 +61,16 @@ export default function InputPage() {
   const removeTask = (id) => setForm((f) => ({ ...f, tasks: f.tasks.filter((t) => t.id !== id) }));
 
   const validation = useValidation(form);
-  const errors = groupErrors(validation.errors, form.tasks.length);
+  const shownErrors = touched ? validation.errors : [];
+  const errors = groupErrors(shownErrors, form.tasks.length);
   const cellErrors = (i, key) => errors.cells[`${i}.${key}`];
   // /validate being down does not block Run: the backend checks the input again on POST /runs.
   const runBlocked = validation.errors.length > 0 || validation.status === "waiting";
+
+  const run = useMutation({
+    mutationFn: () => createRun(buildRunRequest(form)),
+    onSuccess: ({ run_id }) => navigate(`/runs/${run_id}`),
+  });
 
   return (
     <main className="space-y-6">
@@ -202,11 +214,16 @@ export default function InputPage() {
       <section className="space-y-2">
         <button
           className="rounded bg-slate-900 px-6 py-2 text-white disabled:opacity-50"
-          disabled={!RUN_WIRED || runBlocked}
+          disabled={runBlocked || run.isPending}
+          onClick={() => run.mutate()}
         >
-          Run
+          {run.isPending ? "Starting..." : "Run"}
         </button>
-        <RunStatusNote validation={validation} tasks={form.tasks} />
+        {run.isError ? (
+          <RunError error={run.error} tasks={form.tasks} />
+        ) : (
+          <RunStatusNote validation={validation} touched={touched} tasks={form.tasks} />
+        )}
       </section>
 
       {/* Temporary (B.1.2): shows the request body that /validate and /runs will receive. */}
@@ -238,7 +255,8 @@ function InstancePanel({ validation }) {
 }
 
 // Always visible under the Run button: why it is disabled, or that the check is unavailable.
-function RunStatusNote({ validation, tasks }) {
+function RunStatusNote({ validation, touched, tasks }) {
+  if (!touched) return <p className="text-sm text-slate-500">Fill in the form, or load the example, to run.</p>;
   if (validation.status === "unavailable") {
     return <p className="text-sm text-slate-500">Can't check the input right now</p>;
   }
@@ -261,6 +279,25 @@ function RunStatusNote({ validation, tasks }) {
   }
   if (validation.status === "waiting") return <p className="text-sm text-slate-500">Checking the input...</p>;
   return <p className="text-sm text-green-700">The input is valid.</p>;
+}
+
+// POST /runs refused the run (for example 422 validation_error or 429 rate_limited): message and details.
+function RunError({ error, tasks }) {
+  const details = error?.details ?? [];
+  return (
+    <div className="text-sm text-red-800" role="alert" data-testid="run-start-error">
+      <p className="font-semibold">The run could not be started: {error?.message ?? "Unknown error"}</p>
+      {details.length > 0 && (
+        <ul className="list-disc pl-5">
+          {details.map((d, k) => (
+            <li key={k}>
+              {describePath(d?.field ?? "", tasks)}: {d?.message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 const inputClass = (errors) => `input${errors?.length ? " input-error" : ""}`;
