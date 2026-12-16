@@ -1,6 +1,8 @@
 // API functions. Shapes are defined in ../../../contracts (JSON schemas + examples).
 import { request } from "./client.js";
 
+export const getHealth = () => request("/health"); // -> { status: "ok" }
+
 export const validateProblem = (problem) =>
   request("/validate", { method: "POST", body: JSON.stringify(problem) });
 

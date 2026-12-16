@@ -24,22 +24,23 @@ metrics, charts and short recommendations. Every run is stored so it can be reop
 a neural network that warm-starts the GA, phone layouts, special constraints such as zoning or parallel
 stations.
 
-User accounts with saved calculations (Supabase Auth): the backend part is built; the frontend sign-in is not
-built yet.
+User accounts with saved calculations (Supabase Auth) are a required feature (team requirement); guest use
+without an account stays. The backend part is built; the frontend sign-in is not built yet.
 
 ## 2. Team and ownership
 
 | Track | Owner | Works in | Notes |
 |---|---|---|---|
-| Backend, GA, integration, reviews | Integration engineer | `backend/app/` (all except `ml/`), `contracts/`, `docs/` | Merges every pull request; also writes `app/ga/baseline.py` (ownership exception, `docs/DECISIONS.md`) |
-| Frontend | Frontend engineer | `frontend/` | Builds against the mock API first |
+| Backend, GA, integration, reviews | Integration engineer (Husam) | `backend/app/` (all except `ml/`), `contracts/`, `docs/` | Merges every pull request; also writes `app/ga/baseline.py` (ownership exception, `docs/DECISIONS.md`) |
+| Frontend | Integration engineer (Husam) | `frontend/` | Uses the real backend by default (mock API for offline work). Original author: Abdullah (frontend engineer); his earlier work is on the branch `frontend-abdullah-backup` |
 | ML recommendations | AI engineer | `backend/app/ml/`, `backend/ml_training/` | Rule-based version already exists |
 | Data and validation | Industrial engineering students | provide benchmark and real data | Real data is anonymised and never committed |
 
 Ownership means "you change it". Changing a file outside your folder needs the integration engineer's approval.
 
-Branches: `Frontend` (frontend engineer), `AI` (AI engineer), `main` (integration engineer, Track A, as an exception). The integration engineer merges
-everything; see CONTRIBUTING.md.
+Branches: `main` (integration engineer: Track A and Track B, committed directly) and `AI` (AI engineer). The
+integration engineer merges everything; see CONTRIBUTING.md. The `Frontend` branch is retired: a teammate who
+returns to the frontend gets a fresh branch from `main`, made by the integration engineer.
 
 Files in `contracts/` can only be changed by the integration engineer (see section 7).
 
@@ -234,7 +235,8 @@ Deliberately NOT used: Docker, Celery/Redis, microservices, Next.js, Prisma, Typ
 - Work comes as small tickets (`docs/TICKET_TEMPLATE.md`) with a clear done-criteria list.
 - Branch model, the integration routine and the Definition of Done: see `CONTRIBUTING.md`.
 - AI tools are allowed and expected, under the rules in `AI_RULES.md`. You are responsible for every line you commit.
-- Feature freeze at the start of week 7; weeks 7 and 8 are testing, polish, documentation and the demo.
+- Feature freeze at the start of week 7 for the backend only; weeks 7 and 8 are testing, polish, documentation
+  and the demo. The frontend stays in active development until the demo.
 - Cut list if time runs short (first to last): run comparison, exports, precedence preview, ML polish.
   The core (GA, API, U diagram) is never cut.
 
@@ -281,9 +283,9 @@ Known gaps:
   run; on 50 tasks they end some way above the best known result. N_min is often not reachable at all, most
   clearly on 50-task chains. The figures are in `docs/results/` (`docs/results/README.md`: figures 1 to 3 for GA
   quality, 6 for N_min, 14 for the runtime of a 50-task run).
-- Frontend: no input form, no real U diagram and no sign-in yet. It does not repeat the backend's checks yet
-  (cycle time longer than the total work content, GA-settings limits). The `Frontend` branch has an input form
-  that is not merged into `main` yet; the merge waits for two review fixes (`docs/DECISIONS.md`, "Sprint 5 close").
+- Frontend: no input form, no real U diagram and no sign-in yet; it is in active development on `main`. It does
+  not repeat the backend's checks yet (cycle time longer than the total work content, GA-settings limits).
+  Earlier input-form work is kept on the branch `frontend-abdullah-backup`.
 - After a forced server kill, a GA worker notices within about 2 s and exits. A busy worker may still finish
   its run in that time; its write is ignored.
 - The server must run as one uvicorn process: the cap on active runs is kept per process.

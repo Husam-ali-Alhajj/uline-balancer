@@ -8,8 +8,8 @@ A one-page guide for teammates who are new to git. Everything here is done throu
 2. Clone the repo: open VS Code, go to the Source Control panel (left sidebar) and click "Clone Repository" (or
    press `Ctrl+Shift+P` and run "Git: Clone"), then paste the repo URL.
 3. Open the cloned folder in VS Code.
-4. Switch to your branch: click the branch name in the bottom-left corner of the window and pick `Frontend` or `AI`
-   (whichever is yours).
+4. Switch to your branch: click the branch name in the bottom-left corner of the window and pick `AI`
+   (or the branch the integration engineer made for you).
 5. Follow the quick start in `README.md` to get the app running.
 
 Stay on your branch forever. You should never need to switch again.
@@ -18,7 +18,7 @@ Stay on your branch forever. You should never need to switch again.
 
 1. Open VS Code and click **Sync Changes** (the arrows in the bottom status bar) to get the integration engineer's latest
    updates.
-2. Work only in your own folders (`frontend/` for Frontend, `backend/app/ml/` and `backend/ml_training/` for AI).
+2. Work only in your own folders (`backend/app/ml/` and `backend/ml_training/` for AI).
 3. Run the checks before you commit:
    - Backend: `ruff check .` and `pytest`
    - Frontend: `npm run build`
@@ -30,7 +30,10 @@ Do step 5 at the end of every session, so your work is never only on your own ma
 
 ## How work moves between branches
 
-The repository has three branches: `main` (the shared version), `Frontend` and `AI`.
+The repository has two working branches: `main` (the shared version) and `AI`. The frontend is built directly
+on `main` by the integration engineer (Husam). The `Frontend` branch is retired; the work of Abdullah, the
+original frontend author, is kept on `frontend-abdullah-backup`. A teammate who returns to the frontend gets a
+fresh branch from `main` from the integration engineer and never uses the old `Frontend` branch.
 
 1. Each teammate commits and syncs only on their own branch.
 2. The integration engineer checks that branch and merges it into `main`.

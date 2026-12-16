@@ -1,10 +1,19 @@
+import { useSyncExternalStore } from "react";
 import { Link, Route, Routes } from "react-router-dom";
+import { getSnapshot, subscribe } from "./api/client.js";
 import InputPage from "./pages/InputPage.jsx";
 import RunPage from "./pages/RunPage.jsx";
 
 export default function App() {
+  const slow = useSyncExternalStore(subscribe, getSnapshot);
+
   return (
     <div className="mx-auto max-w-6xl p-6">
+      {slow && (
+        <div role="status" className="mb-4 rounded bg-amber-100 px-4 py-2 text-amber-900">
+          Waking up the server, this can take up to 30 seconds...
+        </div>
+      )}
       <header className="mb-6 flex items-baseline justify-between">
         <Link to="/" className="text-xl font-semibold">
           U-Line Balancer

@@ -23,7 +23,8 @@ npm ci                                                 # installs exactly packag
 npm run dev                                            # http://localhost:5173
 ```
 
-The frontend starts in mock mode (no backend needed). Set `VITE_USE_MOCKS=false` in `frontend/.env` to use the backend.
+The frontend talks to the backend by default; on Windows, `.\dev.ps1` starts both after the first-time setup
+(`frontend/README.md`). For offline work without a backend, set `VITE_USE_MOCKS=true` in `frontend/.env`.
 
 ## Folders
 
