@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { createRun, getHealth } from "../api/runs.js";
+import { createRun } from "../api/runs.js";
 import { buildRunRequest } from "../lib/buildRunRequest.js";
 import { describePath, groupErrors } from "../lib/validationErrors.js";
 import { useValidation } from "../hooks/useValidation.js";
@@ -41,9 +41,6 @@ export default function InputPage() {
     onSuccess: ({ run_id }) => navigate(`/runs/${run_id}`),
   });
 
-  // retry: false, so a stopped backend shows as not reachable at once instead of after several retries.
-  const health = useQuery({ queryKey: ["health"], queryFn: getHealth, retry: false });
-
   const [form, setFormState] = useState(initialForm);
   // Errors stay hidden on a fresh page until the first change ("Load example" counts).
   const [touched, setTouched] = useState(false);
@@ -74,10 +71,7 @@ export default function InputPage() {
 
   return (
     <main className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">New balancing run</h1>
-        <BackendStatus health={health} />
-      </div>
+      <h1 className="text-2xl font-semibold">New balancing run</h1>
 
       <div className="flex gap-3">
         <button className="rounded border border-slate-400 px-4 py-2" onClick={() => setForm(exampleForm())}>
@@ -337,10 +331,4 @@ function NumberInput({ value, onChange, ariaLabel, errors, step = "any" }) {
       onChange={(e) => onChange(e.target.value)}
     />
   );
-}
-
-function BackendStatus({ health }) {
-  if (health.isPending) return <p className="text-sm text-slate-500">Checking backend...</p>;
-  if (health.isError) return <p className="text-sm text-red-700">Backend not reachable</p>;
-  return <p className="text-sm text-green-700">Backend connected</p>;
 }
