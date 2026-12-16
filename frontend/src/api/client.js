@@ -38,7 +38,8 @@ async function trackedFetch(url, options) {
   }, SLOW_AFTER_MS);
   try {
     return await fetch(url, options);
-  } catch {
+  } catch (err) {
+    if (options.signal?.aborted) throw err; // cancelled by the caller (AbortController): not a network failure
     throw new ApiError(0, "network_error", "Backend not reachable. Is the server running?");
   } finally {
     clearTimeout(timer);
