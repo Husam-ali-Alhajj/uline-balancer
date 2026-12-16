@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useRun } from "../hooks/useRun.js";
 import MetricCards from "../components/MetricCards.jsx";
+import StationTable from "../components/StationTable.jsx";
 import UDiagram from "../components/UDiagram.jsx";
 import ConvergenceChart from "../components/ConvergenceChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
@@ -24,7 +25,8 @@ export default function RunPage() {
   }
 
   return (
-    <Page title={run?.title}>
+    <Page title={run ? run?.title || "Untitled run" : undefined}>
+      {run && <RunHeader run={run} />}
       {isError && (
         <ErrorBox title="Can't load the run">
           {error?.message ?? "Unknown error"}
@@ -38,14 +40,25 @@ export default function RunPage() {
 
 const isDone = (run) => run?.status === "succeeded" || run?.status === "failed";
 
+function RunHeader({ run }) {
+  const created = run?.created_at ? new Date(run.created_at) : null;
+  const runtime = run?.result?.ga?.runtime_seconds;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600" data-testid="run-header">
+      <StatusBadge status={run?.status ?? "unknown"} />
+      <span className="font-mono text-xs" data-testid="run-id">{run?.run_id}</span>
+      {created && !Number.isNaN(created.getTime()) && (
+        <span data-testid="run-created">Created {created.toLocaleString()}</span>
+      )}
+      {Number.isFinite(runtime) && <span data-testid="run-runtime">Run time {runtime.toFixed(2)} s</span>}
+    </div>
+  );
+}
+
 function RunBody({ run }) {
   const status = run?.status ?? "unknown";
   return (
     <div className="space-y-4">
-      <p>
-        Status: <StatusBadge status={status} />
-      </p>
-
       {(status === "queued" || status === "running") && <Progress run={run} />}
 
       {status === "failed" && (
@@ -93,12 +106,18 @@ function Result({ result }) {
       {complete && (
         <>
           <MetricCards instance={result.instance} metrics={result.metrics} solution={result.solution} />
+          <StationTable
+            stations={result.solution.stations}
+            cycleTime={result.instance.cycle_time}
+            bottlenecks={result.metrics.bottleneck_stations}
+            highIdle={result.metrics.high_idle_stations}
+          />
           <UDiagram solution={result.solution} cycleTime={result.instance.cycle_time} />
           <ConvergenceChart convergence={result.ga?.convergence ?? []} />
           <Recommendations items={result.recommendations ?? []} />
         </>
       )}
-      {/* B.1.5 adds the summary; until then the raw result is here. */}
+      {/* The raw result, collapsed, for checking the numbers above. */}
       <details className="rounded border bg-white p-3" data-testid="result-json">
         <summary className="cursor-pointer font-semibold">Result JSON</summary>
         <pre className="mt-2 max-h-[32rem] overflow-auto text-xs">{JSON.stringify(result ?? null, null, 2)}</pre>

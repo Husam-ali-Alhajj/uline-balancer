@@ -237,18 +237,21 @@ export default function InputPage() {
   );
 }
 
-// Cycle time and N_min from the last successful check; "–" while invalid or waiting.
+// Cycle time and N_min from the last successful check; "–" while invalid or waiting, and for any value that is not
+// a finite number (the mock /validate does not validate and can answer null).
 function InstancePanel({ validation }) {
   const instance = validation.status === "valid" ? validation.instance : null;
+  const cycleTime = instance?.cycle_time;
+  const minStations = instance?.min_stations;
   return (
     <aside className="w-56 rounded border border-slate-300 bg-white p-4 text-sm" data-testid="instance-panel">
       <div className="flex justify-between">
         <span className="text-slate-600">Cycle time</span>
-        <span className="font-semibold">{instance ? `${instance.cycle_time.toFixed(2)} min` : "–"}</span>
+        <span className="font-semibold">{Number.isFinite(cycleTime) ? `${cycleTime.toFixed(2)} min` : "–"}</span>
       </div>
       <div className="mt-2 flex justify-between">
         <span className="text-slate-600">Minimum stations</span>
-        <span className="font-semibold">{instance ? instance.min_stations : "–"}</span>
+        <span className="font-semibold">{Number.isFinite(minStations) ? minStations : "–"}</span>
       </div>
     </aside>
   );

@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { getSnapshot, subscribe } from "./api/client.js";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import InputPage from "./pages/InputPage.jsx";
 import RunPage from "./pages/RunPage.jsx";
 
 export default function App() {
   const slow = useSyncExternalStore(subscribe, getSnapshot);
+  const { pathname } = useLocation();
 
   return (
     <div className="mx-auto max-w-6xl p-6">
@@ -22,10 +24,12 @@ export default function App() {
           {import.meta.env.VITE_USE_MOCKS === "true" ? "mock API" : "live API"}
         </span>
       </header>
-      <Routes>
-        <Route path="/" element={<InputPage />} />
-        <Route path="/runs/:runId" element={<RunPage />} />
-      </Routes>
+      <ErrorBoundary resetKey={pathname}>
+        <Routes>
+          <Route path="/" element={<InputPage />} />
+          <Route path="/runs/:runId" element={<RunPage />} />
+        </Routes>
+      </ErrorBoundary>
     </div>
   );
 }
