@@ -1,0 +1,14 @@
+Design tokens (copied from the design build; values are exact)
+
+FONT="'IBM Plex Sans',system-ui,sans-serif"
+MONO="'IBM Plex Mono',ui-monospace,Menlo,monospace"
+NAVY='#142331'; NAVY2='#203647'; STEEL='#526574'; TEAL='#087E78'; TEAL2='#159A91'
+BG='#F3F5F5'; SURF2='#E9EFF0'; TEXT='#19272F'; TEXT2='#5C6B74'; BORDER='#DCE3E5'
+OK='#278363'; WARN='#C38A35'; BAD='#BC514B'; INFO='#477DAB'
+OKT='#1E6B50'; WARNT='#7A5410'; BADT='#A3403B'; INFOT='#2F5F8A'
+BELT='#D9E2E6'; SEL='#E4F1F0'
+HATCH='repeating-linear-gradient(45deg,#BCCBD1 0 3px,#E9EFF0 3px 6px)'
+
+
+Radius: 6 px on controls and panels. Borders instead of shadows (the only shadow is the task popover).
+Numbers use tabular figures. Status is never shown by colour alone: it always has an icon or a word.
