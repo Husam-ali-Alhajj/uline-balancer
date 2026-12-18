@@ -34,9 +34,9 @@ dependency, or anything that touches secrets (`.env` files, keys, tokens).
 - Never put secrets (keys, passwords, connection strings, tokens) in code, comments, tests, examples or commits.
   Use environment variables. `.env` stays out of git.
 - Never print, log or paste real credentials or real factory data.
-- The frontend never reads or writes Supabase tables. Its only Supabase call is sign-in through Supabase Auth
-  with the publishable key (`docs/FRONTEND_AUTH.md`). Runs go only through our API; only the backend talks to
-  the database.
+- The frontend never calls Supabase, not even to sign in: sign-in, refresh and sign-out go through our API's
+  `/auth/*` endpoints (`docs/FRONTEND_AUTH.md`). Runs go only through our API; only the backend talks to the
+  database and to Supabase Auth.
 - Never build SQL from strings. Use SQLAlchemy.
 - Never trust input. Backend inputs are validated by Pydantic; keep the limits (tasks, body size, run time).
 - Never return stack traces or internal details in API errors. Use the standard error format.

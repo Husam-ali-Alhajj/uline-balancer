@@ -81,6 +81,19 @@ See `docs/DECISIONS.md`, "User accounts design", and `backend/app/auth.py`. The 
 - `ga.settings` in a saved result is returned as it was saved; it is not re-checked against today's
   `ga_settings` limits, which apply to new requests only.
 
+## Sign-in endpoints
+
+The frontend signs in through our API and never calls Supabase (`docs/FRONTEND_AUTH.md`). The backend calls
+Supabase Auth with the publishable key (`backend/app/services/supabase_auth.py`). A session is
+`{"access_token", "refresh_token", "expires_in", "user": {"id", "email"}}`, with only these fields.
+
+| Method and path | Body | Success | Errors |
+|---|---|---|---|
+| `GET /auth/config` | none | 200 `{"enabled": true}`; false when `SUPABASE_URL` or `SUPABASE_PUBLISHABLE_KEY` is not set | none |
+| `POST /auth/sign-in` | `{"email", "password"}`: email up to 254 characters, password 1 to 128 | 200 session | 401 `invalid_credentials`, 422 `validation_error`, 429 `rate_limited` (our limit per IP, `AUTH_RATE_LIMIT_PER_MINUTE`, with `Retry-After`; or Supabase's), 503 `auth_unavailable`, 503 `sign_in_disabled` |
+| `POST /auth/refresh` | `{"refresh_token"}` | 200 session (a new refresh token: keep it) | 401 `invalid_token` (refresh token rejected), 429 `rate_limited`, 503 `auth_unavailable`, 503 `sign_in_disabled` |
+| `POST /auth/sign-out` | none; `Authorization: Bearer <access token>` | 204 always; Supabase errors are ignored | none |
+
 ## Error codes
 
 Every API error uses the standard format `{"error": {"code", "message", "details": []}}`.
@@ -93,10 +106,12 @@ Every API error uses the standard format `{"error": {"code", "message", "details
 | `not_found` | 404 | No such run or path, or the run belongs to another user |
 | `run_in_progress` | 409 | A queued or running run cannot be deleted |
 | `too_many_active_runs` | 429 | `MAX_ACTIVE_RUNS` runs are already in progress; try again shortly |
-| `rate_limited` | 429 | This IP started more than `RATE_LIMIT_RUNS_PER_MINUTE` runs in the last 60 s; the `Retry-After` header gives the seconds to wait |
-| `invalid_token` | 401 | The sign-in token failed a check (signature, key, issuer, audience, malformed, sign-in not configured) |
+| `rate_limited` | 429 | This IP started more than `RATE_LIMIT_RUNS_PER_MINUTE` runs, or tried more than `AUTH_RATE_LIMIT_PER_MINUTE` sign-ins, in the last 60 s (the `Retry-After` header gives the seconds to wait); or Supabase Auth refused a sign-in or refresh as too frequent |
+| `invalid_token` | 401 | The sign-in token failed a check (signature, key, issuer, audience, malformed, sign-in not configured), or `POST /auth/refresh` was given a refresh token Supabase rejected |
 | `expired_token` | 401 | The sign-in token has expired; refresh it and retry |
-| `auth_unavailable` | 503 | The backend could not fetch Supabase's public keys to check the token; retry later |
+| `auth_unavailable` | 503 | The backend could not fetch Supabase's public keys to check the token, or could not reach Supabase Auth for a sign-in or refresh; retry later |
+| `invalid_credentials` | 401 | `POST /auth/sign-in`: wrong email or password |
+| `sign_in_disabled` | 503 | `POST /auth/sign-in` or `/auth/refresh` while sign-in is off on this server (`GET /auth/config` says `enabled: false`) |
 | `internal_error` | 500 | An unexpected server error; the response has no details (they are logged on the server only) |
 | `http_error` | other 4xx/5xx | Any other HTTP error from the framework (for example 405 method not allowed) |
 

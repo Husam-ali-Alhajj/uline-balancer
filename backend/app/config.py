@@ -3,6 +3,7 @@
 import os
 from urllib.parse import urlsplit
 
+import jwt
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -70,3 +71,34 @@ def supabase_url(raw: str) -> str:
 
 
 SUPABASE_URL = supabase_url(os.environ.get("SUPABASE_URL", ""))
+
+
+def _is_service_role_jwt(key: str) -> bool:
+    """True for the older JWT-style service_role key. Only the payload is read; nothing is verified."""
+    if key.count(".") != 2:
+        return False
+    try:
+        claims = jwt.decode(key, options={"verify_signature": False})
+    except jwt.PyJWTError:
+        return False
+    return isinstance(claims, dict) and claims.get("role") == "service_role"
+
+
+def supabase_publishable_key(raw: str) -> str:
+    """The publishable key (sb_publishable_..., or the older anon key). A secret key stops start-up, because
+    it would bypass row level security; the value itself is never put in the message."""
+    key = raw.strip()
+    if key.startswith("sb_secret_") or _is_service_role_jwt(key):
+        raise RuntimeError(
+            "SUPABASE_PUBLISHABLE_KEY is a secret key. Use the publishable key (sb_publishable_...) from the "
+            "Supabase dashboard. Fix it in backend/.env."
+        )
+    return key
+
+
+# Public key for calling Supabase Auth on the user's behalf (app/services/supabase_auth.py).
+SUPABASE_PUBLISHABLE_KEY = supabase_publishable_key(os.environ.get("SUPABASE_PUBLISHABLE_KEY", ""))
+# The /auth endpoints work only when both are set; otherwise every visitor is a guest.
+SIGN_IN_ENABLED = bool(SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY)
+# POST /auth/sign-in allowed per client IP in any 60-second window (429 rate_limited above it); 0 = off.
+AUTH_RATE_LIMIT_PER_MINUTE = int(os.environ.get("AUTH_RATE_LIMIT_PER_MINUTE", "10"))

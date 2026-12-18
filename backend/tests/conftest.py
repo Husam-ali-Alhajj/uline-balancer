@@ -9,6 +9,8 @@ _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["RUN_EXECUTOR"] = "inline"
 os.environ["SUPABASE_URL"] = ""  # sign-in off; auth tests set it themselves
+os.environ["SUPABASE_PUBLISHABLE_KEY"] = ""  # never the developer's real key from backend/.env
+os.environ["AUTH_RATE_LIMIT_PER_MINUTE"] = "0"  # off; test_auth_api.py turns it on
 os.environ["RATE_LIMIT_RUNS_PER_MINUTE"] = "0"  # off; test_rate_limit.py turns it on
 
 import pytest  # noqa: E402

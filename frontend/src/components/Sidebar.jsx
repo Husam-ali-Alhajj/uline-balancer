@@ -1,8 +1,9 @@
 import { Link, NavLink } from "react-router-dom";
 import BackendStatus from "./BackendStatus.jsx";
+import SidebarAccount from "./SidebarAccount.jsx";
 import { navItems } from "./navItems.jsx";
 
-// Layout from docs/design/design/Main.dc.html (sidebar) and Balance.dc.html (guest footer).
+// Layout from docs/design/design/Main.dc.html (sidebar).
 export default function Sidebar() {
   return (
     <aside className="flex w-56 flex-none flex-col gap-6 bg-navy px-3 py-[18px] text-[#B7C4CE]">
@@ -41,12 +42,7 @@ export default function Sidebar() {
 
       <BackendStatus />
 
-      <div className="flex flex-col gap-2 border-t border-[#26394A] pt-3.5">
-        <div className="text-[13px] font-semibold text-white">Guest mode</div>
-        <div className="text-[12.5px] leading-[1.45] text-[#9DB0BD]">
-          Runs are not saved and do not appear in History.
-        </div>
-      </div>
+      <SidebarAccount />
     </aside>
   );
 }

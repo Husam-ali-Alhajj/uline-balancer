@@ -1,6 +1,11 @@
-// The ONLY place that calls fetch. Everything else goes through src/api/runs.js.
-// The frontend never talks to Supabase directly (see MASTER.md).
+// The ONLY place that calls fetch, and the only place that adds the sign-in token.
+// Everything else goes through src/api/runs.js and src/api/auth.js. The frontend never calls Supabase.
+import { clearSession, getAccessToken, loadSession, refresh } from "./auth.js";
+
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+
+export const SESSION_ENDED_MESSAGE = "Your session ended. Sign in again.";
+const AUTH_UNAVAILABLE_MESSAGE = "Sign-in cannot be checked right now, try again shortly.";
 
 // A request waiting longer than this counts as slow (the free backend may be waking up).
 const SLOW_AFTER_MS = 3000;
@@ -47,11 +52,52 @@ async function trackedFetch(url, options) {
   }
 }
 
+// The session ended (our API rejected the token): AuthProvider listens and opens the sign-in page.
+const sessionEndedListeners = new Set();
+
+export function onSessionEnded(listener) {
+  sessionEndedListeners.add(listener);
+  return () => sessionEndedListeners.delete(listener);
+}
+
+// Forgets the session on this device and tells AuthProvider, once: when several requests are rejected at the
+// same moment (a poll and a click), only the first still finds a session. Returns the error to throw.
+function endSession() {
+  if (loadSession()) {
+    clearSession();
+    sessionEndedListeners.forEach((listener) => listener());
+  }
+  return new ApiError(401, "session_ended", SESSION_ENDED_MESSAGE);
+}
+
+function send(path, options, token) {
+  const headers = { "Content-Type": "application/json", ...options.headers };
+  if (token) headers.Authorization = `Bearer ${token}`; // our API only: BASE_URL is fixed
+  return trackedFetch(`${BASE_URL}${path}`, { ...options, headers });
+}
+
+const errorCode = async (res) => (await res.clone().json().catch(() => null))?.error?.code;
+
+// The token for this call: none on the /auth/* calls themselves (sign-out passes its own header).
+async function tokenFor(path) {
+  if (path.startsWith("/auth/")) return null;
+  try {
+    return await getAccessToken(); // read before each call, so a renewed token is used
+  } catch (err) {
+    if (err.code === "session_ended") throw endSession(); // the refresh token was rejected
+    throw err;
+  }
+}
+
 export async function request(path, options = {}) {
-  const res = await trackedFetch(`${BASE_URL}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
+  const token = await tokenFor(path);
+  let res = await send(path, options, token);
+  if (token && res.status === 401) {
+    let fresh = null;
+    if ((await errorCode(res)) === "expired_token") fresh = await refresh().catch(() => null);
+    if (fresh) res = await send(path, options, fresh); // retry once
+    if (res.status === 401) throw endSession(); // invalid_token, or still rejected: no retry, no loop
+  }
   if (res.status === 204) return null;
   const body = await res.json().catch(() => null);
   if (!res.ok) {
@@ -61,7 +107,15 @@ export async function request(path, options = {}) {
       const reason = res.statusText ? ` ${res.statusText}` : "";
       throw new ApiError(res.status, "unknown_error", `Unexpected server response (HTTP ${res.status}${reason}).`);
     }
-    throw new ApiError(res.status, e.code ?? "unknown_error", e.message ?? res.statusText, e.details ?? []);
+    if (e.code === "auth_unavailable") {
+      // The user stays signed in; never retried without the token (the run would have no owner).
+      throw new ApiError(res.status, e.code, AUTH_UNAVAILABLE_MESSAGE);
+    }
+    const err = new ApiError(res.status, e.code ?? "unknown_error", e.message ?? res.statusText, e.details ?? []);
+    // Seconds to wait on a 429, when the browser may read the header (the backend must expose it for CORS).
+    const retryAfter = Number(res.headers.get("Retry-After"));
+    if (res.status === 429 && retryAfter > 0) err.retryAfter = retryAfter;
+    throw err;
   }
   return body;
 }

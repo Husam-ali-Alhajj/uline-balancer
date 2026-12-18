@@ -126,17 +126,16 @@ below 1 and one extra station is always worse than any smoothing gain.
 
 ```
  Browser (React)  <--JSON over HTTPS-->  FastAPI backend  <--SQL-->  Supabase Postgres
-   |  (sign-in only)                      |-- sign-in token check (app/auth.py)
-   '---> Supabase Auth                    |-- validation (Pydantic)
+   (no Supabase calls)                    |-- sign-in endpoints (/auth/*)  --HTTPS-->  Supabase Auth
+                                          |-- sign-in token check (app/auth.py)
+                                          |-- validation (Pydantic)
                                           |-- run service (start-and-poll)
                                           |-- GA engine   (pure Python)
                                           '-- recommender (pure Python, rule-based first)
 ```
 
 - A **modular monolith**: one FastAPI app, separated modules, no microservices.
-- **Only the backend talks to the database.** The frontend never reads or writes Supabase tables. Its only
-  Supabase call is sign-in (Supabase Auth, with the public publishable key); it then sends the user's access
-  token to our backend. The database key stays on the server.
+- **Only the backend talks to the database and to Supabase Auth.** The frontend never calls Supabase: it signs in through our `/auth/*` endpoints and sends the access token to our backend. The database key stays on the server.
 - The GA and the recommender are **pure modules**: no web, no database. Plain data in, plain data out.
 - The GA is CPU-bound, so runs execute in a **separate process** (`ProcessPoolExecutor`, `spawn`).
 
@@ -156,6 +155,10 @@ below 1 and one extra station is always worse than any smoothing gain.
 | `DELETE /runs/{id}` | delete a finished run (owner only) |
 | `POST /validate` | dry-run validation plus cycle time and minimum stations |
 | `GET /health` | liveness |
+| `GET /auth/config` | whether sign-in is on: `{enabled}` |
+| `POST /auth/sign-in` | email and password; returns a session (rate-limited per IP) |
+| `POST /auth/refresh` | refresh token; returns a new session |
+| `POST /auth/sign-out` | ends the session at Supabase; always 204 |
 
 **Users and guests** (`docs/DECISIONS.md`, "User accounts design"). Every `/runs` endpoint takes an optional
 `Authorization: Bearer <Supabase access token>` header. No header: a guest. A signed-in user's runs get
@@ -252,8 +255,9 @@ Deliberately NOT used: Docker, Celery/Redis, microservices, Next.js, Prisma, Typ
 8. Add dependencies only with the integration engineer's approval; keep versions pinned (lock files committed).
 9. Sign-in tokens are verified in the backend on every request that sends one, and never logged. Only ES256 is
    accepted. A bad or expired token is rejected (401), never treated as a guest.
-10. The frontend uses only the publishable (anon) key, for sign-in. The secret (service_role) key is never in the
-   frontend. RLS stays on with no policies (migration 0002), so that key cannot reach any table.
+10. The publishable key is a backend setting (`SUPABASE_PUBLISHABLE_KEY`), used only to call Supabase Auth; the server
+   refuses to start with a secret key. The frontend holds no Supabase values. RLS stays on with no policies
+   (migration 0002), so the publishable key cannot reach any table.
 11. Someone else's run answers 404, the same as a run that does not exist, so ids of other users' runs are not
    confirmed.
 

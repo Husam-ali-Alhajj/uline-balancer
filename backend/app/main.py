@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import config
-from app.api import health, runs, validate
+from app.api import auth, health, runs, validate
 from app.api.errors import register_error_handlers
 from app.services import run_service
 from app.services.executor import get_executor, shutdown_executor
@@ -62,6 +62,26 @@ async def limit_run_rate(request: Request, call_next):  # noqa: ANN001, ANN201
     return await call_next(request)
 
 
+sign_in_limiter = SlidingWindowLimiter(config.AUTH_RATE_LIMIT_PER_MINUTE)
+
+
+@app.middleware("http")
+async def limit_sign_in_rate(request: Request, call_next):  # noqa: ANN001, ANN201
+    # Every POST /auth/sign-in counts, also a wrong password or an invalid body: slows down password guessing.
+    if request.method == "POST" and request.url.path.rstrip("/") == "/auth/sign-in":
+        connection = request.client.host if request.client else None
+        key = client_key(request.headers, connection, config.CLIENT_IP_SOURCE)
+        wait = sign_in_limiter.check(key)
+        if wait > 0:
+            return JSONResponse(
+                status_code=429,
+                headers={"Retry-After": retry_after_header(wait)},
+                content={"error": {"code": "rate_limited",
+                                   "message": "Too many sign-in attempts. Try again in a minute.", "details": []}},
+            )
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def catch_unexpected_errors(request: Request, call_next):  # noqa: ANN001, ANN201
     # Registered after the other middleware and before CORS, so it wraps everything except CORS: an unexpected
@@ -88,3 +108,4 @@ register_error_handlers(app)
 app.include_router(health.router)
 app.include_router(validate.router)
 app.include_router(runs.router)
+app.include_router(auth.router)
