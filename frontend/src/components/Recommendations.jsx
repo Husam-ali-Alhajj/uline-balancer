@@ -2,8 +2,8 @@ import { isOperatorSelected } from "../lib/selection.js";
 
 // The Recommendations panel (docs/design/Result.dc.html), fed from the run model (src/lib/runModel.js).
 // Each item: { code, severity: info|warning, station: index|null, message, triggered_by } (run_result.schema.json).
-// The message is shown verbatim; the title is the code in words. A station gets a W# chip that selects that
-// operator (selection: RunPage). Hidden when there are no items.
+// The message is shown verbatim; the title comes from recommendationTitle (below). A station gets a W# chip
+// that selects that operator (selection: RunPage). Hidden when there are no items.
 const WARN = "#C38A35";
 const INFO = "#477DAB";
 
@@ -12,6 +12,18 @@ export const codeToWords = (code) => {
   const words = String(code ?? "").toLowerCase().split("_").filter(Boolean).join(" ");
   return words ? words[0].toUpperCase() + words.slice(1) : "Recommendation";
 };
+
+// Titles for the codes of backend/app/ml/rule_based.py, in the UI's words (a backend station is an operator, W#).
+// Any other code falls back to codeToWords.
+const TITLES = {
+  MIN_STATIONS_REACHED: "Minimum operators reached",
+  ABOVE_MIN_STATIONS: "Above the minimum",
+  HIGH_IDLE_STATION: "High idle operator",
+  LONG_TASK: "Long task",
+  WELL_BALANCED: "Well balanced",
+};
+
+export const recommendationTitle = (code) => TITLES[code] ?? codeToWords(code);
 
 function footerText(modelVersion) {
   if (!modelVersion) return null;
@@ -43,7 +55,7 @@ export default function Recommendations({ items, modelVersion, selection, onSele
                 {warning ? <WarningIcon /> : <InfoIcon />}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-semibold">{codeToWords(r.code)}</span>
+                    <span className="text-sm font-semibold">{recommendationTitle(r.code)}</span>
                     <span className="sr-only">{warning ? "(warning)" : "(information)"}</span>
                     {station !== null && (
                       <OperatorChip n={station} selected={isOperatorSelected(selection, station)} onSelect={onSelect} />
