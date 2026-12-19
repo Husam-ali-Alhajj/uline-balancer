@@ -5,6 +5,7 @@ import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
 import StationTable from "../components/StationTable.jsx";
 import UDiagram from "../components/UDiagram.jsx";
+import logoFull from "../assets/logo-full.svg";
 import { useRunDetail } from "../hooks/useRunDetail.js";
 import { min, num } from "../lib/format.js";
 import { toRunModel } from "../lib/runModel.js";
@@ -135,6 +136,8 @@ function useAutoPrint(ready, onPrint) {
     Promise.all(PRINT_FONTS.map((font) => document.fonts.load(font)))
       .catch(() => null) // a font that cannot load is not a reason to skip printing
       .then(() => document.fonts.ready)
+      // The header logo is an <img>: wait until it is decoded, or the print could miss it.
+      .then(() => Promise.all([...document.querySelectorAll(".report img")].map((img) => img.decode().catch(() => null))))
       .then(() =>
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
@@ -219,10 +222,7 @@ function ReportHeader({ model }) {
   return (
     <div className="flex items-end justify-between border-b-2 border-navy pb-3">
       <div className="flex items-center gap-2">
-        <svg width="20" height="20" viewBox="0 0 30 30" aria-hidden="true">
-          <path d="M6 4 V17 A9 9 0 0 0 24 17 V4" fill="none" stroke="#087E78" strokeWidth="3.6" strokeLinecap="round" />
-        </svg>
-        <span className="text-sm font-semibold">U-Line Balancer</span>
+        <img src={logoFull} alt="U-Line Balancer" className="h-9 w-auto" />
       </div>
       <div className="text-right text-[11.5px] leading-normal text-text-2">
         Balancing report

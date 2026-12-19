@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { signIn } from "../api/auth.js";
 import { useAuth } from "../auth/useAuth.js";
 import { useCountdown } from "../hooks/useCountdown.js";
+import logoFull from "../assets/logo-full.svg";
 
 // Our API's sign-in errors in words (contracts/README.md). Anything else gets a general message.
 function describeError(error) {
@@ -42,6 +43,7 @@ export default function SignInPage() {
   if (!enabled) {
     return (
       <main className="space-y-2">
+        <img src={logoFull} alt="U-Line Balancer" className="mb-4 h-14 w-auto" />
         <h1 className="text-[22px] font-semibold">Sign in</h1>
         <p className="text-sm text-text-2">Sign-in is not available here. You can use the app as a guest.</p>
       </main>
@@ -65,6 +67,7 @@ export default function SignInPage() {
 
   return (
     <main className="max-w-sm space-y-5">
+      <img src={logoFull} alt="U-Line Balancer" className="h-14 w-auto" />
       <h1 className="text-[22px] font-semibold">Sign in</h1>
       {notice && (
         <p role="status" className="rounded border border-border bg-white px-3 py-2 text-sm">
