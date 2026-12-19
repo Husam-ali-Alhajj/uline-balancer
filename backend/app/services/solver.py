@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 
 from app import config
+from app.ga import baseline as baseline_heuristic
 from app.ga import engine
 from app.ga.metrics import compute_metrics
 from app.ga.placement import check_solution
+from app.ga.types import Instance
 from app.ml.interface import RecommendationInput
 from app.ml.registry import get_recommender
 from app.ml.rule_based import RuleBasedRecommender
@@ -15,11 +18,28 @@ from app.schemas import result as r
 from app.schemas.problem import ProblemInput
 from app.services.instance import summarize, to_instance
 
+logger = logging.getLogger(__name__)
+
 
 class SolverError(Exception):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code
+
+
+def _baseline(instance: Instance) -> r.BaselineInfo | None:
+    """The D8 baseline on the same instance, for comparison with the GA. Its efficiency comes from
+    compute_metrics, as the GA result's. Any failure is logged and gives null: it never breaks the result."""
+    try:
+        stations = baseline_heuristic.solve_baseline(instance)
+        if check_solution(instance, stations):
+            raise ValueError("the baseline solution failed the feasibility check")
+        loads = [sum(instance.times[name] for name in station) for station in stations]
+        efficiency = compute_metrics(instance.cycle_time, loads).efficiency
+        return r.BaselineInfo(name=baseline_heuristic.NAME, num_stations=len(stations), efficiency=efficiency)
+    except Exception:
+        logger.warning("baseline heuristic failed; the result has no baseline", exc_info=True)
+        return None
 
 
 def solve_problem(
@@ -113,7 +133,7 @@ def solve_problem(
                 for g, b, a in outcome.convergence
             ],
         ),
-        baseline=None,
+        baseline=_baseline(instance),
         recommendations=[
             r.Recommendation(
                 code=x.code,

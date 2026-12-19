@@ -11,6 +11,8 @@ from .decoder import decode
 from .engine import greedy_chromosome
 from .types import Instance
 
+NAME = "Largest task first"  # the baseline's name in a run result (BaselineInfo.name)
+
 
 def solve_baseline(instance: Instance) -> list[list[str]]:
     return decode(instance, greedy_chromosome(instance))

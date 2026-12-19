@@ -111,7 +111,7 @@
     "baseline": {
       "type": ["object", "null"],
       "additionalProperties": false,
-      "description": "Result of the simple baseline heuristic, or null until it is implemented (AI-F6).",
+      "description": "Result of the largest-task-first baseline heuristic (AI-F6); null only if it fails",
       "required": ["name", "num_stations", "efficiency"],
       "properties": {
         "name": { "type": "string" },

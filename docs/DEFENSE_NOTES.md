@@ -124,8 +124,8 @@ a good start (DECISIONS.md, "Greedy seeding"). The baseline is that same greedy 
 keeps its best-so-far solution. The honest claim is therefore "how much better than greedy", not "better than
 greedy". On 50-task chains, greedy alone matches the exact optimum on 11 of 30 instances (mean gap 0.87
 stations); the GA matches it in 69 of 90 runs (mean gap 0.23) (Fig. 2 and Fig. 5, `quality.md`). Note:
-`ga/baseline.py` is still a stub; the baseline numbers come from `engine.greedy_chromosome` in the results
-script.
+`ga/baseline.py` is implemented, and its result (stations and efficiency) is shown with each run result; the
+figures above come from the same greedy solution (`engine.greedy_chromosome`) in the results script.
 
 My words: One of the starting orders is the simple greedy one: biggest task first. The GA always keeps its best answer so far, so it can never end worse than greedy; the real question is how much better it gets.
 

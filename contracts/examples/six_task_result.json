@@ -256,7 +256,11 @@
       }
     ]
   },
-  "baseline": null,
+  "baseline": {
+    "name": "Largest task first",
+    "num_stations": 3,
+    "efficiency": 0.9583
+  },
   "recommendations": [
     {
       "code": "MIN_STATIONS_REACHED",
