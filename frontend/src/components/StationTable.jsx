@@ -1,15 +1,16 @@
-// One row per station (contracts/run_result.schema.json, solution.stations). Numbers are rounded for display only.
+// One row per operator (a "station" in contracts/run_result.schema.json, solution.stations), shown as W1, W2...
+// Numbers are rounded for display only.
 const minutes = (value) => (Number.isFinite(value) ? value.toFixed(2) : "–");
 const percent = (fraction) => (Number.isFinite(fraction) ? `${(fraction * 100).toFixed(1)}%` : "–");
 
 export default function StationTable({ stations, cycleTime, bottlenecks, highIdle }) {
   return (
     <section className="rounded border bg-white p-4">
-      <h2 className="mb-2 font-semibold">Stations</h2>
+      <h2 className="mb-2 font-semibold">Operators</h2>
       <table className="w-full border-collapse text-sm" data-testid="station-table">
         <thead>
           <tr className="border-b border-slate-300 text-left text-slate-600">
-            <th className="py-2 pr-4">Station</th>
+            <th className="py-2 pr-4">Operator</th>
             <th className="py-2 pr-4">Tasks</th>
             <th className="py-2 pr-4">Load / cycle time (min)</th>
             <th className="py-2 pr-4">Idle (min)</th>
@@ -20,7 +21,7 @@ export default function StationTable({ stations, cycleTime, bottlenecks, highIdl
         <tbody>
           {(stations ?? []).map((station) => (
             <tr key={station?.index} className="border-b border-slate-200">
-              <td className="py-2 pr-4">{station?.index}</td>
+              <td className="py-2 pr-4 font-mono">W{station?.index ?? "–"}</td>
               <td className="py-2 pr-4">{(station?.tasks ?? []).map((t) => t?.name).join(", ")}</td>
               <td className="py-2 pr-4">
                 {minutes(station?.load)} / {minutes(cycleTime)}

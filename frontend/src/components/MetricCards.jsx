@@ -6,7 +6,7 @@ const present = (value) => value !== null && value !== undefined;
 
 export default function MetricCards({ instance, metrics, solution }) {
   const cards = [
-    { label: "Stations", value: solution?.num_stations ?? "–", note: `minimum ${instance?.min_stations ?? "–"}` },
+    { label: "Operators", value: solution?.num_stations ?? "–", note: `minimum ${instance?.min_stations ?? "–"}` },
     { label: "Cycle time", value: minutes(instance?.cycle_time) },
     { label: "Total work content", value: minutes(instance?.total_work_content) },
     { label: "Efficiency", value: percent(metrics?.efficiency) },

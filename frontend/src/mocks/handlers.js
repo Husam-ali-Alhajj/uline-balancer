@@ -1,6 +1,10 @@
 // Mock API (MSW). Same endpoints and shapes as the real backend, built from
 // contracts/examples so the frontend can be developed without the backend.
 // A run goes queued -> running -> succeeded over successive polls.
+// Two titles show the error states: "Failing example (mock)" ends failed, "Rate limit (mock)" answers 429.
+const FAILING_TITLE = "Failing example (mock)";
+const RATE_LIMIT_TITLE = "Rate limit (mock)";
+const BUSY_TITLE = "Busy (mock)"; // 429 too_many_active_runs, with no Retry-After (as the real backend)
 import { http, HttpResponse } from "msw";
 import exampleInput from "../../../contracts/examples/six_task_input.json";
 import exampleResult from "../../../contracts/examples/six_task_result.json";
@@ -43,8 +47,22 @@ export const handlers = [
     const problem = await request.json();
     const bad = checkMinimal(problem);
     if (bad) return bad;
+    if (problem.title === BUSY_TITLE) {
+      return errorResponse(429, "too_many_active_runs", "Too many runs in progress. Try again shortly.");
+    }
+    if (problem.title === RATE_LIMIT_TITLE) {
+      return HttpResponse.json(
+        { error: { code: "rate_limited", message: "Too many runs started. Try again in a minute.", details: [] } },
+        { status: 429, headers: { "Retry-After": "42", "Access-Control-Expose-Headers": "Retry-After" } },
+      );
+    }
     const runId = crypto.randomUUID();
-    runs.set(runId, { title: problem.title ?? null, createdAt: new Date().toISOString(), polls: 0 });
+    runs.set(runId, {
+      title: problem.title ?? null,
+      createdAt: new Date().toISOString(),
+      polls: 0,
+      fails: problem.title === FAILING_TITLE,
+    });
     return HttpResponse.json({ run_id: runId, status: "queued" }, { status: 202 });
   }),
 
@@ -83,6 +101,16 @@ export const handlers = [
         status: "running",
         started_at: run.createdAt,
         progress: { generation: 40, max_generations: 100 },
+      });
+    }
+    if (run.fails) {
+      return HttpResponse.json({
+        ...base,
+        status: "failed",
+        started_at: run.createdAt,
+        finished_at: new Date().toISOString(),
+        progress: { generation: 40, max_generations: 100 },
+        error: { code: "invalid_solution", message: "The solver produced an invalid solution." },
       });
     }
     return HttpResponse.json({

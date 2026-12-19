@@ -5,6 +5,8 @@ import StationTable from "../components/StationTable.jsx";
 import UDiagram from "../components/UDiagram.jsx";
 import ConvergenceChart from "../components/ConvergenceChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
+import RunFailed from "../components/run/RunFailed.jsx";
+import RunProgress from "../components/run/RunProgress.jsx";
 
 // Fields: contracts/run_status.schema.json. Everything is read with optional chaining, so an unexpected
 // response shows a message instead of a blank page.
@@ -59,41 +61,11 @@ function RunBody({ run }) {
   const status = run?.status ?? "unknown";
   return (
     <div className="space-y-4">
-      {(status === "queued" || status === "running") && <Progress run={run} />}
+      {(status === "queued" || status === "running") && <RunProgress run={run} />}
 
-      {status === "failed" && (
-        <ErrorBox title="The run failed">
-          {run?.error?.message ?? "No reason was given."}
-          {run?.error?.code && <span className="block text-xs text-red-600">Code: {run.error.code}</span>}
-        </ErrorBox>
-      )}
+      {status === "failed" && <RunFailed run={run} />}
 
       {status === "succeeded" && <Result result={run?.result} />}
-    </div>
-  );
-}
-
-function Progress({ run }) {
-  const generation = run?.progress?.generation;
-  const max = run?.progress?.max_generations;
-  if (run?.status === "queued" || !(max > 0)) {
-    return <p className="text-slate-600">{run?.status === "queued" ? "Waiting for a free worker..." : "Starting..."}</p>;
-  }
-  const percent = Math.min(100, Math.round(((generation ?? 0) / max) * 100));
-  return (
-    <div className="max-w-xl space-y-1">
-      <div
-        className="h-3 overflow-hidden rounded bg-slate-200"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={generation ?? 0}
-      >
-        <div className="h-full bg-slate-900 transition-all" style={{ width: `${percent}%` }} />
-      </div>
-      <p className="text-sm text-slate-600">
-        Generation {generation ?? 0} of {max} ({percent}%)
-      </p>
     </div>
   );
 }

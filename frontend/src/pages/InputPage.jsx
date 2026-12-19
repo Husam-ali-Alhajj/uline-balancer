@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { createRun } from "../api/runs.js";
 import LineSettingsPanel from "../components/balance/LineSettingsPanel.jsx";
 import ProblemsList from "../components/balance/ProblemsList.jsx";
 import RunBlock from "../components/balance/RunBlock.jsx";
 import ServerSummary from "../components/balance/ServerSummary.jsx";
 import TasksPanel from "../components/balance/TasksPanel.jsx";
+import { useCountdown } from "../hooks/useCountdown.js";
+import { BUSY_PAUSE_S, useStartRun } from "../hooks/useStartRun.js";
 import { useValidation } from "../hooks/useValidation.js";
 import { buildRunRequest } from "../lib/buildRunRequest.js";
 import { MAX_TASKS, emptyTask, exampleForm, exampleInput } from "../lib/taskForm.js";
@@ -16,26 +15,17 @@ import { useBalanceStore } from "../state/BalanceStore.jsx";
 // The Balance page (docs/design/design/Balance.dc.html). The form lives in the BalanceStore, so it is still
 // there after a visit to a run; errors stay hidden until the first change ("Load example" counts).
 export default function InputPage() {
-  const navigate = useNavigate();
-  const { form, touched, setForm: storeForm, saveRunInput } = useBalanceStore();
+  const { form, touched, setForm: storeForm } = useBalanceStore();
   const [focusId, setFocusId] = useState(null); // the row added with Enter or Add task gets the focus
-
-  // Starts a run with this body; remembers it for the run page (Edit input, Try again).
-  const startRun = async (body) => {
-    const started = await createRun(body);
-    saveRunInput(started.run_id, body);
-    return started;
-  };
+  // 429 on either start button: count down the Retry-After seconds; both buttons stay off until 0.
+  const [waitSeconds, startWait] = useCountdown();
+  // 429 too_many_active_runs: Run stays off for a few seconds, without the countdown panel.
+  const [busySeconds, startBusy] = useCountdown();
+  const onBusy = () => startBusy(BUSY_PAUSE_S);
 
   // FE-F8: the quick demo path - load the example and run in one click.
-  const exampleRun = useMutation({
-    mutationFn: () => startRun(exampleInput),
-    onSuccess: ({ run_id }) => navigate(`/runs/${run_id}`),
-  });
-  const run = useMutation({
-    mutationFn: () => startRun(buildRunRequest(form)),
-    onSuccess: ({ run_id }) => navigate(`/runs/${run_id}`),
-  });
+  const exampleRun = useStartRun({ onRateLimited: startWait, onBusy });
+  const run = useStartRun({ onRateLimited: startWait, onBusy });
 
   const setForm = (update) => {
     storeForm(update);
@@ -70,13 +60,13 @@ export default function InputPage() {
         </div>
         <button
           className="h-9 rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium disabled:opacity-50"
-          disabled={exampleRun.isPending}
-          onClick={() => exampleRun.mutate()}
+          disabled={exampleRun.isPending || waitSeconds > 0}
+          onClick={() => exampleRun.mutate(exampleInput)}
         >
           {exampleRun.isPending ? "Starting..." : "Load example and run"}
         </button>
       </div>
-      {exampleRun.isError && (
+      {exampleRun.isError && exampleRun.error?.code !== "rate_limited" && (
         <p role="alert" className="text-sm text-bad-text">
           {exampleRun.error.message}
         </p>
@@ -101,8 +91,10 @@ export default function InputPage() {
             touched={touched}
             blocked={runBlocked}
             run={run}
-            onRun={() => run.mutate()}
+            onRun={() => run.mutate(buildRunRequest(form))}
             tasks={form.tasks}
+            waitSeconds={waitSeconds}
+            busy={busySeconds > 0}
           />
         </LineSettingsPanel>
       </div>

@@ -9,7 +9,7 @@ const AUTH_UNAVAILABLE_MESSAGE = "Sign-in cannot be checked right now, try again
 const DEFAULT_RETRY_AFTER_S = 60; // a 429 without a readable Retry-After header
 
 // A request waiting longer than this counts as slow (the free backend may be waking up).
-const SLOW_AFTER_MS = 3000;
+export const SLOW_AFTER_MS = 3000;
 
 export class ApiError extends Error {
   constructor(status, code, message, details = []) {

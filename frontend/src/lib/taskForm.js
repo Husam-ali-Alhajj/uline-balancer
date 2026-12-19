@@ -35,4 +35,19 @@ export const exampleForm = () => ({
   production_per_day: String(exampleInput.production_per_day),
 });
 
+// A request body (what POST /runs was sent) back as form state: Edit input on a failed run.
+// Numbers left out of the request (empty in the form) come back empty.
+export const formFromRequest = (body) => ({
+  title: body?.title ?? "",
+  tasks: (body?.tasks ?? []).map((task) => ({
+    id: nextRowId++,
+    name: task?.name ?? "",
+    time: task?.time === undefined || task?.time === null ? "" : String(task.time),
+    predecessors: (task?.predecessors ?? []).join(", "),
+  })),
+  working_time_per_day: body?.working_time_per_day === undefined ? "" : String(body.working_time_per_day),
+  break_time_per_day: body?.break_time_per_day === undefined ? "" : String(body.break_time_per_day),
+  production_per_day: body?.production_per_day === undefined ? "" : String(body.production_per_day),
+});
+
 export { exampleInput };
