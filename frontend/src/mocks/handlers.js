@@ -8,7 +8,7 @@ const BUSY_TITLE = "Busy (mock)"; // 429 too_many_active_runs, with no Retry-Aft
 import { http, HttpResponse } from "msw";
 import exampleInput from "../../../contracts/examples/six_task_input.json";
 import exampleResult from "../../../contracts/examples/six_task_result.json";
-import { runList, savedRuns } from "./runList.js";
+import { brokenRunIds, runList, savedRuns } from "./runList.js";
 
 // Saved real runs (src/mocks/fixtures/*.json): GET /runs/{id} with a fixture's run_id returns it as saved.
 const fixtures = Object.fromEntries(
@@ -98,6 +98,7 @@ export const handlers = [
   }),
 
   http.get("*/runs/:runId", ({ params }) => {
+    if (brokenRunIds.has(params.runId)) return errorResponse(500, "internal_error", "Something went wrong on the server.");
     if (fixtures[params.runId]) return HttpResponse.json(fixtures[params.runId]);
     if (savedRuns.has(params.runId)) return HttpResponse.json(savedRuns.get(params.runId));
     const run = runs.get(params.runId);

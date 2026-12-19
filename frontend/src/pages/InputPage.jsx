@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import ExcelDropZone from "../components/balance/ExcelDropZone.jsx";
 import LineSettingsPanel from "../components/balance/LineSettingsPanel.jsx";
 import ProblemsList from "../components/balance/ProblemsList.jsx";
@@ -55,6 +55,9 @@ export default function InputPage() {
   const filledTasks = form.tasks.filter((t) => t.name.trim() || String(t.time).trim() || t.predecessors.trim()).length;
 
   const validation = useValidation(form, importCount);
+  // The last N_min from /validate: the workers warning keeps it while each keystroke is checked again.
+  const knownMinOperators = useRef(null);
+  if (Number.isFinite(validation.instance?.min_stations)) knownMinOperators.current = validation.instance.min_stations;
   const shownErrors = touched ? validation.errors : [];
   const errors = groupErrors(shownErrors, form.tasks.length);
   const cellErrors = (i, key) => errors.cells[`${i}.${key}`];
@@ -100,6 +103,7 @@ export default function InputPage() {
           errors={errors}
           cycleTimeHint={cycleTimeHint}
           minOperators={validation.instance?.min_stations}
+          knownMinOperators={knownMinOperators.current}
           onField={setField}
         >
           <ServerSummary validation={validation} />

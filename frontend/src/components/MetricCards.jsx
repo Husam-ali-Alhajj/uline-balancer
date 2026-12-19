@@ -17,8 +17,12 @@ export default function MetricCards({ model, report = false }) {
   // metrics.workers: the count used (the user's Workers value, or the suggestion) and the suggestion (one per operator).
   const workers = metrics.workers;
   if (!report && Number.isFinite(workers?.count)) {
-    const suggested = Number.isFinite(workers.suggested) && workers.suggested !== workers.count;
-    rows.push({ label: "Workers", value: suggested ? `${workers.count} (suggested ${workers.suggested})` : String(workers.count) });
+    const differs = Number.isFinite(workers.suggested) && workers.suggested !== workers.count;
+    rows.push(
+      differs
+        ? { label: "Workers available", value: `${workers.count} (${workers.suggested} needed)` }
+        : { label: "Workers", value: String(workers.count) },
+    );
   }
 
   return (

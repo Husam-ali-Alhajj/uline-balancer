@@ -2,7 +2,9 @@
 // Everything else goes through src/api/runs.js and src/api/auth.js. The frontend never calls Supabase.
 import { clearSession, getAccessToken, loadSession, refresh } from "./auth.js";
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+// The API address comes only from VITE_API_URL; the local default is for `npm run dev` only (a production build
+// without VITE_API_URL is stopped in vite.config.js).
+const BASE_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:8000" : "");
 
 export const SESSION_ENDED_MESSAGE = "Your session ended. Sign in again.";
 const AUTH_UNAVAILABLE_MESSAGE = "Sign-in cannot be checked right now, try again shortly.";

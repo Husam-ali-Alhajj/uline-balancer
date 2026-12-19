@@ -1,7 +1,8 @@
 import FieldErrors from "./FieldErrors.jsx";
 
 // A labelled number field with its unit inside on the right (Line settings on the board).
-export default function UnitInput({ id, label, unit, value, onChange, errors, step = "any", hint, placeholder }) {
+// warning: shown in amber under the field; it does not mark the field invalid.
+export default function UnitInput({ id, label, unit, value, onChange, errors, step = "any", hint, warning, placeholder }) {
   return (
     <div className="flex flex-col gap-[5px]">
       <label htmlFor={id} className="text-[12.5px] font-medium">
@@ -24,6 +25,7 @@ export default function UnitInput({ id, label, unit, value, onChange, errors, st
       </div>
       <FieldErrors messages={errors} />
       {hint && <FieldErrors messages={[hint]} />}
+      {warning && <FieldErrors messages={[warning]} tone="warn" />}
     </div>
   );
 }

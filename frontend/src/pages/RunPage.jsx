@@ -12,6 +12,8 @@ import RunProgress from "../components/run/RunProgress.jsx";
 import DeleteRunButton from "../components/run/DeleteRunButton.jsx";
 import { min } from "../lib/format.js";
 import { toRunModel } from "../lib/runModel.js";
+import { baselineLine, workersResultWarning } from "../lib/workers.js";
+import WarningIcon from "../components/balance/WarningIcon.jsx";
 import { taskRelations, toggle } from "../lib/selection.js";
 import { FULL_MAX_OPERATORS } from "../lib/uLayout.js";
 import { formFromRequest } from "../lib/taskForm.js";
@@ -86,6 +88,11 @@ function RunHeader({ run, model }) {
             <StatusBadge status={run?.status ?? "unknown"} />
           </p>
         )}
+        {baselineLine(model) && (
+          <p className="mt-0.5 text-sm text-text-2" data-testid="baseline-line">
+            {baselineLine(model)}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {model && body && (
@@ -158,6 +165,16 @@ function Result({ run, model }) {
       {model && (
         <>
           <MetricCards model={model} />
+          {workersResultWarning(model.metrics.workers, model.numStations) && (
+            <p
+              role="status"
+              className="-mt-2 flex items-start gap-1.5 rounded border border-warn/40 bg-white px-3 py-2 text-sm text-warn-text"
+              data-testid="workers-warning"
+            >
+              <WarningIcon />
+              <span>{workersResultWarning(model.metrics.workers, model.numStations)}</span>
+            </p>
+          )}
           {/* Up to 8 operators the diagram and the chart sit side by side; above 8 the diagram is full width. */}
           {model.operators.length <= FULL_MAX_OPERATORS ? (
             <div className="grid grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] items-start gap-5">

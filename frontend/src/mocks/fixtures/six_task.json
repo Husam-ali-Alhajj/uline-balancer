@@ -2,9 +2,9 @@
   "run_id": "cf067ad7-e2a1-4fb7-8dcc-5d09c0e30059",
   "status": "succeeded",
   "title": "Six-task example",
-  "created_at": "2026-12-19T07:52:04.534732Z",
-  "started_at": "2026-12-19T07:52:04.559137Z",
-  "finished_at": "2026-12-19T07:52:04.602732Z",
+  "created_at": "2026-12-19T16:44:41.868864Z",
+  "started_at": "2026-12-19T16:44:41.889427Z",
+  "finished_at": "2026-12-19T16:44:41.912869Z",
   "progress": {
     "generation": 30,
     "max_generations": 100
@@ -13,8 +13,8 @@
   "result": {
     "instance": {
       "task_count": 6,
-      "total_work_content": 23,
-      "cycle_time": 8,
+      "total_work_content": 23.0,
+      "cycle_time": 8.0,
       "min_stations": 3
     },
     "solution": {
@@ -25,53 +25,53 @@
           "tasks": [
             {
               "name": "A",
-              "time": 4,
+              "time": 4.0,
               "side": "front"
             },
             {
               "name": "F",
-              "time": 4,
+              "time": 4.0,
               "side": "back"
             }
           ],
-          "load": 8,
-          "idle": 0,
-          "utilization": 1
+          "load": 8.0,
+          "idle": 0.0,
+          "utilization": 1.0
         },
         {
           "index": 2,
           "tasks": [
             {
               "name": "B",
-              "time": 3,
+              "time": 3.0,
               "side": "front"
             },
             {
               "name": "C",
-              "time": 5,
+              "time": 5.0,
               "side": "front"
             }
           ],
-          "load": 8,
-          "idle": 0,
-          "utilization": 1
+          "load": 8.0,
+          "idle": 0.0,
+          "utilization": 1.0
         },
         {
           "index": 3,
           "tasks": [
             {
               "name": "D",
-              "time": 2,
+              "time": 2.0,
               "side": "front"
             },
             {
               "name": "E",
-              "time": 5,
+              "time": 5.0,
               "side": "front"
             }
           ],
-          "load": 7,
-          "idle": 1,
+          "load": 7.0,
+          "idle": 1.0,
           "utilization": 0.875
         }
       ]
@@ -79,8 +79,8 @@
     "metrics": {
       "efficiency": 0.9583,
       "balance_delay": 0.0417,
-      "total_idle_time": 1,
-      "smoothness_index": 1,
+      "total_idle_time": 1.0,
+      "smoothness_index": 1.0,
       "bottleneck_stations": [
         1,
         2
@@ -92,7 +92,7 @@
         "workload_per_worker": 7.6667
       },
       "idle_time_variation": 0.5774,
-      "gap_to_minimum": 0
+      "gap_to_minimum": 0.0
     },
     "ga": {
       "seed": 42,
@@ -109,7 +109,7 @@
       "generations_run": 30,
       "stop_reason": "stagnation",
       "best_fitness": 3.0417,
-      "runtime_seconds": 0.0272,
+      "runtime_seconds": 0.0132,
       "convergence": [
         {
           "generation": 0,
@@ -268,13 +268,17 @@
         }
       ]
     },
-    "baseline": null,
+    "baseline": {
+      "name": "Largest task first",
+      "num_stations": 3,
+      "efficiency": 0.9583
+    },
     "recommendations": [
       {
         "code": "MIN_STATIONS_REACHED",
         "severity": "info",
         "station": null,
-        "message": "The solution uses 3 stations, the theoretical minimum for this cycle time.",
+        "message": "The solution uses 3 operators, the theoretical minimum for this cycle time.",
         "triggered_by": "num_stations=3, min_stations=3"
       },
       {

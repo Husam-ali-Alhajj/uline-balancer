@@ -9,6 +9,7 @@ import logoFull from "../assets/logo-full.svg";
 import { useRunDetail } from "../hooks/useRunDetail.js";
 import { min, num } from "../lib/format.js";
 import { toRunModel } from "../lib/runModel.js";
+import { baselineLine } from "../lib/workers.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
 // The PDF report (docs/design/Report.dc.html): /runs/:runId/report, outside the app shell. Page 1: header,
@@ -80,6 +81,12 @@ export default function ReportPage() {
             </div>
             <Section title="Summary">
               <MetricCards model={model} report />
+              {/* One line under the Summary: the diagram below shrinks to keep page 1 one page. */}
+              {baselineLine(model) && (
+                <p className="mt-1.5 text-[12px] text-text-2" data-testid="baseline-line">
+                  {baselineLine(model)}
+                </p>
+              )}
             </Section>
             <Section title="Inputs">
               <Inputs model={model} request={runInputs[model.runId]} />

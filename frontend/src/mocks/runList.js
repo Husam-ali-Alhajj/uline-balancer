@@ -39,12 +39,16 @@ function dateAgo(days, hour, minute) {
 
 // run_id -> the full GET /runs/{id} response.
 export const savedRuns = new Map();
+// A listed run whose detail answers 500, so the Dashboard shows "Some runs could not be loaded".
+const BROKEN_TITLE = "Paint shop";
+export const brokenRunIds = new Set();
 
 // The list, newest first; DELETE removes from it.
 export const runList = ROWS.map(([title, fixture, days, hour, minute], i) => {
   const run_id = `0000b4a1-0000-4000-8000-${String(i + 1).padStart(12, "0")}`;
   const created_at = dateAgo(days, hour, minute);
   const finished_at = new Date(Date.parse(created_at) + 20_000).toISOString();
+  if (title === BROKEN_TITLE) brokenRunIds.add(run_id);
   if (fixture) {
     savedRuns.set(run_id, { ...fixture, run_id, title, created_at, started_at: created_at, finished_at });
   } else {

@@ -2,9 +2,9 @@
   "run_id": "06a3b6b0-d374-427d-8b7b-33e16a184ab8",
   "status": "succeeded",
   "title": "S2_n20 (tight)",
-  "created_at": "2026-12-19T07:52:07.627087Z",
-  "started_at": "2026-12-19T07:52:07.650419Z",
-  "finished_at": "2026-12-19T07:52:08.032395Z",
+  "created_at": "2026-12-19T16:44:50.145797Z",
+  "started_at": "2026-12-19T16:44:50.171155Z",
+  "finished_at": "2026-12-19T16:44:50.379032Z",
   "progress": {
     "generation": 30,
     "max_generations": 100
@@ -13,8 +13,8 @@
   "result": {
     "instance": {
       "task_count": 20,
-      "total_work_content": 10662,
-      "cycle_time": 743,
+      "total_work_content": 10662.0,
+      "cycle_time": 743.0,
       "min_stations": 15
     },
     "solution": {
@@ -25,12 +25,12 @@
           "tasks": [
             {
               "name": "5",
-              "time": 619,
+              "time": 619.0,
               "side": "front"
             }
           ],
-          "load": 619,
-          "idle": 124,
+          "load": 619.0,
+          "idle": 124.0,
           "utilization": 0.8331
         },
         {
@@ -38,12 +38,12 @@
           "tasks": [
             {
               "name": "17",
-              "time": 412,
+              "time": 412.0,
               "side": "back"
             }
           ],
-          "load": 412,
-          "idle": 331,
+          "load": 412.0,
+          "idle": 331.0,
           "utilization": 0.5545
         },
         {
@@ -51,12 +51,12 @@
           "tasks": [
             {
               "name": "11",
-              "time": 511,
+              "time": 511.0,
               "side": "back"
             }
           ],
-          "load": 511,
-          "idle": 232,
+          "load": 511.0,
+          "idle": 232.0,
           "utilization": 0.6878
         },
         {
@@ -64,12 +64,12 @@
           "tasks": [
             {
               "name": "13",
-              "time": 502,
+              "time": 502.0,
               "side": "back"
             }
           ],
-          "load": 502,
-          "idle": 241,
+          "load": 502.0,
+          "idle": 241.0,
           "utilization": 0.6756
         },
         {
@@ -77,12 +77,12 @@
           "tasks": [
             {
               "name": "2",
-              "time": 409,
+              "time": 409.0,
               "side": "front"
             }
           ],
-          "load": 409,
-          "idle": 334,
+          "load": 409.0,
+          "idle": 334.0,
           "utilization": 0.5505
         },
         {
@@ -90,12 +90,12 @@
           "tasks": [
             {
               "name": "9",
-              "time": 479,
+              "time": 479.0,
               "side": "front"
             }
           ],
-          "load": 479,
-          "idle": 264,
+          "load": 479.0,
+          "idle": 264.0,
           "utilization": 0.6447
         },
         {
@@ -103,12 +103,12 @@
           "tasks": [
             {
               "name": "16",
-              "time": 528,
+              "time": 528.0,
               "side": "back"
             }
           ],
-          "load": 528,
-          "idle": 215,
+          "load": 528.0,
+          "idle": 215.0,
           "utilization": 0.7106
         },
         {
@@ -116,12 +116,12 @@
           "tasks": [
             {
               "name": "14",
-              "time": 490,
+              "time": 490.0,
               "side": "back"
             }
           ],
-          "load": 490,
-          "idle": 253,
+          "load": 490.0,
+          "idle": 253.0,
           "utilization": 0.6595
         },
         {
@@ -129,12 +129,12 @@
           "tasks": [
             {
               "name": "1",
-              "time": 639,
+              "time": 639.0,
               "side": "front"
             }
           ],
-          "load": 639,
-          "idle": 104,
+          "load": 639.0,
+          "idle": 104.0,
           "utilization": 0.86
         },
         {
@@ -142,12 +142,12 @@
           "tasks": [
             {
               "name": "3",
-              "time": 673,
+              "time": 673.0,
               "side": "front"
             }
           ],
-          "load": 673,
-          "idle": 70,
+          "load": 673.0,
+          "idle": 70.0,
           "utilization": 0.9058
         },
         {
@@ -155,12 +155,12 @@
           "tasks": [
             {
               "name": "7",
-              "time": 446,
+              "time": 446.0,
               "side": "front"
             }
           ],
-          "load": 446,
-          "idle": 297,
+          "load": 446.0,
+          "idle": 297.0,
           "utilization": 0.6003
         },
         {
@@ -168,12 +168,12 @@
           "tasks": [
             {
               "name": "4",
-              "time": 640,
+              "time": 640.0,
               "side": "front"
             }
           ],
-          "load": 640,
-          "idle": 103,
+          "load": 640.0,
+          "idle": 103.0,
           "utilization": 0.8614
         },
         {
@@ -181,12 +181,12 @@
           "tasks": [
             {
               "name": "6",
-              "time": 691,
+              "time": 691.0,
               "side": "front"
             }
           ],
-          "load": 691,
-          "idle": 52,
+          "load": 691.0,
+          "idle": 52.0,
           "utilization": 0.93
         },
         {
@@ -194,12 +194,12 @@
           "tasks": [
             {
               "name": "12",
-              "time": 665,
+              "time": 665.0,
               "side": "front"
             }
           ],
-          "load": 665,
-          "idle": 78,
+          "load": 665.0,
+          "idle": 78.0,
           "utilization": 0.895
         },
         {
@@ -207,17 +207,17 @@
           "tasks": [
             {
               "name": "15",
-              "time": 226,
+              "time": 226.0,
               "side": "front"
             },
             {
               "name": "18",
-              "time": 389,
+              "time": 389.0,
               "side": "front"
             }
           ],
-          "load": 615,
-          "idle": 128,
+          "load": 615.0,
+          "idle": 128.0,
           "utilization": 0.8277
         },
         {
@@ -225,12 +225,12 @@
           "tasks": [
             {
               "name": "19",
-              "time": 535,
+              "time": 535.0,
               "side": "front"
             }
           ],
-          "load": 535,
-          "idle": 208,
+          "load": 535.0,
+          "idle": 208.0,
           "utilization": 0.7201
         },
         {
@@ -238,12 +238,12 @@
           "tasks": [
             {
               "name": "8",
-              "time": 483,
+              "time": 483.0,
               "side": "front"
             }
           ],
-          "load": 483,
-          "idle": 260,
+          "load": 483.0,
+          "idle": 260.0,
           "utilization": 0.6501
         },
         {
@@ -251,25 +251,25 @@
           "tasks": [
             {
               "name": "10",
-              "time": 743,
+              "time": 743.0,
               "side": "front"
             }
           ],
-          "load": 743,
-          "idle": 0,
-          "utilization": 1
+          "load": 743.0,
+          "idle": 0.0,
+          "utilization": 1.0
         },
         {
           "index": 19,
           "tasks": [
             {
               "name": "20",
-              "time": 582,
+              "time": 582.0,
               "side": "front"
             }
           ],
-          "load": 582,
-          "idle": 161,
+          "load": 582.0,
+          "idle": 161.0,
           "utilization": 0.7833
         }
       ]
@@ -277,7 +277,7 @@
     "metrics": {
       "efficiency": 0.7553,
       "balance_delay": 0.2447,
-      "total_idle_time": 3455,
+      "total_idle_time": 3455.0,
       "smoothness_index": 897.117,
       "bottleneck_stations": [
         18
@@ -318,7 +318,7 @@
       "generations_run": 30,
       "stop_reason": "stagnation",
       "best_fitness": 19.0635,
-      "runtime_seconds": 0.3681,
+      "runtime_seconds": 0.1947,
       "convergence": [
         {
           "generation": 0,
@@ -477,90 +477,94 @@
         }
       ]
     },
-    "baseline": null,
+    "baseline": {
+      "name": "Largest task first",
+      "num_stations": 19,
+      "efficiency": 0.7553
+    },
     "recommendations": [
       {
         "code": "ABOVE_MIN_STATIONS",
         "severity": "info",
         "station": null,
-        "message": "The solution uses 4 more station(s) than the theoretical minimum of 15; precedence constraints or task sizes may prevent a better balance.",
+        "message": "The solution uses 4 more operators than the theoretical minimum of 15; precedence constraints or task sizes may prevent a better balance.",
         "triggered_by": "num_stations=19, min_stations=15"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 2,
-        "message": "Station 2 is idle 44.5% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W2 is idle 44.5% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=331 min (44.5% of cycle time)"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 3,
-        "message": "Station 3 is idle 31.2% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W3 is idle 31.2% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=232 min (31.2% of cycle time)"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 4,
-        "message": "Station 4 is idle 32.4% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W4 is idle 32.4% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=241 min (32.4% of cycle time)"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 5,
-        "message": "Station 5 is idle 45.0% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W5 is idle 45.0% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=334 min (45.0% of cycle time)"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 6,
-        "message": "Station 6 is idle 35.5% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W6 is idle 35.5% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=264 min (35.5% of cycle time)"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 7,
-        "message": "Station 7 is idle 28.9% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W7 is idle 28.9% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=215 min (28.9% of cycle time)"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 8,
-        "message": "Station 8 is idle 34.1% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W8 is idle 34.1% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=253 min (34.1% of cycle time)"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 11,
-        "message": "Station 11 is idle 40.0% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W11 is idle 40.0% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=297 min (40.0% of cycle time)"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 16,
-        "message": "Station 16 is idle 28.0% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W16 is idle 28.0% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=208 min (28.0% of cycle time)"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 17,
-        "message": "Station 17 is idle 35.0% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W17 is idle 35.0% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=260 min (35.0% of cycle time)"
       },
       {
         "code": "HIGH_IDLE_STATION",
         "severity": "warning",
         "station": 19,
-        "message": "Station 19 is idle 21.7% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "message": "Operator W19 is idle 21.7% of the cycle time; consider moving work to it or merging it with a neighbouring operator.",
         "triggered_by": "idle=161 min (21.7% of cycle time)"
       },
       {

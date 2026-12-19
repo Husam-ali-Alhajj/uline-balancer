@@ -56,5 +56,8 @@ export function toRunModel(run) {
     convergence: ga?.convergence ?? [],
     recommendations: result.recommendations ?? [],
     modelVersion: result.model_version ?? null,
+    // The backend's operator count and the largest-task-first baseline ({ name, num_stations, efficiency } or null).
+    numStations: solution?.num_stations ?? operators.length,
+    baseline: result.baseline ?? null,
   };
 }
