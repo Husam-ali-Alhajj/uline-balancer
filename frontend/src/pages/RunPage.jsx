@@ -5,6 +5,7 @@ import MetricCards from "../components/MetricCards.jsx";
 import StationTable from "../components/StationTable.jsx";
 import UDiagram from "../components/UDiagram.jsx";
 import ConvergenceChart from "../components/ConvergenceChart.jsx";
+import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
 import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
@@ -127,12 +128,9 @@ function Result({ run, model }) {
   const diagram = model && (
     <UDiagram operators={model.operators} selection={selection} onSelect={onSelect} relations={relations} />
   );
-  const side = (
-    <div className="flex min-w-0 flex-col gap-5">
-      <ConvergenceChart convergence={model?.convergence ?? []} />
-      <Recommendations items={model?.recommendations ?? []} />
-    </div>
-  );
+  const loadChart = model && <OperatorLoadChart model={model} selection={selection} onSelect={onSelect} />;
+  const recommendations = <Recommendations items={model?.recommendations ?? []} />;
+  const convergence = <ConvergenceChart convergence={model?.convergence ?? []} />;
   return (
     <div className="flex flex-col gap-5">
       {model && (
@@ -142,12 +140,20 @@ function Result({ run, model }) {
           {model.operators.length <= FULL_MAX_OPERATORS ? (
             <div className="grid grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] items-start gap-5">
               {diagram}
-              {side}
+              <div className="flex min-w-0 flex-col gap-5">
+                {loadChart}
+                {recommendations}
+                {convergence}
+              </div>
             </div>
           ) : (
             <>
               {diagram}
-              {side}
+              {loadChart}
+              <div className="grid grid-cols-2 items-start gap-5">
+                {recommendations}
+                {convergence}
+              </div>
             </>
           )}
           <StationTable operators={model.operators} selection={selection} onSelect={onSelect} />

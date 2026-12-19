@@ -7,8 +7,9 @@ export default function Recommendations({ items }) {
         <p className="text-sm text-slate-500">No recommendations.</p>
       ) : (
         <ul className="space-y-2 text-sm">
-          {items.map((r) => (
-            <li key={`${r.code}-${r.station ?? "all"}`}>
+          {items.map((r, i) => (
+            // The position is part of the key: several recommendations can share a code with no station.
+            <li key={`${i}-${r.code}-${r.station ?? "all"}`}>
               <span className={r.severity === "warning" ? "text-amber-700" : "text-slate-700"}>
                 {r.message}
               </span>
