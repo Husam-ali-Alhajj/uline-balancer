@@ -1,5 +1,5 @@
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { num } from "../lib/format.js";
+import { num } from "../../lib/format.js";
 
 // GA convergence (ga.convergence via the run model): best and average fitness per generation. Lower is better.
 // Shown only when there are points. Colours from docs/design/reference/tokens.txt.

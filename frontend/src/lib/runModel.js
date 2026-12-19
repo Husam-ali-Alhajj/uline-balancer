@@ -1,3 +1,5 @@
+import { runTitle } from "./format.js";
+
 // The one place that reads the raw result shape (contracts/run_status.schema.json and run_result.schema.json).
 // Result screens use toRunModel(run) and never read run.result directly. Pure: no React, no fetch.
 // Every time is in minutes, as the backend sends it.
@@ -43,7 +45,7 @@ export function toRunModel(run) {
 
   return {
     runId: run.run_id,
-    title: run.title || `Run ${String(run.run_id ?? "").slice(0, 8)}`,
+    title: runTitle(run),
     finishedAt: run.finished_at ?? null,
     taskCount: instance?.task_count,
     cycleTime: instance?.cycle_time,

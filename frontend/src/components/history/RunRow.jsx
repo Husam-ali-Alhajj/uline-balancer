@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDeleteRun } from "../../hooks/useRunList.js";
-import { listDate, num, pct } from "../../lib/format.js";
+import { listDate, num, pct, runTitle } from "../../lib/format.js";
 import DeleteConfirm from "../DeleteConfirm.jsx";
 
 // One row of the History table (docs/design/History.dc.html), from a RunSummary (backend app/schemas/run.py):
@@ -9,14 +9,13 @@ import DeleteConfirm from "../DeleteConfirm.jsx";
 // Delete asks "Delete this run?" in a line under the row (no browser dialog); a refused delete (404, 409) shows the
 // server's message there.
 export const COLUMNS = 7;
-export const runLabel = (run) => run.title || `Run ${String(run.run_id).slice(0, 8)}`;
 const right = "num text-right font-mono text-[13px]";
 
 export default function RunRow({ run }) {
   const navigate = useNavigate();
   const remove = useDeleteRun();
   const [confirming, setConfirming] = useState(false);
-  const label = runLabel(run);
+  const label = runTitle(run);
   const open = () => navigate(`/runs/${run.run_id}`);
   const succeeded = run.status === "succeeded";
   const showLine = confirming || remove.isError;

@@ -7,7 +7,7 @@ import StationTable from "../components/StationTable.jsx";
 import UDiagram from "../components/UDiagram.jsx";
 import logoFull from "../assets/logo-full.svg";
 import { useRunDetail } from "../hooks/useRunDetail.js";
-import { min, num } from "../lib/format.js";
+import { min, num, shortId } from "../lib/format.js";
 import { toRunModel } from "../lib/runModel.js";
 import { baselineLine } from "../lib/workers.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
@@ -190,8 +190,6 @@ function useDiagramFit(runId) {
   }, [runId]);
   return { sheetRef, diagramRef, maxHeight };
 }
-
-const shortId = (runId) => String(runId ?? "").slice(0, 8);
 
 // "19 Dec 2026", in the user's time zone.
 function reportDate(iso) {

@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
-import { listDate, pct } from "../../lib/format.js";
-import { runLabel } from "../history/RunRow.jsx";
+import { listDate, pct, runTitle } from "../../lib/format.js";
 import OperatorLoadChart from "../OperatorLoadChart.jsx";
 import Card from "./Card.jsx";
 
@@ -12,7 +11,7 @@ export default function LatestRunCard({ run }) {
   return (
     <Card title="Latest run" note="Operator load, against the cycle time" testId="latest-run">
       <div className="px-4 pb-4 pt-1">
-        <div className="text-[13.5px] font-medium">{runLabel(summary)}</div>
+        <div className="text-[13.5px] font-medium">{runTitle(summary)}</div>
         <div className="mb-2 mt-0.5 text-[12.5px] text-text-2">
           {listDate(summary.created_at)}. {n} {n === 1 ? "operator" : "operators"}, {model.workstations} workstations,
           N_min {model.minStations}, efficiency {pct(model.metrics.efficiency)}.

@@ -1,7 +1,6 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { efficiencyAxisStart } from "../../lib/dashboard.js";
-import { pct } from "../../lib/format.js";
-import { runLabel } from "../history/RunRow.jsx";
+import { pct, runTitle } from "../../lib/format.js";
 import Card from "./Card.jsx";
 
 // "Efficiency per run" (docs/design/Main.dc.html): the loaded runs, oldest on the left, the newest point larger.
@@ -25,7 +24,7 @@ export default function EfficiencyChart({ runs }) {
   const data = [...runs].reverse().map((run) => ({
     id: run.summary.run_id,
     day: shortDay(run.summary.created_at),
-    title: runLabel(run.summary),
+    title: runTitle(run.summary),
     value: run.model.metrics.efficiency * 100,
   }));
   const start = efficiencyAxisStart(data.map((d) => d.value / 100));

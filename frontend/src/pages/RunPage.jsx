@@ -4,13 +4,13 @@ import { useRun } from "../hooks/useRun.js";
 import MetricCards from "../components/MetricCards.jsx";
 import StationTable from "../components/StationTable.jsx";
 import UDiagram from "../components/UDiagram.jsx";
-import ConvergenceChart from "../components/ConvergenceChart.jsx";
+import ConvergenceChart from "../components/run/ConvergenceChart.jsx";
 import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
 import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
 import DeleteRunButton from "../components/run/DeleteRunButton.jsx";
-import { min } from "../lib/format.js";
+import { min, runTitle } from "../lib/format.js";
 import { toRunModel } from "../lib/runModel.js";
 import { baselineLine, workersResultWarning } from "../lib/workers.js";
 import WarningIcon from "../components/balance/WarningIcon.jsx";
@@ -53,7 +53,6 @@ export default function RunPage() {
 }
 
 const isDone = (run) => run?.status === "succeeded" || run?.status === "failed";
-const runTitle = (run) => run?.title || `Run ${String(run?.run_id ?? "").slice(0, 8)}`;
 
 function formatTime(iso) {
   const date = iso ? new Date(iso) : null;

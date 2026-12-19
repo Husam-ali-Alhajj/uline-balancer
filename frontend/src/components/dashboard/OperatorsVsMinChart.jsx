@@ -1,6 +1,6 @@
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { operatorsUsed } from "../../lib/dashboard.js";
-import { runLabel } from "../history/RunRow.jsx";
+import { runTitle } from "../../lib/format.js";
 import Card from "./Card.jsx";
 
 // "Operators used against minimum" (docs/design/Main.dc.html): N_min and the operators used, per run, oldest on the
@@ -20,7 +20,7 @@ export default function OperatorsVsMinChart({ runs, numberOf }) {
     .reverse()
     .map((run) => ({
       label: `#${numberOf(run)}`,
-      title: runLabel(run.summary),
+      title: runTitle(run.summary),
       nMin: run.model.minStations,
       operators: operatorsUsed(run),
     }));

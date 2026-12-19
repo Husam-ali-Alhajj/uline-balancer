@@ -1,6 +1,5 @@
-import { pct } from "../../lib/format.js";
+import { pct, runTitle } from "../../lib/format.js";
 import { efficiencyStats, optimalCount, savedRunsLabel } from "../../lib/dashboard.js";
-import { runLabel } from "../history/RunRow.jsx";
 
 // The four KPIs of docs/design/Main.dc.html. runs: the loaded newest succeeded runs; listLength: GET /runs length.
 // loading: the details are still coming, so the run-based numbers show placeholders.
@@ -21,7 +20,7 @@ export default function KpiStrip({ runs, listLength, loading }) {
       <Kpi
         label="Best efficiency"
         value={wait ? null : stats ? pct(stats.best.model.metrics.efficiency) : "–"}
-        note={stats ? `${runLabel(stats.best.summary)}, ${stats.best.model.taskCount} tasks` : null}
+        note={stats ? `${runTitle(stats.best.summary)}, ${stats.best.model.taskCount} tasks` : null}
         testId="kpi-best"
       />
       <Kpi

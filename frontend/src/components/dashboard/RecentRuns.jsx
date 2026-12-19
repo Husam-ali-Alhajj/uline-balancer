@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
-import { listDate, num, pct } from "../../lib/format.js";
-import { Status, runLabel } from "../history/RunRow.jsx";
+import { listDate, num, pct, runTitle } from "../../lib/format.js";
+import { Status } from "../history/RunRow.jsx";
 import Card, { SkeletonRows } from "./Card.jsx";
 
 // "Recent runs" (docs/design/Main.dc.html): the newest 5 of GET /runs, with N_min from the loaded details
@@ -39,7 +39,7 @@ export default function RecentRuns({ list, modelsById, loadingDetails }) {
               <tr key={run.run_id} className="cursor-pointer hover:bg-[#F5F8F8]" data-run-id={run.run_id} onClick={() => navigate(`/runs/${run.run_id}`)}>
                 <th scope="row" className="text-left font-medium">
                   <Link to={`/runs/${run.run_id}`} className="text-text hover:underline" onClick={(e) => e.stopPropagation()}>
-                    {runLabel(run)}
+                    {runTitle(run)}
                   </Link>
                 </th>
                 <td className={right}>{num(run.task_count)}</td>
