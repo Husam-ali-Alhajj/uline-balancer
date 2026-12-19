@@ -2,8 +2,19 @@ import { MAX_TASKS } from "../../lib/taskForm.js";
 import FieldErrors from "./FieldErrors.jsx";
 import TaskRow from "./TaskRow.jsx";
 
-// The Tasks card of the board: header with the count and Load example, the table, and Add task.
-export default function TasksPanel({ tasks, errors, cellErrors, focusId, onLoadExample, onChange, onAdd, onRemove }) {
+// The Tasks card of the board: header with the count and Load example, the Excel drop zone (importer), the table,
+// and Add task.
+export default function TasksPanel({
+  tasks,
+  errors,
+  cellErrors,
+  focusId,
+  importer,
+  onLoadExample,
+  onChange,
+  onAdd,
+  onRemove,
+}) {
   const full = tasks.length >= MAX_TASKS;
   return (
     <section className="min-w-0 rounded-lg border border-border bg-white">
@@ -16,6 +27,8 @@ export default function TasksPanel({ tasks, errors, cellErrors, focusId, onLoadE
           </button>
         </span>
       </div>
+
+      {importer}
 
       {errors.table.length > 0 && (
         <div className="px-4 pb-2">

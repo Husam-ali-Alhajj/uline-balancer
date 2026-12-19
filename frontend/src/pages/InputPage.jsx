@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ExcelDropZone from "../components/balance/ExcelDropZone.jsx";
 import LineSettingsPanel from "../components/balance/LineSettingsPanel.jsx";
 import ProblemsList from "../components/balance/ProblemsList.jsx";
 import RunBlock from "../components/balance/RunBlock.jsx";
@@ -42,6 +43,13 @@ export default function InputPage() {
     setForm((f) => (f.tasks.length >= MAX_TASKS ? f : { ...f, tasks: [...f.tasks, task] }));
   };
   const removeTask = (id) => setForm((f) => ({ ...f, tasks: f.tasks.filter((t) => t.id !== id) }));
+  // Excel import: replaces the task rows, and the line settings when the file has a "Line" sheet. It is a change
+  // like typing, so /validate checks the result.
+  const importTasks = ({ tasks, line }) => {
+    setFocusId(null);
+    setForm((f) => ({ ...f, ...line, tasks: tasks.map((t) => ({ ...emptyTask(), ...t })) }));
+  };
+  const filledTasks = form.tasks.filter((t) => t.name.trim() || String(t.time).trim() || t.predecessors.trim()).length;
 
   const validation = useValidation(form);
   const shownErrors = touched ? validation.errors : [];
@@ -78,6 +86,7 @@ export default function InputPage() {
           errors={errors}
           cellErrors={cellErrors}
           focusId={focusId}
+          importer={<ExcelDropZone taskCount={filledTasks} onImport={importTasks} />}
           onLoadExample={() => setForm(exampleForm())}
           onChange={setTask}
           onAdd={addTask}
