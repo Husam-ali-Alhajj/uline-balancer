@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { SLOW_AFTER_MS } from "../api/client.js";
 
-// "Waking up the server" from docs/design/design/States.dc.html, shown while a request has waited over 3 s.
+// "Waking up the server" from docs/design/States.dc.html, shown while a request has waited over 3 s.
 // The counter is the wait so far: the banner appears after SLOW_AFTER_MS, so it starts at 3 s.
 export default function WakingBanner() {
   const [shownAt] = useState(() => Date.now());

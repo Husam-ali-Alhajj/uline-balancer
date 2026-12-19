@@ -88,7 +88,7 @@ const STATUS = {
   queued: { word: "Queued", text: "text-text-2", stroke: "#5C6B74", path: "M12 7v5l3 2M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18" },
 };
 
-function Status({ status }) {
+export function Status({ status }) {
   const s = STATUS[status] ?? { ...STATUS.queued, word: status };
   return (
     <span className={`inline-flex items-center gap-1.5 text-[13px] ${s.text}`} data-status={status}>

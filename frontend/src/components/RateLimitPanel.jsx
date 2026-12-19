@@ -1,4 +1,4 @@
-// "Too many runs (429)" from docs/design/design/States.dc.html. seconds: the Retry-After countdown.
+// "Too many runs (429)" from docs/design/States.dc.html. seconds: the Retry-After countdown.
 export default function RateLimitPanel({ seconds }) {
   return (
     <div className="rounded border border-[#E8D6B0] bg-[#FBF6EC] px-3.5 py-3" data-testid="rate-limit-panel">

@@ -3,7 +3,7 @@ import BackendStatus from "./BackendStatus.jsx";
 import SidebarAccount from "./SidebarAccount.jsx";
 import { navItems } from "./navItems.jsx";
 
-// Layout from docs/design/design/Main.dc.html (sidebar).
+// Layout from docs/design/Main.dc.html (sidebar).
 export default function Sidebar() {
   return (
     <aside className="flex w-56 flex-none flex-col gap-6 bg-navy px-3 py-[18px] text-[#B7C4CE]">

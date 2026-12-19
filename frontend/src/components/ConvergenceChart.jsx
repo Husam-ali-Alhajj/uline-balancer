@@ -2,7 +2,7 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 import { num } from "../lib/format.js";
 
 // GA convergence (ga.convergence via the run model): best and average fitness per generation. Lower is better.
-// Shown only when there are points. Colours from docs/design/design/reference/tokens.txt.
+// Shown only when there are points. Colours from docs/design/reference/tokens.txt.
 const BEST = "#087E78"; // TEAL
 const AVERAGE = "#C38A35"; // WARN: clearly apart from teal; the line is also dashed, so colour is not the only cue
 const TEXT2 = "#5C6B74";

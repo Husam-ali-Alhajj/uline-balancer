@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// "Run in progress" from docs/design/design/States.dc.html, from real server values only:
+// "Run in progress" from docs/design/States.dc.html, from real server values only:
 // progress.generation / progress.max_generations, and the time since started_at (no elapsed time without it).
 export default function RunProgress({ run }) {
   const generation = run?.progress?.generation ?? 0;

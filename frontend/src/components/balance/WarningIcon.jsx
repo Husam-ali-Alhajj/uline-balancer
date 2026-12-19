@@ -1,4 +1,4 @@
-// Warning triangle from docs/design/design/Balance.dc.html.
+// Warning triangle from docs/design/Balance.dc.html.
 export default function WarningIcon({ size = 14 }) {
   return (
     <svg

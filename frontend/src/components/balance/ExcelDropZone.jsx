@@ -6,7 +6,7 @@ const TEMPLATE_URL = `${import.meta.env.BASE_URL}uline_template.xlsx`;
 const linkButton = "font-medium text-teal underline";
 const smallButton = "h-7 rounded border px-2.5 text-[12.5px] font-medium";
 
-// The drop zone at the top of the Tasks panel (docs/design/design/Balance.dc.html).
+// The drop zone at the top of the Tasks panel (docs/design/Balance.dc.html).
 // Flow: file -> (sheet picker when there are several task sheets) -> (ask before replacing) -> onImport.
 // taskCount: tasks with something typed in them now. onImport({ tasks, line, sheet }) changes the form.
 export default function ExcelDropZone({ taskCount, onImport }) {

@@ -1,6 +1,6 @@
 import { min, num, pct } from "../lib/format.js";
 
-// The metrics strip from docs/design/design/Result.dc.html. Takes the run model (src/lib/runModel.js).
+// The metrics strip from docs/design/Result.dc.html. Takes the run model (src/lib/runModel.js).
 export default function MetricCards({ model }) {
   const { metrics } = model;
   const rows = [

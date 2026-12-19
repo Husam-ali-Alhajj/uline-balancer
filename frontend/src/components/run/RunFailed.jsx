@@ -7,7 +7,7 @@ import RateLimitPanel from "../RateLimitPanel.jsx";
 
 const button = "inline-flex h-9 items-center rounded border px-3.5 text-sm font-medium disabled:opacity-50";
 
-// "Run failed" from docs/design/design/States.dc.html: the server's message (and code), then Edit input and
+// "Run failed" from docs/design/States.dc.html: the server's message (and code), then Edit input and
 // Try again when this tab still holds the request that started the run; otherwise only a link back.
 export default function RunFailed({ run }) {
   const navigate = useNavigate();

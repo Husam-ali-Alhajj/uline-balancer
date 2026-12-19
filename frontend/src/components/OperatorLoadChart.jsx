@@ -1,7 +1,7 @@
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { num } from "../lib/format.js";
 
-// "Operator load" from docs/design/design/Result.dc.html, fed from the run model (src/lib/runModel.js).
+// "Operator load" from docs/design/Result.dc.html, fed from the run model (src/lib/runModel.js).
 // One bar per operator: work solid, idle hatched on top up to the cycle time. Joined to the page selection:
 // clicking a bar (or its label) selects that operator; with a selection the other bars fade, as on the board.
 const TEAL = "#087E78";
@@ -26,7 +26,9 @@ function ticksUpTo(max) {
   return ticks;
 }
 
-export default function OperatorLoadChart({ model, selection, onSelect }) {
+// height: the chart's height in px. bare: the chart alone, without the card and its title (the Dashboard's
+// Latest run card uses it small).
+export default function OperatorLoadChart({ model, selection, onSelect, height = 300, bare = false }) {
   const cycleTime = model.cycleTime;
   const data = model.operators.map((op) => ({
     n: op.n,
@@ -39,13 +41,8 @@ export default function OperatorLoadChart({ model, selection, onSelect }) {
   const opacity = (n) => (selected === undefined || selected === n ? 1 : FADED);
   const select = (n) => n !== undefined && onSelect?.({ operator: n });
 
-  return (
-    <section className="min-w-0 rounded-lg border border-border bg-white" data-testid="load-chart">
-      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
-        <h2 className="text-sm font-semibold">Operator load</h2>
-        <span className="text-[12.5px] text-text-2">Minutes per operator, against the cycle time</span>
-      </div>
-      <div className="px-3 pb-2" style={{ height: 300 }}>
+  const chart = (
+      <div className={bare ? "" : "px-3 pb-2"} style={{ height }} data-testid={bare ? "load-chart" : undefined}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 26, right: 8, bottom: 4, left: 0 }} barCategoryGap="30%">
             <defs>
@@ -65,11 +62,12 @@ export default function OperatorLoadChart({ model, selection, onSelect }) {
             />
             <XAxis
               dataKey="label"
-              interval={0}
-              height={38}
+              interval={bare ? "preserveStartEnd" : 0}
+              minTickGap={6}
+              height={bare ? 22 : 38}
               axisLine={{ stroke: BORDER }}
               tickLine={false}
-              tick={<BarLabel data={data} selected={selected} onSelect={select} />}
+              tick={<BarLabel data={data} selected={selected} onSelect={select} small={bare} />}
             />
             <Tooltip cursor={{ fill: "#F5F8F8" }} content={<LoadTooltip />} isAnimationActive={false} />
             <Bar
@@ -115,22 +113,33 @@ export default function OperatorLoadChart({ model, selection, onSelect }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
+  );
+  if (bare) return chart;
+  return (
+    <section className="min-w-0 rounded-lg border border-border bg-white" data-testid="load-chart">
+      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
+        <h2 className="text-sm font-semibold">Operator load</h2>
+        <span className="text-[12.5px] text-text-2">Minutes per operator, against the cycle time</span>
+      </div>
+      {chart}
     </section>
   );
 }
 
-// W# and load % under each bar; clicking it selects the operator too.
-function BarLabel({ x, y, payload, index, data, selected, onSelect }) {
-  const d = data[index];
+// W# and load % under each bar; clicking it selects the operator too. small: W# only (load % in the tooltip).
+function BarLabel({ x, y, payload, index, data, selected, onSelect, small }) {
+  const d = data.find((item) => item.label === payload?.value) ?? data[index]; // ticks may be skipped (small)
   if (!d) return null;
   return (
     <g transform={`translate(${x},${y})`} cursor="pointer" onClick={() => onSelect(d.n)}>
       <text y={12} textAnchor="middle" fontFamily={MONO} fontSize={12} fill={TEXT} fontWeight={selected === d.n ? 600 : 400}>
         {payload.value}
       </text>
-      <text y={27} textAnchor="middle" fontFamily={MONO} fontSize={11} fill={TEXT2}>
-        {pctOf(d.loadPct)}%
-      </text>
+      {!small && (
+        <text y={27} textAnchor="middle" fontFamily={MONO} fontSize={11} fill={TEXT2}>
+          {pctOf(d.loadPct)}%
+        </text>
+      )}
     </g>
   );
 }

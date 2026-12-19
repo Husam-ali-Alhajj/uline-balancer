@@ -1,6 +1,6 @@
 import { isOperatorSelected } from "../lib/selection.js";
 
-// The Recommendations panel (docs/design/design/Result.dc.html), fed from the run model (src/lib/runModel.js).
+// The Recommendations panel (docs/design/Result.dc.html), fed from the run model (src/lib/runModel.js).
 // Each item: { code, severity: info|warning, station: index|null, message, triggered_by } (run_result.schema.json).
 // The message is shown verbatim; the title is the code in words. A station gets a W# chip that selects that
 // operator (selection: RunPage). Hidden when there are no items.

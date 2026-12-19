@@ -27,7 +27,7 @@
     @apply border-red-600 ring-1 ring-red-600;
   }
 
-  /* From docs/design/design/Balance.dc.html: .f (a field), .c (a table cell), .t (a table). */
+  /* From docs/design/Balance.dc.html: .f (a field), .c (a table cell), .t (a table). */
   .field {
     @apply box-border h-[34px] w-full rounded-[5px] border border-[#BFCBD1] bg-white px-2.5 text-sm text-text;
   }

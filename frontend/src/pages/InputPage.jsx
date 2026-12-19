@@ -13,7 +13,7 @@ import { MAX_TASKS, emptyTask, exampleForm, exampleInput } from "../lib/taskForm
 import { CYCLE_TIME_HINT, groupErrors, hasTaskLongerThanCycleTime } from "../lib/validationErrors.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
-// The Balance page (docs/design/design/Balance.dc.html). The form lives in the BalanceStore, so it is still
+// The Balance page (docs/design/Balance.dc.html). The form lives in the BalanceStore, so it is still
 // there after a visit to a run; errors stay hidden until the first change ("Load example" counts).
 export default function InputPage() {
   const { form, touched, setForm: storeForm } = useBalanceStore();

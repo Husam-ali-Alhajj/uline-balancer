@@ -3,7 +3,7 @@ import { num } from "../lib/format.js";
 import { isOperatorSelected, onActivateKey } from "../lib/selection.js";
 import { layoutU } from "../lib/uLayout.js";
 
-// The U diagram (docs/design/design/Result.dc.html and UDiagram.dc.html), drawn from the run model's operators.
+// The U diagram (docs/design/Result.dc.html and UDiagram.dc.html), drawn from the run model's operators.
 // Geometry comes from src/lib/uLayout.js; the width is the measured width of the container.
 // Selection (RunPage): a box or circle selects its operator, a chip its task. Hover or focus on a chip shows a
 // tooltip; it is an HTML overlay, so it never changes the diagram's size.

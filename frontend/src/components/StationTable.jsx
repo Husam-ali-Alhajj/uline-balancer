@@ -1,7 +1,7 @@
 import { num, pct } from "../lib/format.js";
 import { isOperatorSelected, onActivateKey } from "../lib/selection.js";
 
-// The Operators table from docs/design/design/Result.dc.html: one row per operator (a backend station).
+// The Operators table from docs/design/Result.dc.html: one row per operator (a backend station).
 // Takes the run model's operators (src/lib/runModel.js). A row selects its operator (selection: RunPage).
 const taskList = (tasks) => (tasks.length ? tasks.map((t) => `${t.name} ${num(t.time)} min`).join(", ") : "–");
 const mono = "font-mono text-[13px]";

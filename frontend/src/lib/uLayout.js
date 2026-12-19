@@ -1,4 +1,4 @@
-// Pure layout of the U diagram: a port of docs/design/design/reference/udiag_reference.py (same geometry,
+// Pure layout of the U diagram: a port of docs/design/reference/udiag_reference.py (same geometry,
 // numbering and bottom-row rule). Returns positions only; src/components/UDiagram.jsx draws them.
 // Input: the run model's operators (src/lib/runModel.js): { n, front: [{name, time}], back, work, loadPct }.
 //

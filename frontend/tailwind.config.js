@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// Tokens from docs/design/design/reference/tokens.txt (exact values).
+// Tokens from docs/design/reference/tokens.txt (exact values).
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {

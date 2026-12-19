@@ -1,5 +1,5 @@
 // Sidebar navigation, in display order. Items with ready: false are hidden until their page exists.
-// Icons are copied from docs/design/design/Main.dc.html.
+// Icons are copied from docs/design/Main.dc.html.
 const iconProps = {
   width: 18,
   height: 18,
@@ -17,7 +17,7 @@ export const navItems = [
   {
     to: "/dashboard",
     label: "Dashboard",
-    ready: false,
+    ready: true,
     icon: (
       <svg {...iconProps}>
         <rect x="3" y="3" width="7" height="8" rx="1" />
