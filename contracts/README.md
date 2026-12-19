@@ -10,6 +10,7 @@ The agreement between the backend, the frontend and the ML module.
 | `examples/six_task_input.json` | worked example input (6 tasks, cycle time 8) |
 | `examples/six_task_result.json` | the matching result (3 stations, efficiency 95.8%) |
 | `examples/six_task_run_status_succeeded.json` | a full `GET /runs/{id}` response |
+| `examples/run_list.json` | a `GET /runs` response (4 of a real list, titles replaced): the caller's runs, newest first, at most 50, no paging or total; each `{run_id, title, status, created_at, task_count, num_stations, efficiency}`, with `num_stations` and `efficiency` null unless `succeeded` (backend `RunSummary` in `app/schemas/run.py`); a guest gets `[]` |
 | `examples/eight_task_input.json` | IE formulas document example, section 8 (8 tasks, cycle time 10; expected 4 stations, efficiency 97.5%) |
 
 **Do not edit these files on your own.** Only the integration engineer changes contracts, together with the Pydantic models

@@ -40,7 +40,7 @@ export const navItems = [
   {
     to: "/history",
     label: "History",
-    ready: false,
+    ready: true,
     icon: (
       <svg {...iconProps}>
         <circle cx="12" cy="12" r="9" />

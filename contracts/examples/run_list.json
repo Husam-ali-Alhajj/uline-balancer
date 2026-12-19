@@ -1,0 +1,38 @@
+[
+  {
+    "run_id": "cab3907b-d8e2-43a7-bbad-e73ec6dc44f0",
+    "title": "Example run 1",
+    "status": "running",
+    "created_at": "2026-12-19T11:33:19.686432Z",
+    "task_count": 50,
+    "num_stations": null,
+    "efficiency": null
+  },
+  {
+    "run_id": "daf4048a-e07a-4f9e-9268-4da62c64fecf",
+    "title": "Example run 2",
+    "status": "succeeded",
+    "created_at": "2026-12-19T11:33:04.753563Z",
+    "task_count": 6,
+    "num_stations": 3,
+    "efficiency": 0.9583
+  },
+  {
+    "run_id": "1a8c9ac6-e962-46e3-a9b2-7908e2425f1c",
+    "title": "Example run 3",
+    "status": "succeeded",
+    "created_at": "2026-12-19T11:32:31.335805Z",
+    "task_count": 6,
+    "num_stations": 3,
+    "efficiency": 0.9583
+  },
+  {
+    "run_id": "a9738192-f88c-4e49-a0d6-92a0afb1f106",
+    "title": "Example run 4",
+    "status": "succeeded",
+    "created_at": "2026-12-19T08:48:45.490054Z",
+    "task_count": 6,
+    "num_stations": 3,
+    "efficiency": 0.9583
+  }
+]

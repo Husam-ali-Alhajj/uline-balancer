@@ -8,13 +8,21 @@ const BUSY_TITLE = "Busy (mock)"; // 429 too_many_active_runs, with no Retry-Aft
 import { http, HttpResponse } from "msw";
 import exampleInput from "../../../contracts/examples/six_task_input.json";
 import exampleResult from "../../../contracts/examples/six_task_result.json";
+import { runList, savedRuns } from "./runList.js";
 
 // Saved real runs (src/mocks/fixtures/*.json): GET /runs/{id} with a fixture's run_id returns it as saved.
 const fixtures = Object.fromEntries(
   Object.values(import.meta.glob("./fixtures/*.json", { eager: true, import: "default" })).map((run) => [run.run_id, run]),
 );
 
-const runs = new Map(); // run_id -> { title, createdAt, polls }
+const runs = new Map(); // run_id -> { title, createdAt, polls }: runs started in this browser session
+
+// A started run's status after its polls so far (the same steps as GET /runs/{id} below).
+function startedStatus(run) {
+  if (run.polls < 2) return "queued";
+  if (run.polls < 3) return "running";
+  return run.fails ? "failed" : "succeeded";
+}
 
 function errorResponse(status, code, message, details = []) {
   return HttpResponse.json({ error: { code, message, details } }, { status });
@@ -71,22 +79,27 @@ export const handlers = [
     return HttpResponse.json({ run_id: runId, status: "queued" }, { status: 202 });
   }),
 
-  http.get("*/runs", () =>
-    HttpResponse.json(
-      [...runs.entries()].map(([runId, run]) => ({
+  // Newest first, at most 50: the runs started in this session, then the saved mock History (runList.js).
+  http.get("*/runs", () => {
+    const started = [...runs.entries()].reverse().map(([runId, run]) => {
+      const status = startedStatus(run);
+      const succeeded = status === "succeeded";
+      return {
         run_id: runId,
         title: run.title,
-        status: "succeeded",
+        status,
         created_at: run.createdAt,
         task_count: exampleInput.tasks.length,
-        num_stations: exampleResult.solution.num_stations,
-        efficiency: exampleResult.metrics.efficiency,
-      })),
-    ),
-  ),
+        num_stations: succeeded ? exampleResult.solution.num_stations : null,
+        efficiency: succeeded ? exampleResult.metrics.efficiency : null,
+      };
+    });
+    return HttpResponse.json([...started, ...runList].slice(0, 50));
+  }),
 
   http.get("*/runs/:runId", ({ params }) => {
     if (fixtures[params.runId]) return HttpResponse.json(fixtures[params.runId]);
+    if (savedRuns.has(params.runId)) return HttpResponse.json(savedRuns.get(params.runId));
     const run = runs.get(params.runId);
     if (!run) return errorResponse(404, "not_found", "Run not found.");
     run.polls += 1;
@@ -129,8 +142,20 @@ export const handlers = [
     });
   }),
 
+  // As the backend: 204, 409 run_in_progress while queued or running, 404 for any other id.
   http.delete("*/runs/:runId", ({ params }) => {
-    if (!runs.delete(params.runId)) return errorResponse(404, "not_found", "Run not found.");
+    const started = runs.get(params.runId);
+    if (started && !["succeeded", "failed"].includes(startedStatus(started))) {
+      return errorResponse(409, "run_in_progress", "A run in progress cannot be deleted.");
+    }
+    if (started) {
+      runs.delete(params.runId);
+      return new HttpResponse(null, { status: 204 });
+    }
+    const i = runList.findIndex((run) => run.run_id === params.runId);
+    if (i < 0) return errorResponse(404, "not_found", "Run not found.");
+    runList.splice(i, 1);
+    savedRuns.delete(params.runId);
     return new HttpResponse(null, { status: 204 });
   }),
 ];
