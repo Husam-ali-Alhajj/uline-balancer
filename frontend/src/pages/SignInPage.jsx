@@ -22,11 +22,20 @@ function describeError(error) {
   }
 }
 
+// The "return to" path, only if it is a path inside this app: it starts with one "/" (not "//"), has no
+// scheme and no control characters or backslashes, so it cannot send the browser to another site.
+function internalPath(path) {
+  if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return null;
+  if (/[\\\u0000-\u001F\u007F]/.test(path) || /^[a-z][a-z0-9+.-]*:/i.test(path)) return null;
+  return path;
+}
+
 export default function SignInPage() {
   const { user, ready, enabled } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const from = location.state?.from ?? "/balance";
+  // Used only once signed in, so the fallback is the Dashboard.
+  const from = internalPath(location.state?.from) ?? "/dashboard";
   // Shown once: kept here, then removed from the history entry so a reload does not show it again.
   const [notice] = useState(location.state?.message ?? null);
   const [email, setEmail] = useState("");

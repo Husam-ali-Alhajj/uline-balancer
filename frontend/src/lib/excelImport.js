@@ -4,7 +4,6 @@
 //   ignored); predecessors are "none", empty, or task names separated by commas;
 // - an optional "Line" sheet with two columns (name, value): Working time, Break time, Production per day.
 // Values are taken as text, as if typed into the form: the backend's /validate checks them, not this file.
-import readExcelFile from "read-excel-file/browser";
 import { MAX_TASKS } from "./taskForm.js";
 
 export const MAX_FILE_BYTES = 1024 * 1024; // 1 MB
@@ -30,6 +29,13 @@ export async function readWorkbook(file) {
   }
   if (file.size > MAX_FILE_BYTES) {
     throw new ImportProblem(`This file is ${(file.size / 1024 / 1024).toFixed(1)} MB; the limit is 1 MB.`);
+  }
+  // The Excel reader is loaded on first use, so it is not part of the app's first download.
+  let readExcelFile;
+  try {
+    ({ default: readExcelFile } = await import("read-excel-file/browser"));
+  } catch {
+    throw new ImportProblem("The Excel reader could not be loaded. Check your connection and try again.");
   }
   let sheets;
   try {

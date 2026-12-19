@@ -18,6 +18,7 @@ import { useBalanceStore } from "../state/BalanceStore.jsx";
 export default function InputPage() {
   const { form, touched, setForm: storeForm } = useBalanceStore();
   const [focusId, setFocusId] = useState(null); // the row added with Enter or Add task gets the focus
+  const [importCount, setImportCount] = useState(0); // each import replaces the form: see useValidation
   // 429 on either start button: count down the Retry-After seconds; both buttons stay off until 0.
   const [waitSeconds, startWait] = useCountdown();
   // 429 too_many_active_runs: Run stays off for a few seconds, without the countdown panel.
@@ -48,11 +49,12 @@ export default function InputPage() {
   // The imported sheet's name replaces the old title (for example "M1_n50").
   const importTasks = ({ tasks, line, sheet }) => {
     setFocusId(null);
+    setImportCount((n) => n + 1);
     setForm((f) => ({ ...f, ...line, title: sheet ?? f.title, tasks: tasks.map((t) => ({ ...emptyTask(), ...t })) }));
   };
   const filledTasks = form.tasks.filter((t) => t.name.trim() || String(t.time).trim() || t.predecessors.trim()).length;
 
-  const validation = useValidation(form);
+  const validation = useValidation(form, importCount);
   const shownErrors = touched ? validation.errors : [];
   const errors = groupErrors(shownErrors, form.tasks.length);
   const cellErrors = (i, key) => errors.cells[`${i}.${key}`];
