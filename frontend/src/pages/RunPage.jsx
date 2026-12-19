@@ -129,7 +129,14 @@ function Result({ run, model }) {
     <UDiagram operators={model.operators} selection={selection} onSelect={onSelect} relations={relations} />
   );
   const loadChart = model && <OperatorLoadChart model={model} selection={selection} onSelect={onSelect} />;
-  const recommendations = <Recommendations items={model?.recommendations ?? []} />;
+  const recommendations = (
+    <Recommendations
+      items={model?.recommendations ?? []}
+      modelVersion={model?.modelVersion}
+      selection={selection}
+      onSelect={onSelect}
+    />
+  );
   const convergence = <ConvergenceChart convergence={model?.convergence ?? []} />;
   return (
     <div className="flex flex-col gap-5">

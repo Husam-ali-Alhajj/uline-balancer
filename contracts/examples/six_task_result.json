@@ -262,7 +262,7 @@
       "code": "MIN_STATIONS_REACHED",
       "severity": "info",
       "station": null,
-      "message": "The solution uses 3 stations, the theoretical minimum for this cycle time.",
+      "message": "The solution uses 3 operators, the theoretical minimum for this cycle time.",
       "triggered_by": "num_stations=3, min_stations=3"
     },
     {

@@ -45,9 +45,10 @@ export default function InputPage() {
   const removeTask = (id) => setForm((f) => ({ ...f, tasks: f.tasks.filter((t) => t.id !== id) }));
   // Excel import: replaces the task rows, and the line settings when the file has a "Line" sheet. It is a change
   // like typing, so /validate checks the result.
-  const importTasks = ({ tasks, line }) => {
+  // The imported sheet's name replaces the old title (for example "M1_n50").
+  const importTasks = ({ tasks, line, sheet }) => {
     setFocusId(null);
-    setForm((f) => ({ ...f, ...line, tasks: tasks.map((t) => ({ ...emptyTask(), ...t })) }));
+    setForm((f) => ({ ...f, ...line, title: sheet ?? f.title, tasks: tasks.map((t) => ({ ...emptyTask(), ...t })) }));
   };
   const filledTasks = form.tasks.filter((t) => t.name.trim() || String(t.time).trim() || t.predecessors.trim()).length;
 

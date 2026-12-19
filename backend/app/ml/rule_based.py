@@ -12,6 +12,11 @@ def _g(value: float) -> str:
     return f"{value:g}"
 
 
+def _operators(count: int) -> str:
+    """'operator' for 1, else 'operators'. The UI calls the backend's stations operators (W1, W2, ...)."""
+    return "operator" if count == 1 else "operators"
+
+
 class RuleBasedRecommender:
     model_version = "rule-based-v0"
 
@@ -25,7 +30,7 @@ class RuleBasedRecommender:
                     "MIN_STATIONS_REACHED",
                     "info",
                     None,
-                    f"The solution uses {n} stations, the theoretical minimum for this cycle time.",
+                    f"The solution uses {n} {_operators(n)}, the theoretical minimum for this cycle time.",
                     f"num_stations={n}, min_stations={m}",
                 )
             )
@@ -36,7 +41,7 @@ class RuleBasedRecommender:
                     "ABOVE_MIN_STATIONS",
                     "info",
                     None,
-                    f"The solution uses {extra} more station(s) than the theoretical minimum of {m}; "
+                    f"The solution uses {extra} more {_operators(extra)} than the theoretical minimum of {m}; "
                     "precedence constraints or task sizes may prevent a better balance.",
                     f"num_stations={n}, min_stations={m}",
                 )
@@ -50,8 +55,8 @@ class RuleBasedRecommender:
                     "HIGH_IDLE_STATION",
                     "warning",
                     k,
-                    f"Station {k} is idle {pct:.1f}% of the cycle time; consider moving work "
-                    "to it or merging it with a neighbouring station.",
+                    f"Operator W{k} is idle {pct:.1f}% of the cycle time; consider moving work "
+                    "to it or merging it with a neighbouring operator.",
                     f"idle={_g(round(idle, 4))} min ({pct:.1f}% of cycle time)",
                 )
             )
