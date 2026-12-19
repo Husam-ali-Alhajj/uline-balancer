@@ -1,40 +1,41 @@
-// One row per operator (a "station" in contracts/run_result.schema.json, solution.stations), shown as W1, W2...
-// Numbers are rounded for display only.
-const minutes = (value) => (Number.isFinite(value) ? value.toFixed(2) : "–");
-const percent = (fraction) => (Number.isFinite(fraction) ? `${(fraction * 100).toFixed(1)}%` : "–");
+import { num, pct } from "../lib/format.js";
 
-export default function StationTable({ stations, cycleTime, bottlenecks, highIdle }) {
+// The Operators table from docs/design/design/Result.dc.html: one row per operator (a backend station).
+// Takes the run model's operators (src/lib/runModel.js).
+const taskList = (tasks) => (tasks.length ? tasks.map((t) => `${t.name} ${num(t.time)} min`).join(", ") : "–");
+const mono = "font-mono text-[13px]";
+const right = `num text-right ${mono}`;
+
+export default function StationTable({ operators }) {
   return (
-    <section className="rounded border bg-white p-4">
-      <h2 className="mb-2 font-semibold">Operators</h2>
-      <table className="w-full border-collapse text-sm" data-testid="station-table">
+    <section className="min-w-0 rounded-lg border border-border bg-white">
+      <div className="px-4 pb-2 pt-3.5">
+        <h2 className="text-sm font-semibold">Operators</h2>
+      </div>
+      <table className="data-table" data-testid="station-table">
         <thead>
-          <tr className="border-b border-slate-300 text-left text-slate-600">
-            <th className="py-2 pr-4">Operator</th>
-            <th className="py-2 pr-4">Tasks</th>
-            <th className="py-2 pr-4">Load / cycle time (min)</th>
-            <th className="py-2 pr-4">Idle (min)</th>
-            <th className="py-2 pr-4">Utilization</th>
-            <th className="py-2">Flags</th>
+          <tr>
+            <th scope="col" className="w-[9%] text-left">Operator</th>
+            <th scope="col" className="w-[26%] text-left">Front side</th>
+            <th scope="col" className="w-[26%] text-left">Back side</th>
+            <th scope="col" className="w-[9%] text-right">Work (min)</th>
+            <th scope="col" className="w-[9%] text-right">Idle (min)</th>
+            <th scope="col" className="w-[8%] text-right">Load</th>
+            <th scope="col" className="w-[13%] text-left">Flags</th>
           </tr>
         </thead>
         <tbody>
-          {(stations ?? []).map((station) => (
-            <tr key={station?.index} className="border-b border-slate-200">
-              <td className="py-2 pr-4 font-mono">W{station?.index ?? "–"}</td>
-              <td className="py-2 pr-4">{(station?.tasks ?? []).map((t) => t?.name).join(", ")}</td>
-              <td className="py-2 pr-4">
-                {minutes(station?.load)} / {minutes(cycleTime)}
-              </td>
-              <td className="py-2 pr-4">{minutes(station?.idle)}</td>
-              <td className="py-2 pr-4">{percent(station?.utilization)}</td>
-              <td className="space-x-1 py-2">
-                {bottlenecks?.includes(station?.index) && (
-                  <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Bottleneck</span>
-                )}
-                {highIdle?.includes(station?.index) && (
-                  <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">High idle</span>
-                )}
+          {operators.map((op) => (
+            <tr key={op.n} data-operator={op.label}>
+              <th scope="row" className="text-left font-mono font-semibold">{op.label}</th>
+              <td className={mono}>{taskList(op.front)}</td>
+              <td className={mono}>{taskList(op.back)}</td>
+              <td className={right}>{num(op.work)}</td>
+              <td className={right}>{num(op.idle)}</td>
+              <td className={`${right} font-semibold`}>{pct(op.loadPct)}</td>
+              <td className="space-x-1 whitespace-nowrap">
+                {op.isBottleneck && <Flag className="bg-[#F6E3E2] text-bad-text">Bottleneck</Flag>}
+                {op.isHighIdle && <Flag className="bg-[#F7EBD8] text-warn-text">High idle</Flag>}
               </td>
             </tr>
           ))}
@@ -42,4 +43,8 @@ export default function StationTable({ stations, cycleTime, bottlenecks, highIdl
       </table>
     </section>
   );
+}
+
+function Flag({ className, children }) {
+  return <span className={`rounded px-2 py-0.5 text-xs font-semibold ${className}`}>{children}</span>;
 }

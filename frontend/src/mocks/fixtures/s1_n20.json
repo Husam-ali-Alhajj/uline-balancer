@@ -1,0 +1,512 @@
+{
+  "run_id": "7f170d87-eaf8-45f6-af64-50e44789d232",
+  "status": "succeeded",
+  "title": "S1_n20",
+  "created_at": "2026-12-19T07:52:06.081433Z",
+  "started_at": "2026-12-19T07:52:06.099676Z",
+  "finished_at": "2026-12-19T07:52:06.317983Z",
+  "progress": {
+    "generation": 51,
+    "max_generations": 100
+  },
+  "error": null,
+  "result": {
+    "instance": {
+      "task_count": 20,
+      "total_work_content": 4766,
+      "cycle_time": 595,
+      "min_stations": 9
+    },
+    "solution": {
+      "num_stations": 9,
+      "stations": [
+        {
+          "index": 1,
+          "tasks": [
+            {
+              "name": "12",
+              "time": 75,
+              "side": "back"
+            },
+            {
+              "name": "7",
+              "time": 250,
+              "side": "back"
+            },
+            {
+              "name": "15",
+              "time": 99,
+              "side": "back"
+            },
+            {
+              "name": "17",
+              "time": 76,
+              "side": "back"
+            }
+          ],
+          "load": 500,
+          "idle": 95,
+          "utilization": 0.8403
+        },
+        {
+          "index": 2,
+          "tasks": [
+            {
+              "name": "19",
+              "time": 246,
+              "side": "back"
+            },
+            {
+              "name": "18",
+              "time": 250,
+              "side": "back"
+            }
+          ],
+          "load": 496,
+          "idle": 99,
+          "utilization": 0.8336
+        },
+        {
+          "index": 3,
+          "tasks": [
+            {
+              "name": "13",
+              "time": 315,
+              "side": "back"
+            },
+            {
+              "name": "20",
+              "time": 218,
+              "side": "back"
+            }
+          ],
+          "load": 533,
+          "idle": 62,
+          "utilization": 0.8958
+        },
+        {
+          "index": 4,
+          "tasks": [
+            {
+              "name": "1",
+              "time": 255,
+              "side": "front"
+            },
+            {
+              "name": "14",
+              "time": 260,
+              "side": "back"
+            }
+          ],
+          "load": 515,
+          "idle": 80,
+          "utilization": 0.8655
+        },
+        {
+          "index": 5,
+          "tasks": [
+            {
+              "name": "2",
+              "time": 470,
+              "side": "front"
+            },
+            {
+              "name": "9",
+              "time": 95,
+              "side": "back"
+            }
+          ],
+          "load": 565,
+          "idle": 30,
+          "utilization": 0.9496
+        },
+        {
+          "index": 6,
+          "tasks": [
+            {
+              "name": "4",
+              "time": 413,
+              "side": "front"
+            },
+            {
+              "name": "5",
+              "time": 73,
+              "side": "front"
+            }
+          ],
+          "load": 486,
+          "idle": 109,
+          "utilization": 0.8168
+        },
+        {
+          "index": 7,
+          "tasks": [
+            {
+              "name": "6",
+              "time": 169,
+              "side": "front"
+            },
+            {
+              "name": "10",
+              "time": 200,
+              "side": "front"
+            },
+            {
+              "name": "11",
+              "time": 197,
+              "side": "front"
+            }
+          ],
+          "load": 566,
+          "idle": 29,
+          "utilization": 0.9513
+        },
+        {
+          "index": 8,
+          "tasks": [
+            {
+              "name": "16",
+              "time": 595,
+              "side": "front"
+            }
+          ],
+          "load": 595,
+          "idle": 0,
+          "utilization": 1
+        },
+        {
+          "index": 9,
+          "tasks": [
+            {
+              "name": "3",
+              "time": 279,
+              "side": "front"
+            },
+            {
+              "name": "8",
+              "time": 231,
+              "side": "back"
+            }
+          ],
+          "load": 510,
+          "idle": 85,
+          "utilization": 0.8571
+        }
+      ]
+    },
+    "metrics": {
+      "efficiency": 0.89,
+      "balance_delay": 0.11,
+      "total_idle_time": 589,
+      "smoothness_index": 223.4211,
+      "bottleneck_stations": [
+        8
+      ],
+      "high_idle_stations": [],
+      "workers": {
+        "count": 9,
+        "suggested": 9,
+        "workload_per_worker": 529.5556
+      },
+      "idle_time_variation": 74.4737,
+      "gap_to_minimum": 0
+    },
+    "ga": {
+      "seed": 728114181,
+      "settings": {
+        "population_size": 50,
+        "max_generations": 100,
+        "crossover_rate": 0.8,
+        "mutation_rate": 0.1,
+        "elitism_count": 2,
+        "tournament_size": 3,
+        "stagnation_limit": 30,
+        "seed": 728114181
+      },
+      "generations_run": 51,
+      "stop_reason": "stagnation",
+      "best_fitness": 9.0417,
+      "runtime_seconds": 0.2007,
+      "convergence": [
+        {
+          "generation": 0,
+          "best_fitness": 9.0429,
+          "avg_fitness": 9.237
+        },
+        {
+          "generation": 1,
+          "best_fitness": 9.0429,
+          "avg_fitness": 9.152
+        },
+        {
+          "generation": 2,
+          "best_fitness": 9.0429,
+          "avg_fitness": 9.1317
+        },
+        {
+          "generation": 3,
+          "best_fitness": 9.0428,
+          "avg_fitness": 9.1314
+        },
+        {
+          "generation": 4,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.1496
+        },
+        {
+          "generation": 5,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.21
+        },
+        {
+          "generation": 6,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.1697
+        },
+        {
+          "generation": 7,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.2307
+        },
+        {
+          "generation": 8,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.0443
+        },
+        {
+          "generation": 9,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.1476
+        },
+        {
+          "generation": 10,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.0849
+        },
+        {
+          "generation": 11,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.1271
+        },
+        {
+          "generation": 12,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.0646
+        },
+        {
+          "generation": 13,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.0848
+        },
+        {
+          "generation": 14,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.1051
+        },
+        {
+          "generation": 15,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.1274
+        },
+        {
+          "generation": 16,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.0434
+        },
+        {
+          "generation": 17,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.0846
+        },
+        {
+          "generation": 18,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.0844
+        },
+        {
+          "generation": 19,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.0645
+        },
+        {
+          "generation": 20,
+          "best_fitness": 9.0421,
+          "avg_fitness": 9.0635
+        },
+        {
+          "generation": 21,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0853
+        },
+        {
+          "generation": 22,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0848
+        },
+        {
+          "generation": 23,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.1063
+        },
+        {
+          "generation": 24,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0857
+        },
+        {
+          "generation": 25,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0844
+        },
+        {
+          "generation": 26,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.1275
+        },
+        {
+          "generation": 27,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.065
+        },
+        {
+          "generation": 28,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0639
+        },
+        {
+          "generation": 29,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0841
+        },
+        {
+          "generation": 30,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0841
+        },
+        {
+          "generation": 31,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0845
+        },
+        {
+          "generation": 32,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0435
+        },
+        {
+          "generation": 33,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0426
+        },
+        {
+          "generation": 34,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.063
+        },
+        {
+          "generation": 35,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0418
+        },
+        {
+          "generation": 36,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0631
+        },
+        {
+          "generation": 37,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0836
+        },
+        {
+          "generation": 38,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0642
+        },
+        {
+          "generation": 39,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0421
+        },
+        {
+          "generation": 40,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0835
+        },
+        {
+          "generation": 41,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0627
+        },
+        {
+          "generation": 42,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.042
+        },
+        {
+          "generation": 43,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.042
+        },
+        {
+          "generation": 44,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0417
+        },
+        {
+          "generation": 45,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.084
+        },
+        {
+          "generation": 46,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0427
+        },
+        {
+          "generation": 47,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0419
+        },
+        {
+          "generation": 48,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0627
+        },
+        {
+          "generation": 49,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0418
+        },
+        {
+          "generation": 50,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0422
+        },
+        {
+          "generation": 51,
+          "best_fitness": 9.0417,
+          "avg_fitness": 9.0632
+        }
+      ]
+    },
+    "baseline": null,
+    "recommendations": [
+      {
+        "code": "MIN_STATIONS_REACHED",
+        "severity": "info",
+        "station": null,
+        "message": "The solution uses 9 stations, the theoretical minimum for this cycle time.",
+        "triggered_by": "num_stations=9, min_stations=9"
+      },
+      {
+        "code": "LONG_TASK",
+        "severity": "warning",
+        "station": null,
+        "message": "Task 16 takes 100% of the cycle time and limits how well the line can be balanced; consider splitting it.",
+        "triggered_by": "time=595 min, cycle_time=595 min"
+      }
+    ],
+    "model_version": "rule-based-v0"
+  }
+}

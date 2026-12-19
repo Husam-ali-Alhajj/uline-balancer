@@ -1,0 +1,618 @@
+{
+  "run_id": "06a3b6b0-d374-427d-8b7b-33e16a184ab8",
+  "status": "succeeded",
+  "title": "S2_n20 (tight)",
+  "created_at": "2026-12-19T07:52:07.627087Z",
+  "started_at": "2026-12-19T07:52:07.650419Z",
+  "finished_at": "2026-12-19T07:52:08.032395Z",
+  "progress": {
+    "generation": 30,
+    "max_generations": 100
+  },
+  "error": null,
+  "result": {
+    "instance": {
+      "task_count": 20,
+      "total_work_content": 10662,
+      "cycle_time": 743,
+      "min_stations": 15
+    },
+    "solution": {
+      "num_stations": 19,
+      "stations": [
+        {
+          "index": 1,
+          "tasks": [
+            {
+              "name": "5",
+              "time": 619,
+              "side": "front"
+            }
+          ],
+          "load": 619,
+          "idle": 124,
+          "utilization": 0.8331
+        },
+        {
+          "index": 2,
+          "tasks": [
+            {
+              "name": "17",
+              "time": 412,
+              "side": "back"
+            }
+          ],
+          "load": 412,
+          "idle": 331,
+          "utilization": 0.5545
+        },
+        {
+          "index": 3,
+          "tasks": [
+            {
+              "name": "11",
+              "time": 511,
+              "side": "back"
+            }
+          ],
+          "load": 511,
+          "idle": 232,
+          "utilization": 0.6878
+        },
+        {
+          "index": 4,
+          "tasks": [
+            {
+              "name": "13",
+              "time": 502,
+              "side": "back"
+            }
+          ],
+          "load": 502,
+          "idle": 241,
+          "utilization": 0.6756
+        },
+        {
+          "index": 5,
+          "tasks": [
+            {
+              "name": "2",
+              "time": 409,
+              "side": "front"
+            }
+          ],
+          "load": 409,
+          "idle": 334,
+          "utilization": 0.5505
+        },
+        {
+          "index": 6,
+          "tasks": [
+            {
+              "name": "9",
+              "time": 479,
+              "side": "front"
+            }
+          ],
+          "load": 479,
+          "idle": 264,
+          "utilization": 0.6447
+        },
+        {
+          "index": 7,
+          "tasks": [
+            {
+              "name": "16",
+              "time": 528,
+              "side": "back"
+            }
+          ],
+          "load": 528,
+          "idle": 215,
+          "utilization": 0.7106
+        },
+        {
+          "index": 8,
+          "tasks": [
+            {
+              "name": "14",
+              "time": 490,
+              "side": "back"
+            }
+          ],
+          "load": 490,
+          "idle": 253,
+          "utilization": 0.6595
+        },
+        {
+          "index": 9,
+          "tasks": [
+            {
+              "name": "1",
+              "time": 639,
+              "side": "front"
+            }
+          ],
+          "load": 639,
+          "idle": 104,
+          "utilization": 0.86
+        },
+        {
+          "index": 10,
+          "tasks": [
+            {
+              "name": "3",
+              "time": 673,
+              "side": "front"
+            }
+          ],
+          "load": 673,
+          "idle": 70,
+          "utilization": 0.9058
+        },
+        {
+          "index": 11,
+          "tasks": [
+            {
+              "name": "7",
+              "time": 446,
+              "side": "front"
+            }
+          ],
+          "load": 446,
+          "idle": 297,
+          "utilization": 0.6003
+        },
+        {
+          "index": 12,
+          "tasks": [
+            {
+              "name": "4",
+              "time": 640,
+              "side": "front"
+            }
+          ],
+          "load": 640,
+          "idle": 103,
+          "utilization": 0.8614
+        },
+        {
+          "index": 13,
+          "tasks": [
+            {
+              "name": "6",
+              "time": 691,
+              "side": "front"
+            }
+          ],
+          "load": 691,
+          "idle": 52,
+          "utilization": 0.93
+        },
+        {
+          "index": 14,
+          "tasks": [
+            {
+              "name": "12",
+              "time": 665,
+              "side": "front"
+            }
+          ],
+          "load": 665,
+          "idle": 78,
+          "utilization": 0.895
+        },
+        {
+          "index": 15,
+          "tasks": [
+            {
+              "name": "15",
+              "time": 226,
+              "side": "front"
+            },
+            {
+              "name": "18",
+              "time": 389,
+              "side": "front"
+            }
+          ],
+          "load": 615,
+          "idle": 128,
+          "utilization": 0.8277
+        },
+        {
+          "index": 16,
+          "tasks": [
+            {
+              "name": "19",
+              "time": 535,
+              "side": "front"
+            }
+          ],
+          "load": 535,
+          "idle": 208,
+          "utilization": 0.7201
+        },
+        {
+          "index": 17,
+          "tasks": [
+            {
+              "name": "8",
+              "time": 483,
+              "side": "front"
+            }
+          ],
+          "load": 483,
+          "idle": 260,
+          "utilization": 0.6501
+        },
+        {
+          "index": 18,
+          "tasks": [
+            {
+              "name": "10",
+              "time": 743,
+              "side": "front"
+            }
+          ],
+          "load": 743,
+          "idle": 0,
+          "utilization": 1
+        },
+        {
+          "index": 19,
+          "tasks": [
+            {
+              "name": "20",
+              "time": 582,
+              "side": "front"
+            }
+          ],
+          "load": 582,
+          "idle": 161,
+          "utilization": 0.7833
+        }
+      ]
+    },
+    "metrics": {
+      "efficiency": 0.7553,
+      "balance_delay": 0.2447,
+      "total_idle_time": 3455,
+      "smoothness_index": 897.117,
+      "bottleneck_stations": [
+        18
+      ],
+      "high_idle_stations": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        11,
+        16,
+        17,
+        19
+      ],
+      "workers": {
+        "count": 19,
+        "suggested": 19,
+        "workload_per_worker": 561.1579
+      },
+      "idle_time_variation": 205.8128,
+      "gap_to_minimum": 0.2667
+    },
+    "ga": {
+      "seed": 240176469,
+      "settings": {
+        "population_size": 50,
+        "max_generations": 100,
+        "crossover_rate": 0.8,
+        "mutation_rate": 0.1,
+        "elitism_count": 2,
+        "tournament_size": 3,
+        "stagnation_limit": 30,
+        "seed": 240176469
+      },
+      "generations_run": 30,
+      "stop_reason": "stagnation",
+      "best_fitness": 19.0635,
+      "runtime_seconds": 0.3681,
+      "convergence": [
+        {
+          "generation": 0,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1858
+        },
+        {
+          "generation": 1,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0847
+        },
+        {
+          "generation": 2,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1246
+        },
+        {
+          "generation": 3,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1444
+        },
+        {
+          "generation": 4,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.084
+        },
+        {
+          "generation": 5,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0637
+        },
+        {
+          "generation": 6,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1444
+        },
+        {
+          "generation": 7,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0838
+        },
+        {
+          "generation": 8,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1041
+        },
+        {
+          "generation": 9,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0637
+        },
+        {
+          "generation": 10,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0839
+        },
+        {
+          "generation": 11,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1446
+        },
+        {
+          "generation": 12,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1245
+        },
+        {
+          "generation": 13,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0841
+        },
+        {
+          "generation": 14,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.2051
+        },
+        {
+          "generation": 15,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0841
+        },
+        {
+          "generation": 16,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1445
+        },
+        {
+          "generation": 17,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1041
+        },
+        {
+          "generation": 18,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1242
+        },
+        {
+          "generation": 19,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1042
+        },
+        {
+          "generation": 20,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0841
+        },
+        {
+          "generation": 21,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1445
+        },
+        {
+          "generation": 22,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0638
+        },
+        {
+          "generation": 23,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1849
+        },
+        {
+          "generation": 24,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0639
+        },
+        {
+          "generation": 25,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.084
+        },
+        {
+          "generation": 26,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.084
+        },
+        {
+          "generation": 27,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.084
+        },
+        {
+          "generation": 28,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.0637
+        },
+        {
+          "generation": 29,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1647
+        },
+        {
+          "generation": 30,
+          "best_fitness": 19.0635,
+          "avg_fitness": 19.1244
+        }
+      ]
+    },
+    "baseline": null,
+    "recommendations": [
+      {
+        "code": "ABOVE_MIN_STATIONS",
+        "severity": "info",
+        "station": null,
+        "message": "The solution uses 4 more station(s) than the theoretical minimum of 15; precedence constraints or task sizes may prevent a better balance.",
+        "triggered_by": "num_stations=19, min_stations=15"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 2,
+        "message": "Station 2 is idle 44.5% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=331 min (44.5% of cycle time)"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 3,
+        "message": "Station 3 is idle 31.2% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=232 min (31.2% of cycle time)"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 4,
+        "message": "Station 4 is idle 32.4% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=241 min (32.4% of cycle time)"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 5,
+        "message": "Station 5 is idle 45.0% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=334 min (45.0% of cycle time)"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 6,
+        "message": "Station 6 is idle 35.5% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=264 min (35.5% of cycle time)"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 7,
+        "message": "Station 7 is idle 28.9% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=215 min (28.9% of cycle time)"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 8,
+        "message": "Station 8 is idle 34.1% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=253 min (34.1% of cycle time)"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 11,
+        "message": "Station 11 is idle 40.0% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=297 min (40.0% of cycle time)"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 16,
+        "message": "Station 16 is idle 28.0% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=208 min (28.0% of cycle time)"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 17,
+        "message": "Station 17 is idle 35.0% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=260 min (35.0% of cycle time)"
+      },
+      {
+        "code": "HIGH_IDLE_STATION",
+        "severity": "warning",
+        "station": 19,
+        "message": "Station 19 is idle 21.7% of the cycle time; consider moving work to it or merging it with a neighbouring station.",
+        "triggered_by": "idle=161 min (21.7% of cycle time)"
+      },
+      {
+        "code": "LONG_TASK",
+        "severity": "warning",
+        "station": null,
+        "message": "Task 1 takes 86% of the cycle time and limits how well the line can be balanced; consider splitting it.",
+        "triggered_by": "time=639 min, cycle_time=743 min"
+      },
+      {
+        "code": "LONG_TASK",
+        "severity": "warning",
+        "station": null,
+        "message": "Task 3 takes 91% of the cycle time and limits how well the line can be balanced; consider splitting it.",
+        "triggered_by": "time=673 min, cycle_time=743 min"
+      },
+      {
+        "code": "LONG_TASK",
+        "severity": "warning",
+        "station": null,
+        "message": "Task 4 takes 86% of the cycle time and limits how well the line can be balanced; consider splitting it.",
+        "triggered_by": "time=640 min, cycle_time=743 min"
+      },
+      {
+        "code": "LONG_TASK",
+        "severity": "warning",
+        "station": null,
+        "message": "Task 5 takes 83% of the cycle time and limits how well the line can be balanced; consider splitting it.",
+        "triggered_by": "time=619 min, cycle_time=743 min"
+      },
+      {
+        "code": "LONG_TASK",
+        "severity": "warning",
+        "station": null,
+        "message": "Task 6 takes 93% of the cycle time and limits how well the line can be balanced; consider splitting it.",
+        "triggered_by": "time=691 min, cycle_time=743 min"
+      },
+      {
+        "code": "LONG_TASK",
+        "severity": "warning",
+        "station": null,
+        "message": "Task 10 takes 100% of the cycle time and limits how well the line can be balanced; consider splitting it.",
+        "triggered_by": "time=743 min, cycle_time=743 min"
+      },
+      {
+        "code": "LONG_TASK",
+        "severity": "warning",
+        "station": null,
+        "message": "Task 12 takes 90% of the cycle time and limits how well the line can be balanced; consider splitting it.",
+        "triggered_by": "time=665 min, cycle_time=743 min"
+      }
+    ],
+    "model_version": "rule-based-v0"
+  }
+}

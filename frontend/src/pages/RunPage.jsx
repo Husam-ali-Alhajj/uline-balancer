@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useRun } from "../hooks/useRun.js";
 import MetricCards from "../components/MetricCards.jsx";
 import StationTable from "../components/StationTable.jsx";
@@ -7,14 +7,18 @@ import ConvergenceChart from "../components/ConvergenceChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
 import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
+import { min } from "../lib/format.js";
+import { toRunModel } from "../lib/runModel.js";
+import { formFromRequest } from "../lib/taskForm.js";
+import { useBalanceStore } from "../state/BalanceStore.jsx";
 
-// Fields: contracts/run_status.schema.json. Everything is read with optional chaining, so an unexpected
-// response shows a message instead of a blank page.
+// Fields: contracts/run_status.schema.json. A succeeded run is read only through toRunModel (src/lib/runModel.js).
+// Everything else is read with optional chaining, so an unexpected response shows a message instead of a blank page.
 export default function RunPage() {
   const { runId } = useParams();
   const { data: run, isPending, isError, error } = useRun(runId);
 
-  if (isPending) return <Page><p className="text-slate-600">Loading the run...</p></Page>;
+  if (isPending) return <Page><p className="text-text-2">Loading the run...</p></Page>;
 
   if (isError && error?.status === 404) {
     return (
@@ -26,38 +30,70 @@ export default function RunPage() {
     );
   }
 
+  const model = run?.status === "succeeded" ? toRunModel(run) : null;
   return (
-    <Page title={run ? run?.title || "Untitled run" : undefined}>
-      {run && <RunHeader run={run} />}
+    <Page>
+      {run && <RunHeader run={run} model={model} />}
       {isError && (
         <ErrorBox title="Can't load the run">
           {error?.message ?? "Unknown error"}
           {!isDone(run) ? " Still trying every 1.5 seconds." : ""}
         </ErrorBox>
       )}
-      {run && <RunBody run={run} />}
+      {run && <RunBody run={run} model={model} />}
     </Page>
   );
 }
 
 const isDone = (run) => run?.status === "succeeded" || run?.status === "failed";
+const runTitle = (run) => run?.title || `Run ${String(run?.run_id ?? "").slice(0, 8)}`;
 
-function RunHeader({ run }) {
-  const created = run?.created_at ? new Date(run.created_at) : null;
-  const runtime = run?.result?.ga?.runtime_seconds;
+function formatTime(iso) {
+  const date = iso ? new Date(iso) : null;
+  if (!date || Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+// Title and subtitle from the Result board; "Edit and run again" only when this tab holds the run's request.
+function RunHeader({ run, model }) {
+  const navigate = useNavigate();
+  const { runInputs, setForm } = useBalanceStore();
+  const body = runInputs[run?.run_id];
+  const finished = formatTime(model?.finishedAt);
+
+  const editAndRunAgain = () => {
+    setForm(formFromRequest(body));
+    navigate("/balance");
+  };
+
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600" data-testid="run-header">
-      <StatusBadge status={run?.status ?? "unknown"} />
-      <span className="font-mono text-xs" data-testid="run-id">{run?.run_id}</span>
-      {created && !Number.isNaN(created.getTime()) && (
-        <span data-testid="run-created">Created {created.toLocaleString()}</span>
+    <div className="flex flex-wrap items-end justify-between gap-4" data-testid="run-header">
+      <div>
+        <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">{model?.title ?? runTitle(run)}</h1>
+        {model ? (
+          <p className="mt-1 text-sm text-text-2" data-testid="run-subtitle">
+            {finished ? `Completed ${finished}. ` : ""}
+            {model.taskCount} tasks, cycle time {min(model.cycleTime)}.
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-text-2">
+            <StatusBadge status={run?.status ?? "unknown"} />
+          </p>
+        )}
+      </div>
+      {model && body && (
+        <button
+          className="inline-flex h-9 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
+          onClick={editAndRunAgain}
+        >
+          Edit and run again
+        </button>
       )}
-      {Number.isFinite(runtime) && <span data-testid="run-runtime">Run time {runtime.toFixed(2)} s</span>}
     </div>
   );
 }
 
-function RunBody({ run }) {
+function RunBody({ run, model }) {
   const status = run?.status ?? "unknown";
   return (
     <div className="space-y-4">
@@ -65,32 +101,28 @@ function RunBody({ run }) {
 
       {status === "failed" && <RunFailed run={run} />}
 
-      {status === "succeeded" && <Result result={run?.result} />}
+      {status === "succeeded" && <Result run={run} model={model} />}
     </div>
   );
 }
 
-function Result({ result }) {
-  // The scaffold result views need these parts; without them only the raw JSON is shown.
-  const complete = result?.instance && result?.metrics && result?.solution?.stations;
+function Result({ run, model }) {
+  const result = run?.result;
+  // The diagram still takes the raw solution until B.3.2 moves it to the model.
+  const diagramReady = result?.solution?.stations && Number.isFinite(result?.instance?.cycle_time);
   return (
-    <div className="space-y-6">
-      {complete && (
+    <div className="flex flex-col gap-5">
+      {model && (
         <>
-          <MetricCards instance={result.instance} metrics={result.metrics} solution={result.solution} />
-          <StationTable
-            stations={result.solution.stations}
-            cycleTime={result.instance.cycle_time}
-            bottlenecks={result.metrics.bottleneck_stations}
-            highIdle={result.metrics.high_idle_stations}
-          />
-          <UDiagram solution={result.solution} cycleTime={result.instance.cycle_time} />
-          <ConvergenceChart convergence={result.ga?.convergence ?? []} />
-          <Recommendations items={result.recommendations ?? []} />
+          <MetricCards model={model} />
+          {diagramReady && <UDiagram solution={result.solution} cycleTime={result.instance.cycle_time} />}
+          <ConvergenceChart convergence={model.convergence} />
+          <Recommendations items={model.recommendations} />
+          <StationTable operators={model.operators} />
         </>
       )}
       {/* The raw result, collapsed, for checking the numbers above. */}
-      <details className="rounded border bg-white p-3" data-testid="result-json">
+      <details className="rounded border border-border bg-white p-3" data-testid="result-json">
         <summary className="cursor-pointer font-semibold">Result JSON</summary>
         <pre className="mt-2 max-h-[32rem] overflow-auto text-xs">{JSON.stringify(result ?? null, null, 2)}</pre>
       </details>
@@ -122,13 +154,12 @@ function ErrorBox({ title, children }) {
   );
 }
 
-function Page({ title, children }) {
+function Page({ children }) {
   return (
-    <main className="space-y-4">
-      <Link to="/" className="text-sm text-slate-600 hover:underline">
-        ← Back to the form
+    <main className="flex flex-col gap-5">
+      <Link to="/balance" className="text-[13px] text-text-2 hover:underline">
+        ← Balance a line
       </Link>
-      <h1 className="text-2xl font-semibold">{title || "Balancing run"}</h1>
       {children}
     </main>
   );

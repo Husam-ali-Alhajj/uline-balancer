@@ -1,41 +1,55 @@
-// Result metrics (contracts/run_result.schema.json). Numbers are rounded for display only.
-const fixed = (value, digits) => (Number.isFinite(value) ? value.toFixed(digits) : "–");
-const minutes = (value) => (Number.isFinite(value) ? `${value.toFixed(2)} min` : "–");
-const percent = (fraction) => (Number.isFinite(fraction) ? `${(fraction * 100).toFixed(1)}%` : "–");
-const present = (value) => value !== null && value !== undefined;
+import { min, num, pct } from "../lib/format.js";
 
-export default function MetricCards({ instance, metrics, solution }) {
-  const cards = [
-    { label: "Operators", value: solution?.num_stations ?? "–", note: `minimum ${instance?.min_stations ?? "–"}` },
-    { label: "Cycle time", value: minutes(instance?.cycle_time) },
-    { label: "Total work content", value: minutes(instance?.total_work_content) },
-    { label: "Efficiency", value: percent(metrics?.efficiency) },
-    { label: "Balance delay", value: percent(metrics?.balance_delay) },
-    { label: "Total idle time", value: minutes(metrics?.total_idle_time) },
-    { label: "Smoothness index", value: fixed(metrics?.smoothness_index, 2), note: "lower is smoother" },
-    {
-      label: "Workers",
-      value: metrics?.workers?.count ?? "–",
-      note: `suggested ${metrics?.workers?.suggested ?? "–"}`,
-    },
+// The metrics strip from docs/design/design/Result.dc.html. Takes the run model (src/lib/runModel.js).
+export default function MetricCards({ model }) {
+  const { metrics } = model;
+  const rows = [
+    { label: "Balance delay", value: pct(metrics.balance_delay) },
+    { label: "Total idle time", value: min(metrics.total_idle_time) },
+    { label: "Smoothness index", value: num(metrics.smoothness_index) },
   ];
-  // Optional in the contract: shown only when the result has them.
-  if (present(metrics?.idle_time_variation)) {
-    cards.push({ label: "Idle-time variation", value: fixed(metrics.idle_time_variation, 2), note: "lower is smoother" });
-  }
-  if (present(metrics?.gap_to_minimum)) {
-    cards.push({ label: "Gap to minimum", value: percent(metrics.gap_to_minimum) });
-  }
+  // Optional in the contract: in the model only when the result has them.
+  if ("idle_time_variation" in metrics) rows.push({ label: "Idle-time variation", value: num(metrics.idle_time_variation) });
+  if ("gap_to_minimum" in metrics) rows.push({ label: "Gap to minimum", value: pct(metrics.gap_to_minimum) });
 
   return (
-    <section className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="metric-cards">
-      {cards.map(({ label, value, note }) => (
-        <div key={label} className="rounded border bg-white p-3" data-metric={label}>
-          <div className="text-xs uppercase text-slate-500">{label}</div>
-          <div className="text-lg font-semibold">{value}</div>
-          {note && <div className="text-xs text-slate-500">{note}</div>}
-        </div>
-      ))}
+    <section
+      className="grid grid-cols-[1fr_1fr_2.2fr] rounded-lg border border-border bg-white"
+      data-testid="metric-cards"
+    >
+      <BigMetric
+        label="Operators"
+        value={model.operators.length}
+        note={`${model.workstations} workstations, minimum ${model.minStations ?? "–"}`}
+      />
+      <BigMetric
+        label="Efficiency"
+        value={pct(metrics.efficiency)}
+        note={`${min(model.totalWork)} of ${min(model.operators.length * model.cycleTime)}`}
+        divider
+      />
+      <div className="grid grid-cols-2 content-center gap-x-7 border-l border-border px-5 py-3">
+        {rows.map(({ label, value }) => (
+          <div
+            key={label}
+            className="flex items-baseline justify-between border-b border-border py-1.5"
+            data-metric={label}
+          >
+            <span className="text-[13px] text-text-2">{label}</span>
+            <span className="num font-mono text-sm font-semibold">{value}</span>
+          </div>
+        ))}
+      </div>
     </section>
+  );
+}
+
+function BigMetric({ label, value, note, divider = false }) {
+  return (
+    <div className={`px-5 py-4 ${divider ? "border-l border-border" : ""}`} data-metric={label}>
+      <div className="text-[12.5px] text-text-2">{label}</div>
+      <div className="num mt-1 text-[38px] font-semibold leading-[1.1] tracking-[-0.02em]">{value}</div>
+      <div className="mt-1 text-[12.5px] text-text-2">{note}</div>
+    </div>
   );
 }
