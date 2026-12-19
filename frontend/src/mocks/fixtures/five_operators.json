@@ -1,0 +1,492 @@
+{
+  "run_id": "0b17579d-356d-476e-a20e-2d45ff8fa19e",
+  "status": "succeeded",
+  "title": "S1_n20 at 1000 min (5 operators)",
+  "created_at": "2026-12-19T08:05:54.518544Z",
+  "started_at": "2026-12-19T08:05:54.536758Z",
+  "finished_at": "2026-12-19T08:05:54.712184Z",
+  "progress": {
+    "generation": 53,
+    "max_generations": 100
+  },
+  "error": null,
+  "result": {
+    "instance": {
+      "task_count": 20,
+      "total_work_content": 4766,
+      "cycle_time": 1000,
+      "min_stations": 5
+    },
+    "solution": {
+      "num_stations": 5,
+      "stations": [
+        {
+          "index": 1,
+          "tasks": [
+            {
+              "name": "4",
+              "time": 413,
+              "side": "front"
+            },
+            {
+              "name": "12",
+              "time": 75,
+              "side": "back"
+            },
+            {
+              "name": "7",
+              "time": 250,
+              "side": "back"
+            },
+            {
+              "name": "20",
+              "time": 218,
+              "side": "back"
+            }
+          ],
+          "load": 956,
+          "idle": 44,
+          "utilization": 0.956
+        },
+        {
+          "index": 2,
+          "tasks": [
+            {
+              "name": "1",
+              "time": 255,
+              "side": "front"
+            },
+            {
+              "name": "15",
+              "time": 99,
+              "side": "back"
+            },
+            {
+              "name": "16",
+              "time": 595,
+              "side": "back"
+            }
+          ],
+          "load": 949,
+          "idle": 51,
+          "utilization": 0.949
+        },
+        {
+          "index": 3,
+          "tasks": [
+            {
+              "name": "3",
+              "time": 279,
+              "side": "front"
+            },
+            {
+              "name": "5",
+              "time": 73,
+              "side": "front"
+            },
+            {
+              "name": "6",
+              "time": 169,
+              "side": "front"
+            },
+            {
+              "name": "8",
+              "time": 231,
+              "side": "front"
+            },
+            {
+              "name": "11",
+              "time": 197,
+              "side": "back"
+            }
+          ],
+          "load": 949,
+          "idle": 51,
+          "utilization": 0.949
+        },
+        {
+          "index": 4,
+          "tasks": [
+            {
+              "name": "2",
+              "time": 470,
+              "side": "front"
+            },
+            {
+              "name": "9",
+              "time": 95,
+              "side": "front"
+            },
+            {
+              "name": "13",
+              "time": 315,
+              "side": "front"
+            },
+            {
+              "name": "17",
+              "time": 76,
+              "side": "back"
+            }
+          ],
+          "load": 956,
+          "idle": 44,
+          "utilization": 0.956
+        },
+        {
+          "index": 5,
+          "tasks": [
+            {
+              "name": "10",
+              "time": 200,
+              "side": "front"
+            },
+            {
+              "name": "14",
+              "time": 260,
+              "side": "front"
+            },
+            {
+              "name": "18",
+              "time": 250,
+              "side": "front"
+            },
+            {
+              "name": "19",
+              "time": 246,
+              "side": "back"
+            }
+          ],
+          "load": 956,
+          "idle": 44,
+          "utilization": 0.956
+        }
+      ]
+    },
+    "metrics": {
+      "efficiency": 0.9532,
+      "balance_delay": 0.0468,
+      "total_idle_time": 234,
+      "smoothness_index": 9.8995,
+      "bottleneck_stations": [
+        1,
+        4,
+        5
+      ],
+      "high_idle_stations": [],
+      "workers": {
+        "count": 5,
+        "suggested": 5,
+        "workload_per_worker": 953.2
+      },
+      "idle_time_variation": 46.9255,
+      "gap_to_minimum": 0
+    },
+    "ga": {
+      "seed": 1787191927,
+      "settings": {
+        "population_size": 50,
+        "max_generations": 100,
+        "crossover_rate": 0.8,
+        "mutation_rate": 0.1,
+        "elitism_count": 2,
+        "tournament_size": 3,
+        "stagnation_limit": 30,
+        "seed": 1787191927
+      },
+      "generations_run": 53,
+      "stop_reason": "stagnation",
+      "best_fitness": 5.002,
+      "runtime_seconds": 0.1616,
+      "convergence": [
+        {
+          "generation": 0,
+          "best_fitness": 5.0136,
+          "avg_fitness": 5.5519
+        },
+        {
+          "generation": 1,
+          "best_fitness": 5.0115,
+          "avg_fitness": 5.4163
+        },
+        {
+          "generation": 2,
+          "best_fitness": 5.0114,
+          "avg_fitness": 5.326
+        },
+        {
+          "generation": 3,
+          "best_fitness": 5.0101,
+          "avg_fitness": 5.4583
+        },
+        {
+          "generation": 4,
+          "best_fitness": 5.0101,
+          "avg_fitness": 5.347
+        },
+        {
+          "generation": 5,
+          "best_fitness": 5.0101,
+          "avg_fitness": 5.2816
+        },
+        {
+          "generation": 6,
+          "best_fitness": 5.0101,
+          "avg_fitness": 5.3695
+        },
+        {
+          "generation": 7,
+          "best_fitness": 5.0082,
+          "avg_fitness": 5.2154
+        },
+        {
+          "generation": 8,
+          "best_fitness": 5.0082,
+          "avg_fitness": 5.2359
+        },
+        {
+          "generation": 9,
+          "best_fitness": 5.0059,
+          "avg_fitness": 5.1035
+        },
+        {
+          "generation": 10,
+          "best_fitness": 5.0059,
+          "avg_fitness": 5.2373
+        },
+        {
+          "generation": 11,
+          "best_fitness": 5.0059,
+          "avg_fitness": 5.3244
+        },
+        {
+          "generation": 12,
+          "best_fitness": 5.0047,
+          "avg_fitness": 5.1721
+        },
+        {
+          "generation": 13,
+          "best_fitness": 5.0043,
+          "avg_fitness": 5.0599
+        },
+        {
+          "generation": 14,
+          "best_fitness": 5.0041,
+          "avg_fitness": 5.0781
+        },
+        {
+          "generation": 15,
+          "best_fitness": 5.0034,
+          "avg_fitness": 5.0333
+        },
+        {
+          "generation": 16,
+          "best_fitness": 5.0034,
+          "avg_fitness": 5.078
+        },
+        {
+          "generation": 17,
+          "best_fitness": 5.0034,
+          "avg_fitness": 5.2122
+        },
+        {
+          "generation": 18,
+          "best_fitness": 5.0034,
+          "avg_fitness": 5.0997
+        },
+        {
+          "generation": 19,
+          "best_fitness": 5.0034,
+          "avg_fitness": 5.1429
+        },
+        {
+          "generation": 20,
+          "best_fitness": 5.0034,
+          "avg_fitness": 5.1002
+        },
+        {
+          "generation": 21,
+          "best_fitness": 5.0034,
+          "avg_fitness": 5.0738
+        },
+        {
+          "generation": 22,
+          "best_fitness": 5.0034,
+          "avg_fitness": 5.0282
+        },
+        {
+          "generation": 23,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0052
+        },
+        {
+          "generation": 24,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0047
+        },
+        {
+          "generation": 25,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0056
+        },
+        {
+          "generation": 26,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0066
+        },
+        {
+          "generation": 27,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0061
+        },
+        {
+          "generation": 28,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.005
+        },
+        {
+          "generation": 29,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0035
+        },
+        {
+          "generation": 30,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0036
+        },
+        {
+          "generation": 31,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.003
+        },
+        {
+          "generation": 32,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0482
+        },
+        {
+          "generation": 33,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0035
+        },
+        {
+          "generation": 34,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0029
+        },
+        {
+          "generation": 35,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.002
+        },
+        {
+          "generation": 36,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0036
+        },
+        {
+          "generation": 37,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0045
+        },
+        {
+          "generation": 38,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0032
+        },
+        {
+          "generation": 39,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0036
+        },
+        {
+          "generation": 40,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0032
+        },
+        {
+          "generation": 41,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0251
+        },
+        {
+          "generation": 42,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0035
+        },
+        {
+          "generation": 43,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0055
+        },
+        {
+          "generation": 44,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0033
+        },
+        {
+          "generation": 45,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0257
+        },
+        {
+          "generation": 46,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0041
+        },
+        {
+          "generation": 47,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0249
+        },
+        {
+          "generation": 48,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0045
+        },
+        {
+          "generation": 49,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0025
+        },
+        {
+          "generation": 50,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0028
+        },
+        {
+          "generation": 51,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0033
+        },
+        {
+          "generation": 52,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0482
+        },
+        {
+          "generation": 53,
+          "best_fitness": 5.002,
+          "avg_fitness": 5.0025
+        }
+      ]
+    },
+    "baseline": null,
+    "recommendations": [
+      {
+        "code": "MIN_STATIONS_REACHED",
+        "severity": "info",
+        "station": null,
+        "message": "The solution uses 5 stations, the theoretical minimum for this cycle time.",
+        "triggered_by": "num_stations=5, min_stations=5"
+      },
+      {
+        "code": "WELL_BALANCED",
+        "severity": "info",
+        "station": null,
+        "message": "Line efficiency is 95.3%, which is well balanced.",
+        "triggered_by": "efficiency=0.9532"
+      }
+    ],
+    "model_version": "rule-based-v0"
+  }
+}

@@ -9,6 +9,11 @@ import { http, HttpResponse } from "msw";
 import exampleInput from "../../../contracts/examples/six_task_input.json";
 import exampleResult from "../../../contracts/examples/six_task_result.json";
 
+// Saved real runs (src/mocks/fixtures/*.json): GET /runs/{id} with a fixture's run_id returns it as saved.
+const fixtures = Object.fromEntries(
+  Object.values(import.meta.glob("./fixtures/*.json", { eager: true, import: "default" })).map((run) => [run.run_id, run]),
+);
+
 const runs = new Map(); // run_id -> { title, createdAt, polls }
 
 function errorResponse(status, code, message, details = []) {
@@ -81,6 +86,7 @@ export const handlers = [
   ),
 
   http.get("*/runs/:runId", ({ params }) => {
+    if (fixtures[params.runId]) return HttpResponse.json(fixtures[params.runId]);
     const run = runs.get(params.runId);
     if (!run) return errorResponse(404, "not_found", "Run not found.");
     run.polls += 1;

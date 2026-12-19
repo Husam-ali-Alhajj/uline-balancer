@@ -9,6 +9,7 @@ import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
 import { min } from "../lib/format.js";
 import { toRunModel } from "../lib/runModel.js";
+import { FULL_MAX_OPERATORS } from "../lib/uLayout.js";
 import { formFromRequest } from "../lib/taskForm.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
@@ -108,16 +109,29 @@ function RunBody({ run, model }) {
 
 function Result({ run, model }) {
   const result = run?.result;
-  // The diagram still takes the raw solution until B.3.2 moves it to the model.
-  const diagramReady = result?.solution?.stations && Number.isFinite(result?.instance?.cycle_time);
+  const side = (
+    <div className="flex min-w-0 flex-col gap-5">
+      <ConvergenceChart convergence={model?.convergence ?? []} />
+      <Recommendations items={model?.recommendations ?? []} />
+    </div>
+  );
   return (
     <div className="flex flex-col gap-5">
       {model && (
         <>
           <MetricCards model={model} />
-          {diagramReady && <UDiagram solution={result.solution} cycleTime={result.instance.cycle_time} />}
-          <ConvergenceChart convergence={model.convergence} />
-          <Recommendations items={model.recommendations} />
+          {/* Up to 8 operators the diagram and the chart sit side by side; above 8 the diagram is full width. */}
+          {model.operators.length <= FULL_MAX_OPERATORS ? (
+            <div className="grid grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] items-start gap-5">
+              <UDiagram operators={model.operators} />
+              {side}
+            </div>
+          ) : (
+            <>
+              <UDiagram operators={model.operators} />
+              {side}
+            </>
+          )}
           <StationTable operators={model.operators} />
         </>
       )}
