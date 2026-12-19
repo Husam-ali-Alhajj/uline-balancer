@@ -9,6 +9,7 @@ import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
 import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
+import DeleteRunButton from "../components/run/DeleteRunButton.jsx";
 import { min } from "../lib/format.js";
 import { toRunModel } from "../lib/runModel.js";
 import { taskRelations, toggle } from "../lib/selection.js";
@@ -58,7 +59,8 @@ function formatTime(iso) {
   return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-// Title and subtitle from the Result board; "Edit and run again" only when this tab holds the run's request.
+// Title and subtitle from the Result board; "Edit and run again" only when this tab holds the run's request;
+// Delete when signed in.
 function RunHeader({ run, model }) {
   const navigate = useNavigate();
   const { runInputs, setForm } = useBalanceStore();
@@ -85,14 +87,17 @@ function RunHeader({ run, model }) {
           </p>
         )}
       </div>
-      {model && body && (
-        <button
-          className="inline-flex h-9 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
-          onClick={editAndRunAgain}
-        >
-          Edit and run again
-        </button>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {model && body && (
+          <button
+            className="inline-flex h-9 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
+            onClick={editAndRunAgain}
+          >
+            Edit and run again
+          </button>
+        )}
+        <DeleteRunButton key={run.run_id} runId={run.run_id} />
+      </div>
     </div>
   );
 }

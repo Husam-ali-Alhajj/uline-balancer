@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth.js";
 import RunRow from "../components/history/RunRow.jsx";
 import { useHasHistory, useRunList } from "../hooks/useRunList.js";
@@ -12,6 +12,14 @@ const LIST_LIMIT = 50; // the backend's limit (app/services/run_service.py, list
 export default function HistoryPage() {
   const { ready } = useAuth();
   const hasHistory = useHasHistory();
+  const location = useLocation();
+  const navigate = useNavigate();
+  // A one-line notice passed by the page that sent us here ("Run deleted"): kept here, then removed from the
+  // history entry so a reload does not show it again.
+  const [notice] = useState(location.state?.notice ?? null);
+  useEffect(() => {
+    if (location.state?.notice) navigate(".", { replace: true, state: null });
+  }, [location.state, navigate]);
 
   return (
     <main className="flex flex-col gap-5">
@@ -30,6 +38,11 @@ export default function HistoryPage() {
           Balance a line
         </Link>
       </div>
+      {notice && (
+        <p role="status" className="rounded border border-border bg-white px-3 py-2 text-sm" data-testid="history-notice">
+          {notice}
+        </p>
+      )}
       {!ready ? null : hasHistory ? <RunList /> : <GuestPrompt />}
     </main>
   );

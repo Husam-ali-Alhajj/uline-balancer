@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDeleteRun } from "../../hooks/useRunList.js";
 import { listDate, num, pct } from "../../lib/format.js";
+import DeleteConfirm from "../DeleteConfirm.jsx";
 
 // One row of the History table (docs/design/History.dc.html), from a RunSummary (backend app/schemas/run.py):
 // { run_id, title, status, created_at, task_count, num_stations, efficiency }. Clicking the row opens the run.
@@ -64,35 +65,14 @@ export default function RunRow({ run }) {
         </td>
       </tr>
       {showLine && (
-        <tr className="bg-[#FBF4F3]" data-testid="delete-confirm">
-          <td colSpan={COLUMNS} className="text-[13px]">
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              {remove.isError ? (
-                <span role="alert" className="mr-auto text-bad-text">
-                  {remove.error?.message ?? "The run could not be deleted."}
-                </span>
-              ) : (
-                <span className="mr-auto font-medium">Delete this run?</span>
-              )}
-              {!remove.isError && (
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => remove.mutate(run.run_id)}
-                  className="h-[30px] rounded-[5px] border border-bad bg-bad px-3 text-[13px] font-medium text-white disabled:opacity-50"
-                >
-                  {deleting ? "Deleting..." : "Delete"}
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={cancel}
-                className="h-[30px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[13px] font-medium disabled:opacity-50"
-              >
-                {remove.isError ? "Close" : "Cancel"}
-              </button>
-            </div>
+        <tr className="bg-[#FBF4F3]">
+          <td colSpan={COLUMNS} className="text-right">
+            <DeleteConfirm
+              deleting={deleting}
+              error={remove.isError ? remove.error : null}
+              onDelete={() => remove.mutate(run.run_id)}
+              onCancel={cancel}
+            />
           </td>
         </tr>
       )}
