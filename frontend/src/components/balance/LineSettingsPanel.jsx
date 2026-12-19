@@ -1,8 +1,10 @@
+import AdvancedSettings from "./AdvancedSettings.jsx";
 import FieldErrors from "./FieldErrors.jsx";
 import UnitInput from "./UnitInput.jsx";
 
-// The Line settings card: title and the three numbers; children = the server summary, problems and Run.
-export default function LineSettingsPanel({ form, errors, cycleTimeHint, onField, children }) {
+// The Line settings card: title, the three numbers, Workers and the collapsed advanced GA settings;
+// children = the server summary, problems and Run. minOperators: N_min from /validate (Workers placeholder).
+export default function LineSettingsPanel({ form, errors, cycleTimeHint, minOperators, onField, children }) {
   return (
     <section className="min-w-0 rounded-lg border border-border bg-white">
       <div className="px-4 pb-2 pt-3.5">
@@ -49,6 +51,18 @@ export default function LineSettingsPanel({ form, errors, cycleTimeHint, onField
             errors={errors.fields.production_per_day}
             onChange={(v) => onField("production_per_day", v)}
           />
+          {/* Optional: empty sends no workers, so the backend suggests one per operator (decision D3). */}
+          <UnitInput
+            id="workers"
+            label="Workers"
+            unit=""
+            step="1"
+            placeholder={`= minimum operators${Number.isFinite(minOperators) ? ` (${minOperators})` : ""}`}
+            value={form.workers ?? ""}
+            errors={errors.fields.workers}
+            onChange={(v) => onField("workers", v)}
+          />
+          <AdvancedSettings form={form} errors={errors} onField={onField} />
         </div>
         {children}
       </div>

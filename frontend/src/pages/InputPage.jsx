@@ -93,7 +93,13 @@ export default function InputPage() {
           onAdd={addTask}
           onRemove={removeTask}
         />
-        <LineSettingsPanel form={form} errors={errors} cycleTimeHint={cycleTimeHint} onField={setField}>
+        <LineSettingsPanel
+          form={form}
+          errors={errors}
+          cycleTimeHint={cycleTimeHint}
+          minOperators={validation.instance?.min_stations}
+          onField={setField}
+        >
           <ServerSummary validation={validation} />
           <ProblemsList errors={shownErrors} tasks={form.tasks} />
           <RunBlock

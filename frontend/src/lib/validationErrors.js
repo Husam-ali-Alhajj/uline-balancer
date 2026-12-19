@@ -1,7 +1,16 @@
 // Sorts the 422 details of POST /validate by where they belong on the page.
 // Matches on the dot path only, never on the message text (contracts/README.md, "Validation error paths").
 
-const FORM_FIELDS = ["title", "working_time_per_day", "break_time_per_day", "production_per_day"];
+const FORM_FIELDS = [
+  "title",
+  "working_time_per_day",
+  "break_time_per_day",
+  "production_per_day",
+  "workers",
+  "ga_settings.population_size",
+  "ga_settings.max_generations",
+  "ga_settings.seed",
+];
 const TASK_CELL = /^tasks\.(\d+)\.(name|time|predecessors)(\.\d+)?$/;
 
 // -> { cells: { "2.time": [msg] }, fields: { production_per_day: [msg] }, table: [msg], summary: [{ field, message }] }
@@ -39,6 +48,11 @@ const FIELD_LABELS = {
   working_time_per_day: "Working time per day",
   break_time_per_day: "Break and down time per day",
   production_per_day: "Production per day",
+  workers: "Workers",
+  ga_settings: "Advanced settings",
+  "ga_settings.population_size": "Population size",
+  "ga_settings.max_generations": "Generations",
+  "ga_settings.seed": "Seed",
   tasks: "Tasks",
 };
 

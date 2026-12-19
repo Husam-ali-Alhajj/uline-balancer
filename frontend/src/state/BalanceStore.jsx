@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { initialForm, reserveRowIds } from "../lib/taskForm.js";
+import { OPTIONAL_FIELDS, initialForm, reserveRowIds } from "../lib/taskForm.js";
 
 // App-level state of the Balance page, mirrored to sessionStorage (this tab only, gone when it closes):
 // - form and touched: going to a run and back to /balance shows the same form;
@@ -12,7 +12,8 @@ function load() {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
     if (saved?.form?.tasks) {
       reserveRowIds(saved.form);
-      return { form: saved.form, touched: saved.touched === true, runInputs: saved.runInputs ?? {} };
+      const form = { ...OPTIONAL_FIELDS, ...saved.form }; // a form saved before workers and GA settings existed
+      return { form, touched: saved.touched === true, runInputs: saved.runInputs ?? {} };
     }
   } catch {
     // unreadable: start fresh

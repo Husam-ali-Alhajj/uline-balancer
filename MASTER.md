@@ -25,7 +25,8 @@ a neural network that warm-starts the GA, phone layouts, special constraints suc
 stations.
 
 User accounts with saved calculations (Supabase Auth) are a required feature (team requirement); guest use
-without an account stays. The backend part is built; the frontend sign-in is not built yet.
+without an account stays. The backend part and the frontend sign-in (through the backend's `/auth/*` endpoints)
+are built.
 
 ## 2. Team and ownership
 
@@ -287,9 +288,12 @@ Known gaps:
   run; on 50 tasks they end some way above the best known result. N_min is often not reachable at all, most
   clearly on 50-task chains. The figures are in `docs/results/` (`docs/results/README.md`: figures 1 to 3 for GA
   quality, 6 for N_min, 14 for the runtime of a 50-task run).
-- Frontend: no input form, no real U diagram and no sign-in yet; it is in active development on `main`. It does
-  not repeat the backend's checks yet (cycle time longer than the total work content, GA-settings limits).
-  Earlier input-form work is kept on the branch `frontend-abdullah-backup`.
+- Frontend: in active development on `main`. It has the input form (live `POST /validate`, Excel import,
+  workers and advanced GA settings), the result page (U diagram, operator load chart, recommendations), and
+  sign-in through the backend's `/auth/*` endpoints with History, Dashboard and Account for signed-in users.
+  Guests can balance a line but see no saved runs. History shows at most the 50 newest runs (the API has no
+  paging). The form does not repeat the backend's checks; it shows the errors `/validate` returns. Earlier
+  input-form work is kept on the branch `frontend-abdullah-backup`.
 - After a forced server kill, a GA worker notices within about 2 s and exits. A busy worker may still finish
   its run in that time; its write is ignored.
 - The server must run as one uvicorn process: the cap on active runs is kept per process.

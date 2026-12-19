@@ -11,6 +11,12 @@ export default function MetricCards({ model }) {
   // Optional in the contract: in the model only when the result has them.
   if ("idle_time_variation" in metrics) rows.push({ label: "Idle-time variation", value: num(metrics.idle_time_variation) });
   if ("gap_to_minimum" in metrics) rows.push({ label: "Gap to minimum", value: pct(metrics.gap_to_minimum) });
+  // metrics.workers: the count used (the user's Workers value, or the suggestion) and the suggestion (one per operator).
+  const workers = metrics.workers;
+  if (Number.isFinite(workers?.count)) {
+    const suggested = Number.isFinite(workers.suggested) && workers.suggested !== workers.count;
+    rows.push({ label: "Workers", value: suggested ? `${workers.count} (suggested ${workers.suggested})` : String(workers.count) });
+  }
 
   return (
     <section

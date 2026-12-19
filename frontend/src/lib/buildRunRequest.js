@@ -1,8 +1,7 @@
 // Builds the body of POST /validate and POST /runs (contracts/problem_input.schema.json) from the form state.
 // No validation here: the backend checks everything and reports each problem by its field path.
 
-// Form state: every input value is kept as typed (a string).
-// { title, tasks: [{ id, name, time, predecessors }], working_time_per_day, break_time_per_day, production_per_day }
+// Form state: every input value is kept as typed (a string); see src/lib/taskForm.js.
 
 const isBlank = (value) => String(value ?? "").trim() === "";
 
@@ -29,5 +28,12 @@ export function buildRunRequest(form) {
   setNumber(request, "working_time_per_day", form.working_time_per_day);
   setNumber(request, "break_time_per_day", form.break_time_per_day);
   setNumber(request, "production_per_day", form.production_per_day);
+  // Optional: left out when empty, so the backend uses its suggestion (workers) or its defaults (ga_settings).
+  setNumber(request, "workers", form.workers);
+  const ga = {};
+  setNumber(ga, "population_size", form.population_size);
+  setNumber(ga, "max_generations", form.max_generations);
+  setNumber(ga, "seed", form.seed);
+  if (Object.keys(ga).length) request.ga_settings = ga;
   return request;
 }
