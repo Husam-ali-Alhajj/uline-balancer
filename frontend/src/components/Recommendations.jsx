@@ -30,16 +30,22 @@ function footerText(modelVersion) {
   return modelVersion.startsWith("rule") ? "Rule-based recommendations" : "Model recommendations";
 }
 
-export default function Recommendations({ items, modelVersion, selection, onSelect }) {
+// report: the PDF report's form (ReportPage): the list alone, the W# as plain text (nothing to select).
+export default function Recommendations({ items, modelVersion, selection, onSelect, report = false }) {
   if (!items?.length) return null;
   const footer = footerText(modelVersion);
 
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-white" data-testid="recommendations">
-      <div className="px-4 pb-2 pt-3.5">
-        <h2 className="text-sm font-semibold">Recommendations</h2>
-      </div>
-      <div className="px-4 pb-3.5">
+    <section
+      className={report ? "min-w-0" : "min-w-0 rounded-lg border border-border bg-white"}
+      data-testid="recommendations"
+    >
+      {!report && (
+        <div className="px-4 pb-2 pt-3.5">
+          <h2 className="text-sm font-semibold">Recommendations</h2>
+        </div>
+      )}
+      <div className={report ? "" : "px-4 pb-3.5"}>
         <ul>
           {items.map((r, i) => {
             const warning = r.severity === "warning";
@@ -48,21 +54,30 @@ export default function Recommendations({ items, modelVersion, selection, onSele
               // The position is part of the key: several recommendations can share a code with no station.
               <li
                 key={`${i}-${r.code}-${station ?? "all"}`}
-                className="flex gap-3 border-t border-border py-3"
+                className={`flex border-t border-border ${report ? "report-avoid gap-2.5 py-1.5 first:border-t-0" : "gap-3 py-3"}`}
                 data-code={r.code}
                 data-severity={r.severity}
               >
                 {warning ? <WarningIcon /> : <InfoIcon />}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-semibold">{recommendationTitle(r.code)}</span>
+                    <span className={`${report ? "text-[12.5px]" : "text-sm"} font-semibold`}>{recommendationTitle(r.code)}</span>
                     <span className="sr-only">{warning ? "(warning)" : "(information)"}</span>
-                    {station !== null && (
-                      <OperatorChip n={station} selected={isOperatorSelected(selection, station)} onSelect={onSelect} />
+                    {station !== null &&
+                      (report ? (
+                        <span className="rounded border border-[#BFCBD1] px-1.5 font-mono text-xs font-semibold leading-[18px]">
+                          W{station}
+                        </span>
+                      ) : (
+                        <OperatorChip n={station} selected={isOperatorSelected(selection, station)} onSelect={onSelect} />
+                      ))}
+                    {/* In the report the triggering metric sits on the title line, to save a line per item. */}
+                    {report && r.triggered_by && (
+                      <span className="ml-auto font-mono text-[11px] text-text-2/80">{r.triggered_by}</span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-[13.5px] leading-normal text-text-2">{r.message}</p>
-                  {r.triggered_by && (
+                  <p className={`mt-0.5 leading-normal text-text-2 ${report ? "text-[12px]" : "text-[13.5px]"}`}>{r.message}</p>
+                  {!report && r.triggered_by && (
                     <p className="mt-0.5 font-mono text-[11.5px] text-text-2/80" title="The metric that triggered it">
                       {r.triggered_by}
                     </p>

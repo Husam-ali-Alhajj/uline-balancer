@@ -27,18 +27,21 @@ const pctOf = (op) => Math.round((op.loadPct ?? 0) * 100);
 const sideWord = (side) => (side === "front" ? "front side" : "back side");
 const listWords = (items) => (items.length ? items.join(", ") : "none");
 
-export default function UDiagram({ operators, selection, onSelect, relations }) {
+// report: the PDF report's form (ReportPage): drawn at fixedWidth (no measuring, so it is complete on the first
+// render), without the panel, the selection note and the tooltip, and nothing in it can be selected or hovered.
+export default function UDiagram({ operators, selection, onSelect, relations, report = false, fixedWidth = 0 }) {
   const ref = useRef(null);
-  const [width, setWidth] = useState(0);
+  const [measuredWidth, setWidth] = useState(0);
+  const width = fixedWidth || measuredWidth;
   const [tip, setTip] = useState(null); // the chip under the pointer or keyboard focus
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return undefined;
+    if (!el || fixedWidth) return undefined;
     const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [fixedWidth]);
 
   // Esc hides the tooltip (RunPage clears the selection on the same key).
   useEffect(() => {
@@ -49,6 +52,15 @@ export default function UDiagram({ operators, selection, onSelect, relations }) 
   }, [tip]);
 
   const L = useMemo(() => (width > 0 ? layoutU(operators, width) : null), [operators, width]);
+
+  if (report) {
+    return (
+      <div data-testid="u-diagram">
+        {L && <Diagram L={L} operators={operators} interactive={false} />}
+        <Legend />
+      </div>
+    );
+  }
 
   return (
     <section className="min-w-0 rounded-lg border border-border bg-white" data-testid="u-diagram">
@@ -90,8 +102,10 @@ function SelectionNote({ operators, selection }) {
   );
 }
 
-function Diagram({ L, operators, selection, onSelect, relations, onTip }) {
+function Diagram({ L, operators, selection, onSelect, relations, onTip, interactive = true }) {
   const { full, R, cw, ch } = L;
+  // Buttons, focus and handlers only when the diagram can be used (not in the report).
+  const act = (props) => (interactive ? props : {});
   const selTask = selection?.task;
   const related = new Set(
     selTask !== undefined && relations
@@ -147,13 +161,15 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip }) {
           <g key={op.n} data-operator-group={op.label}>
             <g
               data-hub={op.label}
-              role="button"
-              tabIndex={0}
-              aria-pressed={selected}
-              aria-label={`Operator ${op.label}, ${stations.length === 1 ? "workstation" : "workstations"} ${stations.join(" and ")}, load ${pctOf(op)} percent`}
-              className="u-focus cursor-pointer"
-              onClick={selectOp}
-              onKeyDown={onActivateKey(selectOp)}
+              {...act({
+                role: "button",
+                tabIndex: 0,
+                "aria-pressed": selected,
+                "aria-label": `Operator ${op.label}, ${stations.length === 1 ? "workstation" : "workstations"} ${stations.join(" and ")}, load ${pctOf(op)} percent`,
+                className: "u-focus cursor-pointer",
+                onClick: selectOp,
+                onKeyDown: onActivateKey(selectOp),
+              })}
             >
               <circle cx={hub.cx} cy={hub.cy} r={R} fill={TEAL} {...(selected ? { stroke: RING, strokeWidth: 3 } : {})} />
               <text
@@ -176,13 +192,15 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip }) {
                 data-station={b.label}
                 data-operator={op.label}
                 data-side={b.side}
-                role="button"
-                tabIndex={0}
-                aria-pressed={selected}
-                aria-label={`Workstation ${b.label}, operator ${op.label}, ${sideWord(b.side)}, tasks ${b.chips.map((c) => c.name).join(", ")}`}
-                className="u-focus cursor-pointer"
-                onClick={selectOp}
-                onKeyDown={onActivateKey(selectOp)}
+                {...act({
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-pressed": selected,
+                  "aria-label": `Workstation ${b.label}, operator ${op.label}, ${sideWord(b.side)}, tasks ${b.chips.map((c) => c.name).join(", ")}`,
+                  className: "u-focus cursor-pointer",
+                  onClick: selectOp,
+                  onKeyDown: onActivateKey(selectOp),
+                })}
               >
                 <rect
                   x={b.x}
@@ -205,24 +223,26 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip }) {
                       key={c.name}
                       data-task={c.name}
                       data-ring={ring ?? undefined}
-                      role="button"
-                      tabIndex={0}
-                      aria-pressed={c.name === selTask}
-                      aria-label={`Task ${c.name}, ${num(c.time)} min, ${sideWord(b.side)}, workstation ${b.label}, operator ${op.label}`}
-                      aria-describedby={relations ? "u-tooltip" : undefined}
-                      className="u-focus cursor-pointer"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        selectTask();
-                      }}
-                      onKeyDown={onActivateKey(selectTask)}
-                      onMouseEnter={showTip}
-                      onMouseLeave={() => onTip(null)}
-                      onFocus={(e) => {
-                        e.stopPropagation();
-                        showTip();
-                      }}
-                      onBlur={() => onTip(null)}
+                      {...act({
+                        role: "button",
+                        tabIndex: 0,
+                        "aria-pressed": c.name === selTask,
+                        "aria-label": `Task ${c.name}, ${num(c.time)} min, ${sideWord(b.side)}, workstation ${b.label}, operator ${op.label}`,
+                        "aria-describedby": relations ? "u-tooltip" : undefined,
+                        className: "u-focus cursor-pointer",
+                        onClick: (e) => {
+                          e.stopPropagation();
+                          selectTask();
+                        },
+                        onKeyDown: onActivateKey(selectTask),
+                        onMouseEnter: showTip,
+                        onMouseLeave: () => onTip(null),
+                        onFocus: (e) => {
+                          e.stopPropagation();
+                          showTip();
+                        },
+                        onBlur: () => onTip(null),
+                      })}
                     >
                       {b.side === "front" ? (
                         <rect x={c.x} y={c.y} width={cw} height={ch} rx="3" fill="#fff" />

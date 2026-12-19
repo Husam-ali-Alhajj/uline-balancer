@@ -1,3 +1,4 @@
+import { cloneElement } from "react";
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { num } from "../lib/format.js";
 
@@ -27,8 +28,10 @@ function ticksUpTo(max) {
 }
 
 // height: the chart's height in px. bare: the chart alone, without the card and its title (the Dashboard's
-// Latest run card uses it small).
-export default function OperatorLoadChart({ model, selection, onSelect, height = 300, bare = false }) {
+// Latest run card uses it small). reportWidth: the PDF report's form (ReportPage): the chart alone at this fixed
+// width (the same on screen and on paper), with full labels, no tooltip and nothing to click.
+export default function OperatorLoadChart({ model, selection, onSelect, height = 300, bare = false, reportWidth = 0 }) {
+  const report = reportWidth > 0;
   const cycleTime = model.cycleTime;
   const data = model.operators.map((op) => ({
     n: op.n,
@@ -39,11 +42,18 @@ export default function OperatorLoadChart({ model, selection, onSelect, height =
   }));
   const selected = selection?.operator;
   const opacity = (n) => (selected === undefined || selected === n ? 1 : FADED);
-  const select = (n) => n !== undefined && onSelect?.({ operator: n });
+  const select = (n) => !report && n !== undefined && onSelect?.({ operator: n });
+
+  // The report sizes the chart itself, so it is drawn on the first render and does not follow the print width.
+  const Frame = report ? ({ children }) => cloneElement(children, { width: reportWidth, height }) : ResponsiveContainer;
 
   const chart = (
-      <div className={bare ? "" : "px-3 pb-2"} style={{ height }} data-testid={bare ? "load-chart" : undefined}>
-        <ResponsiveContainer width="100%" height="100%">
+      <div
+        className={bare || report ? "" : "px-3 pb-2"}
+        style={{ height }}
+        data-testid={bare || report ? "load-chart" : undefined}
+      >
+        <Frame width="100%" height="100%">
           <BarChart data={data} margin={{ top: 26, right: 8, bottom: 4, left: 0 }} barCategoryGap="30%">
             <defs>
               <pattern id="load-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -67,15 +77,15 @@ export default function OperatorLoadChart({ model, selection, onSelect, height =
               height={bare ? 22 : 38}
               axisLine={{ stroke: BORDER }}
               tickLine={false}
-              tick={<BarLabel data={data} selected={selected} onSelect={select} small={bare} />}
+              tick={<BarLabel data={data} selected={selected} onSelect={report ? undefined : select} small={bare} />}
             />
-            <Tooltip cursor={{ fill: "#F5F8F8" }} content={<LoadTooltip />} isAnimationActive={false} />
+            {!report && <Tooltip cursor={{ fill: "#F5F8F8" }} content={<LoadTooltip />} isAnimationActive={false} />}
             <Bar
               dataKey="work"
               stackId="load"
               fill={TEAL}
               isAnimationActive={false}
-              cursor="pointer"
+              cursor={report ? undefined : "pointer"}
               onClick={(entry) => select(entry?.payload?.n ?? entry?.n)}
             >
               {data.map((d) => (
@@ -87,7 +97,7 @@ export default function OperatorLoadChart({ model, selection, onSelect, height =
               stackId="load"
               fill="url(#load-hatch)"
               isAnimationActive={false}
-              cursor="pointer"
+              cursor={report ? undefined : "pointer"}
               onClick={(entry) => select(entry?.payload?.n ?? entry?.n)}
             >
               {data.map((d) => (
@@ -111,10 +121,10 @@ export default function OperatorLoadChart({ model, selection, onSelect, height =
               }}
             />
           </BarChart>
-        </ResponsiveContainer>
+        </Frame>
       </div>
   );
-  if (bare) return chart;
+  if (bare || report) return chart;
   return (
     <section className="min-w-0 rounded-lg border border-border bg-white" data-testid="load-chart">
       <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
@@ -131,7 +141,7 @@ function BarLabel({ x, y, payload, index, data, selected, onSelect, small }) {
   const d = data.find((item) => item.label === payload?.value) ?? data[index]; // ticks may be skipped (small)
   if (!d) return null;
   return (
-    <g transform={`translate(${x},${y})`} cursor="pointer" onClick={() => onSelect(d.n)}>
+    <g transform={`translate(${x},${y})`} cursor={onSelect ? "pointer" : undefined} onClick={() => onSelect?.(d.n)}>
       <text y={12} textAnchor="middle" fontFamily={MONO} fontSize={12} fill={TEXT} fontWeight={selected === d.n ? 600 : 400}>
         {payload.value}
       </text>

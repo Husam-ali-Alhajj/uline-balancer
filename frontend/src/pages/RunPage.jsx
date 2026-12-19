@@ -96,6 +96,16 @@ function RunHeader({ run, model }) {
             Edit and run again
           </button>
         )}
+        {/* The report in a new tab, which prints itself. window.open keeps this tab's sessionStorage for the new
+            tab, so the report can show the line settings of a run started here. */}
+        {model && (
+          <button
+            className="inline-flex h-9 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
+            onClick={() => window.open(`/runs/${run.run_id}/report?print=1`, "_blank")}
+          >
+            Export PDF
+          </button>
+        )}
         <DeleteRunButton key={run.run_id} runId={run.run_id} />
       </div>
     </div>
