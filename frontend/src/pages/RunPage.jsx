@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useRun } from "../hooks/useRun.js";
 import MetricCards from "../components/MetricCards.jsx";
@@ -9,6 +10,7 @@ import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
 import { min } from "../lib/format.js";
 import { toRunModel } from "../lib/runModel.js";
+import { taskRelations, toggle } from "../lib/selection.js";
 import { FULL_MAX_OPERATORS } from "../lib/uLayout.js";
 import { formFromRequest } from "../lib/taskForm.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
@@ -102,13 +104,29 @@ function RunBody({ run, model }) {
 
       {status === "failed" && <RunFailed run={run} />}
 
-      {status === "succeeded" && <Result run={run} model={model} />}
+      {status === "succeeded" && <Result key={run.run_id} run={run} model={model} />}
     </div>
   );
 }
 
 function Result({ run, model }) {
   const result = run?.result;
+  // The one selection state of the page: null, { operator: n } or { task: name } (src/lib/selection.js).
+  const [selection, setSelection] = useState(null);
+  const onSelect = useCallback((next) => setSelection((current) => toggle(current, next)), []);
+  useEffect(() => {
+    if (!selection) return undefined;
+    const onKey = (e) => e.key === "Escape" && setSelection(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selection]);
+  // Predecessors and successors only when this tab holds the run's request.
+  const { runInputs } = useBalanceStore();
+  const requestTasks = runInputs[run?.run_id]?.tasks;
+  const relations = useMemo(() => taskRelations(requestTasks), [requestTasks]);
+  const diagram = model && (
+    <UDiagram operators={model.operators} selection={selection} onSelect={onSelect} relations={relations} />
+  );
   const side = (
     <div className="flex min-w-0 flex-col gap-5">
       <ConvergenceChart convergence={model?.convergence ?? []} />
@@ -123,16 +141,16 @@ function Result({ run, model }) {
           {/* Up to 8 operators the diagram and the chart sit side by side; above 8 the diagram is full width. */}
           {model.operators.length <= FULL_MAX_OPERATORS ? (
             <div className="grid grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] items-start gap-5">
-              <UDiagram operators={model.operators} />
+              {diagram}
               {side}
             </div>
           ) : (
             <>
-              <UDiagram operators={model.operators} />
+              {diagram}
               {side}
             </>
           )}
-          <StationTable operators={model.operators} />
+          <StationTable operators={model.operators} selection={selection} onSelect={onSelect} />
         </>
       )}
       {/* The raw result, collapsed, for checking the numbers above. */}

@@ -1,9 +1,12 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { num } from "../lib/format.js";
+import { isOperatorSelected, onActivateKey } from "../lib/selection.js";
 import { layoutU } from "../lib/uLayout.js";
 
 // The U diagram (docs/design/design/Result.dc.html and UDiagram.dc.html), drawn from the run model's operators.
 // Geometry comes from src/lib/uLayout.js; the width is the measured width of the container.
+// Selection (RunPage): a box or circle selects its operator, a chip its task. Hover or focus on a chip shows a
+// tooltip; it is an HTML overlay, so it never changes the diagram's size.
 const FONT = "'IBM Plex Sans',system-ui,sans-serif";
 const MONO = "'IBM Plex Mono',ui-monospace,Menlo,monospace";
 const NAVY = "#142331";
@@ -14,14 +17,20 @@ const TEXT2 = "#5C6B74";
 const CONV = "#D5DBDF";
 const FLOW = "#D9694A";
 const FLOWT = "#B4472C";
+const RING = "#5CD1C6";
+const SEL = "#E4F1F0";
 const CHIP_CHARS = 4; // a chip fits 4 characters; longer names are shortened, the full name is in the tooltip
+const TIP_W = 220;
 
 const chipText = (name) => (name.length <= CHIP_CHARS ? name : `${name.slice(0, CHIP_CHARS - 1)}…`);
 const pctOf = (op) => Math.round((op.loadPct ?? 0) * 100);
+const sideWord = (side) => (side === "front" ? "front side" : "back side");
+const listWords = (items) => (items.length ? items.join(", ") : "none");
 
-export default function UDiagram({ operators }) {
+export default function UDiagram({ operators, selection, onSelect, relations }) {
   const ref = useRef(null);
   const [width, setWidth] = useState(0);
+  const [tip, setTip] = useState(null); // the chip under the pointer or keyboard focus
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -31,22 +40,72 @@ export default function UDiagram({ operators }) {
     return () => observer.disconnect();
   }, []);
 
+  // Esc hides the tooltip (RunPage clears the selection on the same key).
+  useEffect(() => {
+    if (!tip) return undefined;
+    const onKey = (e) => e.key === "Escape" && setTip(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tip]);
+
+  const L = useMemo(() => (width > 0 ? layoutU(operators, width) : null), [operators, width]);
+
   return (
     <section className="min-w-0 rounded-lg border border-border bg-white" data-testid="u-diagram">
-      <div className="px-4 pb-2 pt-3.5">
+      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
         <h2 className="text-sm font-semibold">Line layout</h2>
+        <SelectionNote operators={operators} selection={selection} />
       </div>
       <div className="px-4 pb-4 pt-1">
-        <div ref={ref}>{width > 0 && <Diagram operators={operators} width={width} />}</div>
+        <div ref={ref} className="relative">
+          {L && (
+            <Diagram
+              L={L}
+              operators={operators}
+              selection={selection}
+              onSelect={onSelect}
+              relations={relations}
+              onTip={setTip}
+            />
+          )}
+          {L && tip && <Tooltip L={L} tip={tip} width={width} relations={relations} />}
+        </div>
         <Legend />
       </div>
     </section>
   );
 }
 
-function Diagram({ operators, width }) {
-  const L = layoutU(operators, width);
+// "Operator W3 selected: 57 min work, 3 min idle, 95% load" (Result board), or the selected task.
+function SelectionNote({ operators, selection }) {
+  const op = operators.find((o) => o.n === selection?.operator);
+  let text = null;
+  if (op) text = `Operator ${op.label} selected: ${num(op.work)} min work, ${num(op.idle)} min idle, ${pctOf(op)}% load`;
+  if (selection?.task !== undefined) text = `Task ${selection.task} selected`;
+  // Always rendered (one line, fixed height), so selecting never moves the diagram.
+  return (
+    <span className="truncate text-[12.5px] text-text" aria-live="polite" data-testid="selection-note">
+      {text ?? "\u00a0"}
+    </span>
+  );
+}
+
+function Diagram({ L, operators, selection, onSelect, relations, onTip }) {
   const { full, R, cw, ch } = L;
+  const selTask = selection?.task;
+  const related = new Set(
+    selTask !== undefined && relations
+      ? [...(relations.predecessors[selTask] ?? []), ...(relations.successors[selTask] ?? [])]
+      : [],
+  );
+  const selectedOp = selection?.operator;
+
+  // Grouped per operator so the Tab order is W1, its boxes and chips, then W2, and so on.
+  const groups = operators.map((op) => ({
+    op,
+    hub: L.hubs.find((h) => h.op.n === op.n),
+    boxes: L.boxes.filter((b) => b.n === op.n).sort((a, b) => (a.side === "front" ? -1 : b.side === "front" ? 1 : 0)),
+  }));
 
   return (
     <svg
@@ -54,7 +113,7 @@ function Diagram({ operators, width }) {
       width={L.W}
       height={Math.round(L.H)}
       style={{ display: "block", width: "100%", height: "auto", maxWidth: L.W }}
-      role="img"
+      role="group"
       aria-label={`U-shaped line: ${operators.length} operators, each serving two opposite workstations on a conveyor`}
       data-bottom-operators={L.k}
       data-mode={full ? "full" : "compact"}
@@ -66,6 +125,10 @@ function Diagram({ operators, width }) {
         </pattern>
       </defs>
 
+      {selectedOp !== undefined && L.bands[selectedOp] && (
+        <rect {...pick(L.bands[selectedOp])} fill={SEL} data-testid="selection-band" />
+      )}
+
       <path d={L.conveyor} fill="none" stroke={CONV} strokeWidth="16" strokeLinejoin="round" />
 
       {L.lines.map((l, i) => (
@@ -76,65 +139,133 @@ function Diagram({ operators, width }) {
         <polygon key={i} points={pts.map((p) => p.join(",")).join(" ")} fill={FLOW} />
       ))}
 
-      {L.boxes.map((b) => (
-        <g key={b.label} data-station={b.label} data-operator={`W${b.n}`} data-side={b.side}>
-          <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="6" fill={NAVY2} />
-          <text
-            x={b.x + (full ? 10 : 8)}
-            y={b.labelY}
-            fontFamily={MONO}
-            fontSize={full ? 13 : 11.5}
-            fontWeight="600"
-            fill="#fff"
-          >
-            {b.label}
-          </text>
-          {b.chips.map((c) => (
-            <g key={c.name} data-task={c.name}>
-              <title>{`${c.name}: ${num(c.time)} min`}</title>
-              {b.side === "front" ? (
-                <rect x={c.x} y={c.y} width={cw} height={ch} rx="3" fill="#fff" />
-              ) : (
-                <rect x={c.x + 0.75} y={c.y + 0.75} width={cw - 1.5} height={ch - 1.5} rx="3" fill="none" stroke="#fff" strokeWidth="1.5" />
-              )}
+      {groups.map(({ op, hub, boxes }) => {
+        const selected = isOperatorSelected(selection, op.n);
+        const selectOp = () => onSelect({ operator: op.n });
+        const stations = boxes.map((b) => b.label);
+        return (
+          <g key={op.n} data-operator-group={op.label}>
+            <g
+              data-hub={op.label}
+              role="button"
+              tabIndex={0}
+              aria-pressed={selected}
+              aria-label={`Operator ${op.label}, ${stations.length === 1 ? "workstation" : "workstations"} ${stations.join(" and ")}, load ${pctOf(op)} percent`}
+              className="u-focus cursor-pointer"
+              onClick={selectOp}
+              onKeyDown={onActivateKey(selectOp)}
+            >
+              <circle cx={hub.cx} cy={hub.cy} r={R} fill={TEAL} {...(selected ? { stroke: RING, strokeWidth: 3 } : {})} />
               <text
-                x={c.x + cw / 2}
-                y={c.y + ch / 2 + 4}
+                x={hub.cx}
+                y={hub.cy + (full ? 4.3 : 3.6)}
                 textAnchor="middle"
                 fontFamily={MONO}
-                fontSize={full ? 11.5 : 10.5}
+                fontSize={full ? 12.5 : 9.5}
                 fontWeight="600"
-                fill={b.side === "front" ? NAVY : "#fff"}
+                fill="#fff"
               >
-                {chipText(c.name)}
+                {op.label}
               </text>
-              {full && (
-                <text x={c.x + cw + 10} y={c.y + ch - 4.5} fontFamily={MONO} fontSize="12" fill="#C3D0DA">
-                  {num(c.time)} min
-                </text>
-              )}
+              <Caption op={op} cx={hub.cx} cy={hub.cy} R={R} full={full} right={hub.caption === "right"} halo={hub.halo} />
             </g>
-          ))}
-        </g>
-      ))}
 
-      {L.hubs.map(({ op, cx, cy, caption, halo }) => (
-        <g key={op.n} data-hub={`W${op.n}`}>
-          <circle cx={cx} cy={cy} r={R} fill={TEAL} />
-          <text
-            x={cx}
-            y={cy + (full ? 4.3 : 3.6)}
-            textAnchor="middle"
-            fontFamily={MONO}
-            fontSize={full ? 12.5 : 9.5}
-            fontWeight="600"
-            fill="#fff"
-          >
-            W{op.n}
-          </text>
-          <Caption op={op} cx={cx} cy={cy} R={R} full={full} right={caption === "right"} halo={halo} />
-        </g>
-      ))}
+            {boxes.map((b) => (
+              <g
+                key={b.label}
+                data-station={b.label}
+                data-operator={op.label}
+                data-side={b.side}
+                role="button"
+                tabIndex={0}
+                aria-pressed={selected}
+                aria-label={`Workstation ${b.label}, operator ${op.label}, ${sideWord(b.side)}, tasks ${b.chips.map((c) => c.name).join(", ")}`}
+                className="u-focus cursor-pointer"
+                onClick={selectOp}
+                onKeyDown={onActivateKey(selectOp)}
+              >
+                <rect
+                  x={b.x}
+                  y={b.y}
+                  width={b.w}
+                  height={b.h}
+                  rx="6"
+                  fill={NAVY2}
+                  {...(selected ? { stroke: RING, strokeWidth: 2.5 } : {})}
+                />
+                <text x={b.x + (full ? 10 : 8)} y={b.labelY} fontFamily={MONO} fontSize={full ? 13 : 11.5} fontWeight="600" fill="#fff">
+                  {b.label}
+                </text>
+                {b.chips.map((c) => {
+                  const ring = c.name === selTask ? "sel" : related.has(c.name) ? "rel" : null;
+                  const selectTask = () => onSelect({ task: c.name });
+                  const showTip = () => onTip({ ...c, side: b.side, station: b.label, operator: op.label });
+                  return (
+                    <g
+                      key={c.name}
+                      data-task={c.name}
+                      data-ring={ring ?? undefined}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={c.name === selTask}
+                      aria-label={`Task ${c.name}, ${num(c.time)} min, ${sideWord(b.side)}, workstation ${b.label}, operator ${op.label}`}
+                      aria-describedby={relations ? "u-tooltip" : undefined}
+                      className="u-focus cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        selectTask();
+                      }}
+                      onKeyDown={onActivateKey(selectTask)}
+                      onMouseEnter={showTip}
+                      onMouseLeave={() => onTip(null)}
+                      onFocus={(e) => {
+                        e.stopPropagation();
+                        showTip();
+                      }}
+                      onBlur={() => onTip(null)}
+                    >
+                      {b.side === "front" ? (
+                        <rect x={c.x} y={c.y} width={cw} height={ch} rx="3" fill="#fff" />
+                      ) : (
+                        <rect x={c.x + 0.75} y={c.y + 0.75} width={cw - 1.5} height={ch - 1.5} rx="3" fill="none" stroke="#fff" strokeWidth="1.5" />
+                      )}
+                      <text
+                        x={c.x + cw / 2}
+                        y={c.y + ch / 2 + 4}
+                        textAnchor="middle"
+                        fontFamily={MONO}
+                        fontSize={full ? 11.5 : 10.5}
+                        fontWeight="600"
+                        fill={b.side === "front" ? NAVY : "#fff"}
+                      >
+                        {chipText(c.name)}
+                      </text>
+                      {full && (
+                        <text x={c.x + cw + 10} y={c.y + ch - 4.5} fontFamily={MONO} fontSize="12" fill="#C3D0DA">
+                          {num(c.time)} min
+                        </text>
+                      )}
+                      {ring && (
+                        <rect
+                          x={c.x - 3}
+                          y={c.y - 3}
+                          width={cw + 6}
+                          height={ch + 6}
+                          rx="5"
+                          fill="none"
+                          stroke={RING}
+                          strokeWidth="2"
+                          strokeDasharray={ring === "rel" ? "3 2" : undefined}
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            ))}
+          </g>
+        );
+      })}
 
       <text x={L.M} y="16" fontFamily={FONT} fontSize="14" fontWeight="600" fill={FLOWT}>Parts in</text>
       <text x={L.M} y="33" fontFamily={FONT} fontSize="12" fill={TEXT2}>Front side</text>
@@ -158,6 +289,42 @@ function Diagram({ operators, width }) {
         Closed end
       </text>
     </svg>
+  );
+}
+
+const pick = ({ x, y, w, h, rx }) => ({ x, y, width: w, height: h, rx });
+
+// The task popover (the only element with a shadow, tokens.txt). Placed under the chip, inside the panel width.
+function Tooltip({ L, tip, width, relations }) {
+  const scale = width / L.W; // the svg is drawn at the container width
+  const left = Math.min(Math.max(0, (tip.x + L.cw / 2) * scale - TIP_W / 2), Math.max(0, width - TIP_W));
+  const top = (tip.y + L.ch) * scale + 8;
+  const rows = [
+    ["Time", `${num(tip.time)} min`],
+    ["Side", tip.side === "front" ? "Front" : "Back"],
+    ["Workstation", tip.station],
+    ["Operator", tip.operator],
+  ];
+  if (relations) {
+    rows.push(["Predecessors", listWords(relations.predecessors[tip.name] ?? [])]);
+    rows.push(["Successors", listWords(relations.successors[tip.name] ?? [])]);
+  }
+  return (
+    <div
+      id="u-tooltip"
+      role="tooltip"
+      className="pointer-events-none absolute z-10 rounded bg-navy px-3 py-2.5 text-[12.5px] shadow-popover"
+      style={{ left, top, width: TIP_W }}
+      data-testid="task-tooltip"
+    >
+      <div className="mb-1 break-words font-mono font-semibold text-white">Task {tip.name}</div>
+      {rows.map(([label, value]) => (
+        <div key={label} className="flex justify-between gap-3 leading-[18px]">
+          <span className="text-[#C3D0DA]">{label}</span>
+          <span className="break-words text-right font-mono text-white">{value}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 

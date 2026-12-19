@@ -1,16 +1,18 @@
 import { num, pct } from "../lib/format.js";
+import { isOperatorSelected, onActivateKey } from "../lib/selection.js";
 
 // The Operators table from docs/design/design/Result.dc.html: one row per operator (a backend station).
-// Takes the run model's operators (src/lib/runModel.js).
+// Takes the run model's operators (src/lib/runModel.js). A row selects its operator (selection: RunPage).
 const taskList = (tasks) => (tasks.length ? tasks.map((t) => `${t.name} ${num(t.time)} min`).join(", ") : "–");
 const mono = "font-mono text-[13px]";
 const right = `num text-right ${mono}`;
 
-export default function StationTable({ operators }) {
+export default function StationTable({ operators, selection, onSelect }) {
   return (
     <section className="min-w-0 rounded-lg border border-border bg-white">
-      <div className="px-4 pb-2 pt-3.5">
+      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
         <h2 className="text-sm font-semibold">Operators</h2>
+        <span className="text-[12.5px] text-text-2">Select a row to highlight its operator and workstations in the diagram</span>
       </div>
       <table className="data-table" data-testid="station-table">
         <thead>
@@ -25,8 +27,19 @@ export default function StationTable({ operators }) {
           </tr>
         </thead>
         <tbody>
-          {operators.map((op) => (
-            <tr key={op.n} data-operator={op.label}>
+          {operators.map((op) => {
+            const selected = isOperatorSelected(selection, op.n);
+            const select = () => onSelect?.({ operator: op.n });
+            return (
+            <tr
+              key={op.n}
+              data-operator={op.label}
+              tabIndex={0}
+              aria-current={selected ? "true" : undefined}
+              className={`cursor-pointer ${selected ? "bg-sel" : "hover:bg-[#F5F8F8]"}`}
+              onClick={select}
+              onKeyDown={onActivateKey(select)}
+            >
               <th scope="row" className="text-left font-mono font-semibold">{op.label}</th>
               <td className={mono}>{taskList(op.front)}</td>
               <td className={mono}>{taskList(op.back)}</td>
@@ -38,7 +51,8 @@ export default function StationTable({ operators }) {
                 {op.isHighIdle && <Flag className="bg-[#F7EBD8] text-warn-text">High idle</Flag>}
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </section>

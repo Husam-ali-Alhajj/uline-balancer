@@ -50,6 +50,7 @@ export function layoutU(operators, width) {
 
   const boxes = [];
   const hubs = [];
+  const bands = {}; // operator n -> the band drawn behind a selected operator (none for k >= 2 bottom operators)
   const lines = [];
   const arrows = [];
 
@@ -96,6 +97,7 @@ export function layoutU(operators, width) {
   arm.forEach((op, idx) => {
     const h = Math.max(bh(op.front), bh(op.back), 28);
     const cy = cur + G / 2 + h / 2;
+    bands[op.n] = { x: 0, y: cur + 2, w: W, h: h + G - 4, rx: 6 };
     if (op.front.length) {
       box(Lx, cy, op.front, lab[`${op.n}F`], "front", op.n);
       dash(Lx + BW / 2, cy, CX - R, cy);
@@ -125,6 +127,9 @@ export function layoutU(operators, width) {
     const cyc = c0 + m * pitch;
     const xF = CX - GB - BW / 2 - inner * step;
     const xB = CX + GB + BW / 2 + inner * step;
+    if (k === 1) {
+      bands[op.n] = { x: Lx + 16, y: cyc - R - 8, w: Rx - Lx - 32, h: yb + hbot / 2 + 8 - (cyc - R - 8), rx: 8 };
+    }
     if (op.front.length) {
       box(xF, yb, op.front, lab[`${op.n}F`], "front", op.n);
       dash(CX - 9, cyc + R - 2, xF, yb - bh(op.front) / 2 - 3);
@@ -148,7 +153,7 @@ export function layoutU(operators, width) {
 
   return {
     full, k, W, H: ylab + 12, BW, R, cw, ch, M, Lx, Rx, CX, y0,
-    a0: full ? 40 : 38, ylab, conveyor, lines, arrows, boxes, hubs,
+    a0: full ? 40 : 38, ylab, conveyor, lines, arrows, boxes, hubs, bands,
     labelOf: lab,
   };
 }
