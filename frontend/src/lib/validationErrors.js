@@ -19,6 +19,21 @@ export function groupErrors(details, taskCount) {
   return groups;
 }
 
+// True when some task is longer than the cycle time. That error comes on tasks.{i}.time, and the path is the only
+// stable key. The same path also carries field errors (missing, not above 0), but the backend skips the cross-field
+// rule when the field itself is invalid: so an error on a time that was sent as a positive number is this one.
+export function hasTaskLongerThanCycleTime(details, request) {
+  return details.some(({ field }) => {
+    const cell = TASK_CELL.exec(field);
+    if (!cell || cell[2] !== "time" || cell[3]) return false;
+    const time = request?.tasks?.[Number(cell[1])]?.time;
+    return Number.isFinite(time) && time > 0;
+  });
+}
+
+export const CYCLE_TIME_HINT =
+  "The cycle time is shorter than the longest task; increase working time or lower production.";
+
 const FIELD_LABELS = {
   title: "Title",
   working_time_per_day: "Working time per day",

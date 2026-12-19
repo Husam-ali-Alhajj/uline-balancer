@@ -26,4 +26,49 @@
   .input-error {
     @apply border-red-600 ring-1 ring-red-600;
   }
+
+  /* From docs/design/design/Balance.dc.html: .f (a field), .c (a table cell), .t (a table). */
+  .field {
+    @apply box-border h-[34px] w-full rounded-[5px] border border-[#BFCBD1] bg-white px-2.5 text-sm text-text;
+  }
+  .field:focus,
+  .cell:focus {
+    @apply border-teal-2 outline-none;
+    box-shadow: 0 0 0 2px rgba(21, 154, 145, 0.25);
+  }
+  .cell {
+    @apply box-border h-[30px] rounded border border-transparent bg-transparent px-2 text-[13.5px] text-text;
+  }
+  .cell:hover {
+    @apply border-[#BFCBD1];
+  }
+  .cell:focus {
+    @apply bg-white;
+  }
+  .field-invalid,
+  .field-invalid:hover {
+    @apply border-[1.5px] border-bad bg-white;
+  }
+  .data-table {
+    @apply w-full border-separate border-spacing-0;
+  }
+  .data-table th,
+  .data-table td {
+    @apply box-border h-[34px] border-b border-border px-3.5 py-[5px] text-[13.5px];
+  }
+  .data-table thead th {
+    @apply h-8 bg-[#F7F9F9] text-xs font-medium text-text-2;
+  }
+  .data-table tbody tr:last-child > * {
+    @apply border-b-0;
+  }
+  /* Number inputs without the browser's spin buttons (they would cover the unit). */
+  .no-spin::-webkit-outer-spin-button,
+  .no-spin::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .no-spin {
+    -moz-appearance: textfield;
+  }
 }

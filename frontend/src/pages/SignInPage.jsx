@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { signIn } from "../api/auth.js";
 import { useAuth } from "../auth/useAuth.js";
+import { useCountdown } from "../hooks/useCountdown.js";
 
 // Our API's sign-in errors in words (contracts/README.md). Anything else gets a general message.
 function describeError(error) {
@@ -11,10 +12,6 @@ function describeError(error) {
     case "auth_unavailable":
     case "network_error":
       return "Can't reach the sign-in service";
-    case "rate_limited":
-      return error.retryAfter
-        ? `Too many sign-in attempts. Try again in ${error.retryAfter} s.`
-        : "Too many sign-in attempts. Try again in a minute.";
     case "sign_in_disabled":
       return "Sign-in is not available on this server.";
     case "validation_error":
@@ -35,6 +32,8 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  // 429: wait the Retry-After seconds (client.js falls back to 60), counting down; Sign in is off meanwhile.
+  const [waitSeconds, startWait] = useCountdown();
 
   useEffect(() => {
     if (location.state?.message) navigate(".", { replace: true, state: { from } });
@@ -58,7 +57,8 @@ export default function SignInPage() {
       await signIn(email.trim(), password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(describeError(err));
+      if (err.code === "rate_limited") startWait(err.retryAfter);
+      setError(err.code === "rate_limited" ? null : describeError(err));
       setBusy(false);
     }
   }
@@ -94,14 +94,20 @@ export default function SignInPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        {error && (
+        {waitSeconds > 0 ? (
           <p role="alert" className="text-sm text-bad-text">
-            {error}
+            Too many sign-in attempts. Try again in {waitSeconds} s.
           </p>
+        ) : (
+          error && (
+            <p role="alert" className="text-sm text-bad-text">
+              {error}
+            </p>
+          )
         )}
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || waitSeconds > 0}
           className="h-9 rounded bg-teal px-3.5 text-sm font-medium text-white disabled:opacity-50"
         >
           {busy ? "Signing in..." : "Sign in"}

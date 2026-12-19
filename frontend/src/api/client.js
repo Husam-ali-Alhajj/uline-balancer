@@ -6,6 +6,7 @@ const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 export const SESSION_ENDED_MESSAGE = "Your session ended. Sign in again.";
 const AUTH_UNAVAILABLE_MESSAGE = "Sign-in cannot be checked right now, try again shortly.";
+const DEFAULT_RETRY_AFTER_S = 60; // a 429 without a readable Retry-After header
 
 // A request waiting longer than this counts as slow (the free backend may be waking up).
 const SLOW_AFTER_MS = 3000;
@@ -112,9 +113,11 @@ export async function request(path, options = {}) {
       throw new ApiError(res.status, e.code, AUTH_UNAVAILABLE_MESSAGE);
     }
     const err = new ApiError(res.status, e.code ?? "unknown_error", e.message ?? res.statusText, e.details ?? []);
-    // Seconds to wait on a 429, when the browser may read the header (the backend must expose it for CORS).
-    const retryAfter = Number(res.headers.get("Retry-After"));
-    if (res.status === 429 && retryAfter > 0) err.retryAfter = retryAfter;
+    // Seconds to wait on a 429: the Retry-After header (exposed by the backend's CORS), else 60 s.
+    if (res.status === 429) {
+      const retryAfter = Number(res.headers.get("Retry-After"));
+      err.retryAfter = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : DEFAULT_RETRY_AFTER_S;
+    }
     throw err;
   }
   return body;

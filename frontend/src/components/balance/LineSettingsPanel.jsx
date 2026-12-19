@@ -1,0 +1,57 @@
+import FieldErrors from "./FieldErrors.jsx";
+import UnitInput from "./UnitInput.jsx";
+
+// The Line settings card: title and the three numbers; children = the server summary, problems and Run.
+export default function LineSettingsPanel({ form, errors, cycleTimeHint, onField, children }) {
+  return (
+    <section className="min-w-0 rounded-lg border border-border bg-white">
+      <div className="px-4 pb-2 pt-3.5">
+        <h2 className="text-sm font-semibold">Line settings</h2>
+      </div>
+      <div className="px-4 pb-4 pt-1">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-[5px]">
+            <label htmlFor="title" className="text-[12.5px] font-medium">
+              Title <span className="font-normal text-text-2">(optional)</span>
+            </label>
+            <input
+              id="title"
+              className={`field${errors.fields.title?.length ? " field-invalid" : ""}`}
+              maxLength={100}
+              value={form.title}
+              onChange={(e) => onField("title", e.target.value)}
+            />
+            <FieldErrors messages={errors.fields.title} />
+          </div>
+          <UnitInput
+            id="wt"
+            label="Working time per day"
+            unit="min"
+            value={form.working_time_per_day}
+            errors={errors.fields.working_time_per_day}
+            hint={cycleTimeHint}
+            onChange={(v) => onField("working_time_per_day", v)}
+          />
+          <UnitInput
+            id="bt"
+            label="Break and down time per day"
+            unit="min"
+            value={form.break_time_per_day}
+            errors={errors.fields.break_time_per_day}
+            onChange={(v) => onField("break_time_per_day", v)}
+          />
+          <UnitInput
+            id="pd"
+            label="Production per day"
+            unit="units"
+            step="1"
+            value={form.production_per_day}
+            errors={errors.fields.production_per_day}
+            onChange={(v) => onField("production_per_day", v)}
+          />
+        </div>
+        {children}
+      </div>
+    </section>
+  );
+}

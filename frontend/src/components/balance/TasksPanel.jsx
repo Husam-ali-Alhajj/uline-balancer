@@ -1,0 +1,89 @@
+import { MAX_TASKS } from "../../lib/taskForm.js";
+import FieldErrors from "./FieldErrors.jsx";
+import TaskRow from "./TaskRow.jsx";
+
+// The Tasks card of the board: header with the count and Load example, the table, and Add task.
+export default function TasksPanel({ tasks, errors, cellErrors, focusId, onLoadExample, onChange, onAdd, onRemove }) {
+  const full = tasks.length >= MAX_TASKS;
+  return (
+    <section className="min-w-0 rounded-lg border border-border bg-white">
+      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
+        <h2 className="text-sm font-semibold">Tasks</h2>
+        <span className="text-[12.5px] text-text-2">
+          {tasks.length} of {MAX_TASKS} tasks &nbsp;·&nbsp;{" "}
+          <button className="font-medium text-teal underline" onClick={onLoadExample}>
+            Load example
+          </button>
+        </span>
+      </div>
+
+      {errors.table.length > 0 && (
+        <div className="px-4 pb-2">
+          <FieldErrors messages={errors.table} />
+        </div>
+      )}
+
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th scope="col" className="w-[6%] text-right">
+              #
+            </th>
+            <th scope="col" className="w-[18%] text-left">
+              Task
+            </th>
+            <th scope="col" className="w-[15%] pr-[22px] text-right">
+              Time (min)
+            </th>
+            <th scope="col" className="text-left">
+              Predecessors
+            </th>
+            <th scope="col" className="w-[8%]">
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {tasks.map((task, i) => (
+            <TaskRow
+              key={task.id}
+              index={i}
+              task={task}
+              cellErrors={cellErrors}
+              autoFocus={task.id === focusId}
+              onChange={(key, value) => onChange(task.id, key, value)}
+              onRemove={() => onRemove(task.id)}
+              onEnter={onAdd}
+            />
+          ))}
+        </tbody>
+      </table>
+
+      <div className="flex items-center justify-between border-t border-border px-4 py-2.5">
+        <button
+          className="inline-flex h-8 items-center gap-1.5 text-[13.5px] font-medium text-teal disabled:opacity-50"
+          disabled={full}
+          onClick={onAdd}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#087E78"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Add task
+        </button>
+        <span className="text-[12.5px] text-text-2">
+          {full ? `${MAX_TASKS} tasks is the maximum.` : "Tab moves between cells. Enter adds a row."}
+        </span>
+      </div>
+    </section>
+  );
+}

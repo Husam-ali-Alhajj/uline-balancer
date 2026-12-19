@@ -10,6 +10,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import App from "./App.jsx";
 import AuthProvider from "./auth/AuthProvider.jsx";
+import { BalanceStoreProvider } from "./state/BalanceStore.jsx";
 import "./index.css";
 
 const queryClient = new QueryClient();
@@ -26,7 +27,9 @@ enableMocks().then(() => {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AuthProvider>
-            <App />
+            <BalanceStoreProvider>
+              <App />
+            </BalanceStoreProvider>
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>

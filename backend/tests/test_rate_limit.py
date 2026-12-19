@@ -65,6 +65,20 @@ def test_api_returns_429_rate_limited_with_retry_after(client, monkeypatch):
     assert first.post("/validate", json=SMALL).status_code == 200
 
 
+def test_429_exposes_retry_after_to_the_browser(client, monkeypatch):
+    # A browser hides response headers from the page unless CORS exposes them; the frontend needs the wait time.
+    monkeypatch.setattr(main, "run_limiter", SlidingWindowLimiter(1))
+    browser = TestClient(main.app, client=("10.0.0.9", 50000))
+    origin = {"Origin": config.ALLOWED_ORIGINS[0]}
+    assert browser.post("/runs", json=SMALL, headers=origin).status_code == 202
+    refused = browser.post("/runs", json=SMALL, headers=origin)
+    assert refused.status_code == 429
+    assert refused.headers["access-control-allow-origin"] == config.ALLOWED_ORIGINS[0]
+    exposed = [h.strip().lower() for h in refused.headers["access-control-expose-headers"].split(",")]
+    assert "retry-after" in exposed
+    assert int(refused.headers["retry-after"]) >= 1
+
+
 # ---- which address is counted (CLIENT_IP_SOURCE) ----
 
 def xff(*lines: str) -> Headers:

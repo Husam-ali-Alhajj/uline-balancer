@@ -1,0 +1,38 @@
+// Form state of the Balance page: every input value is kept as typed (a string).
+// { title, tasks: [{ id, name, time, predecessors }], working_time_per_day, break_time_per_day, production_per_day }
+import exampleInput from "../../../contracts/examples/six_task_input.json";
+
+export const MAX_TASKS = 50; // MASTER.md section 4; the backend enforces it too
+
+// Row ids are only React keys; they must stay unique, also after a form is restored from sessionStorage.
+let nextRowId = 1;
+
+export function reserveRowIds(form) {
+  for (const task of form?.tasks ?? []) nextRowId = Math.max(nextRowId, Number(task.id) + 1 || nextRowId);
+}
+
+export const emptyTask = () => ({ id: nextRowId++, name: "", time: "", predecessors: "" });
+
+export const initialForm = () => ({
+  title: "",
+  tasks: [emptyTask()],
+  working_time_per_day: "480",
+  break_time_per_day: "0",
+  production_per_day: "",
+});
+
+// The six-task example as form state (every value as text, predecessors comma-separated).
+export const exampleForm = () => ({
+  title: exampleInput.title ?? "",
+  tasks: exampleInput.tasks.map((task) => ({
+    id: nextRowId++,
+    name: task.name,
+    time: String(task.time),
+    predecessors: (task.predecessors ?? []).join(", "),
+  })),
+  working_time_per_day: String(exampleInput.working_time_per_day),
+  break_time_per_day: String(exampleInput.break_time_per_day ?? 0),
+  production_per_day: String(exampleInput.production_per_day),
+});
+
+export { exampleInput };

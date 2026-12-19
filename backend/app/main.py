@@ -102,6 +102,7 @@ app.add_middleware(
     allow_origins=config.ALLOWED_ORIGINS,
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],  # Authorization: the sign-in token (docs/FRONTEND_AUTH.md)
+    expose_headers=["Retry-After"],  # so the browser can read the wait time on a 429
 )
 
 register_error_handlers(app)
