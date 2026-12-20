@@ -1,7 +1,7 @@
 """Training and test data for the main-issue model (deliverable "Training data"). Run from backend/:
 
-    python -m ml_training.generate_data --seed-set train --count 1500 --out ml_training/data/train.csv
-    python -m ml_training.generate_data --seed-set test --count 500 --out ml_training/data/test.csv
+    python -m ml_training.generate_data --seed-set train --count 2000 --out ml_training/data/train.csv
+    python -m ml_training.generate_data --seed-set test --count 600 --out ml_training/data/test.csv
 
 For every generated instance (ml_training/generator.py) three solutions are made, so the data holds good,
 average and poor balances:

@@ -28,7 +28,7 @@ from app.ml.features import FEATURE_NAMES
 from app.ml.main_issue import ISSUES
 from app.ml.tree_model import DEFAULT_ARTIFACT
 
-MODEL_VERSION = "main-issue-tree-v1"
+MODEL_VERSION = "main-issue-tree-v2"
 RANDOM_STATE = 0
 DEPTHS = (2, 3, 4, 5, 6, 8, 10)
 
@@ -36,7 +36,7 @@ DEPTHS = (2, 3, 4, 5, 6, 8, 10)
 def rule_thresholds() -> dict[str, float]:
     return {
         name: getattr(main_issue, name)
-        for name in ("BOTTLENECK_UTIL", "BOTTLENECK_SPREAD", "HIGH_IDLE_DELAY", "HIGH_IDLE_SHARE", "UNEVEN_STD")
+        for name in ("BOTTLENECK_UTIL", "BOTTLENECK_SPREAD", "HIGH_IDLE_DELAY", "HIGH_IDLE_SHARE", "EXTRA_STATION_GAP")
     }
 
 

@@ -1,16 +1,16 @@
 {
- "model_version": "main-issue-tree-v1",
+ "model_version": "main-issue-tree-v2",
  "data": "test.csv",
  "model": {
   "n": 1800,
-  "accuracy": 0.9994444444444445,
-  "macro_f1": 0.9986820261862486,
+  "accuracy": 0.9977777777777778,
+  "macro_f1": 0.997715651866321,
   "per_class": {
    "NONE": {
-    "support": 777,
-    "precision": 1.0,
+    "support": 749,
+    "precision": 0.9960106382978723,
     "recall": 1.0,
-    "f1": 1.0
+    "f1": 0.9980013324450365
    },
    "BOTTLENECK": {
     "support": 107,
@@ -21,11 +21,11 @@
    "HIGH_IDLE": {
     "support": 806,
     "precision": 1.0,
-    "recall": 0.9987593052109182,
-    "f1": 0.9993792675356922
+    "recall": 0.9950372208436724,
+    "f1": 0.9975124378109452
    },
-   "UNEVEN_WORKLOAD": {
-    "support": 110,
+   "EXTRA_STATION": {
+    "support": 138,
     "precision": 1.0,
     "recall": 1.0,
     "f1": 1.0
@@ -39,7 +39,7 @@
   "macro_f1": 0.15464313123561013,
   "per_class": {
    "NONE": {
-    "support": 777,
+    "support": 749,
     "precision": 0.0,
     "recall": 0.0,
     "f1": 0.0
@@ -56,8 +56,8 @@
     "recall": 1.0,
     "f1": 0.6185725249424405
    },
-   "UNEVEN_WORKLOAD": {
-    "support": 110,
+   "EXTRA_STATION": {
+    "support": 138,
     "precision": 0.0,
     "recall": 0.0,
     "f1": 0.0
@@ -68,7 +68,7 @@
   "source": {
    "baseline": {
     "n": 600,
-    "accuracy": 1.0
+    "accuracy": 0.9966666666666667
    },
    "ga": {
     "n": 600,
@@ -76,7 +76,7 @@
    },
    "random": {
     "n": 600,
-    "accuracy": 0.9983333333333333
+    "accuracy": 0.9966666666666667
    }
   },
   "shape": {
@@ -86,7 +86,7 @@
    },
    "chain": {
     "n": 366,
-    "accuracy": 0.9972677595628415
+    "accuracy": 0.994535519125683
    },
    "layered": {
     "n": 366,
@@ -94,7 +94,7 @@
    },
    "random": {
     "n": 366,
-    "accuracy": 1.0
+    "accuracy": 0.994535519125683
    },
    "wide": {
     "n": 330,
@@ -104,12 +104,46 @@
  },
  "confusion": {
   "BOTTLENECK->BOTTLENECK": 107,
+  "EXTRA_STATION->EXTRA_STATION": 138,
   "HIGH_IDLE->BOTTLENECK": 1,
-  "HIGH_IDLE->HIGH_IDLE": 805,
-  "NONE->NONE": 777,
-  "UNEVEN_WORKLOAD->UNEVEN_WORKLOAD": 110
+  "HIGH_IDLE->HIGH_IDLE": 802,
+  "HIGH_IDLE->NONE": 3,
+  "NONE->NONE": 749
  },
  "disagreements": [
+  {
+   "instance": "test:372",
+   "source": "baseline",
+   "rules": "HIGH_IDLE",
+   "model": "NONE",
+   "max_util": 0.9943,
+   "busiest_minus_median": 0.0229,
+   "efficiency": 0.899,
+   "high_idle_share": 0.1111,
+   "util_std": 0.2098
+  },
+  {
+   "instance": "test:372",
+   "source": "random",
+   "rules": "HIGH_IDLE",
+   "model": "NONE",
+   "max_util": 0.9943,
+   "busiest_minus_median": 0.0343,
+   "efficiency": 0.899,
+   "high_idle_share": 0.1111,
+   "util_std": 0.1336
+  },
+  {
+   "instance": "test:428",
+   "source": "baseline",
+   "rules": "HIGH_IDLE",
+   "model": "NONE",
+   "max_util": 0.99,
+   "busiest_minus_median": 0.06,
+   "efficiency": 0.8988,
+   "high_idle_share": 0.125,
+   "util_std": 0.1029
+  },
   {
    "instance": "test:428",
    "source": "random",
@@ -123,7 +157,7 @@
   }
  ],
  "microseconds_per_call": {
-  "model": 0.23,
-  "rules": 0.09
+  "model": 0.36,
+  "rules": 0.14
  }
 }
