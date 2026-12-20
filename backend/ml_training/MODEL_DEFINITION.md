@@ -72,7 +72,7 @@ chosen so that every class occurs in the data; they are not validated by the IE 
 
 A scikit-learn decision tree (balanced class weights, `random_state` 0). The depth is chosen on a validation
 split that keeps all solutions of an instance together; the tree is then exported to JSON
-(`app/ml/artifacts/main_issue_tree.json`, about 1.5 KB) and evaluated in pure Python by `app/ml/tree_model.py`.
+(`app/ml/artifacts/main_issue_tree.json`, about 1.8 KB) and evaluated in pure Python by `app/ml/tree_model.py`.
 So the app needs **no ML library at run time** and `requirements.txt` is unchanged. A decision tree was chosen
 because it can be printed and explained rule by rule to the professors.
 
