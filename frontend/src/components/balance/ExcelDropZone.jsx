@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImportProblem, readTasks, readWorkbook } from "../../lib/excelImport.js";
 import FieldErrors from "./FieldErrors.jsx";
 
@@ -9,8 +9,15 @@ const smallButton = "h-7 rounded border px-2.5 text-[12.5px] font-medium";
 // The drop zone at the top of the Tasks panel (docs/design/Balance.dc.html).
 // Flow: file -> (sheet picker when there are several task sheets) -> (ask before replacing) -> onImport.
 // taskCount: tasks with something typed in them now. onImport({ tasks, line, sheet }) changes the form.
-export default function ExcelDropZone({ taskCount, onImport }) {
+// highlight: the visitor came here to import, so the zone is scrolled into view, focused and outlined.
+export default function ExcelDropZone({ taskCount, onImport, highlight = false }) {
   const inputRef = useRef(null);
+  const chooseRef = useRef(null);
+  useEffect(() => {
+    if (!highlight) return;
+    chooseRef.current?.scrollIntoView({ block: "center" });
+    chooseRef.current?.focus({ preventScroll: true });
+  }, [highlight]);
   const [dragging, setDragging] = useState(false);
   const [problem, setProblem] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -73,7 +80,7 @@ export default function ExcelDropZone({ taskCount, onImport }) {
     <div className="mx-4 mb-3" data-testid="excel-import">
       <div
         className={`flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded border border-dashed px-3 py-1.5 text-[13px] text-text-2 ${
-          dragging ? "border-teal bg-[#EEF7F6]" : "border-[#A9B8BF]"
+          dragging || highlight ? "border-teal bg-[#EEF7F6]" : "border-[#A9B8BF]"
         }`}
         onDragOver={(e) => {
           e.preventDefault();
@@ -97,7 +104,7 @@ export default function ExcelDropZone({ taskCount, onImport }) {
           <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
         </svg>
         <span>Drop an .xlsx file here, or</span>
-        <button className={linkButton} onClick={() => inputRef.current?.click()}>
+        <button ref={chooseRef} className={linkButton} onClick={() => inputRef.current?.click()}>
           choose a file
         </button>
         <input

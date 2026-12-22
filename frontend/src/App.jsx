@@ -2,8 +2,6 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import AppShell from "./components/AppShell.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
-import { useAuth } from "./auth/useAuth.js";
-import { useHasHistory } from "./hooks/useRunList.js";
 
 // Each page is its own chunk, loaded on first visit; Recharts comes with the pages that draw charts.
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"));
@@ -30,7 +28,7 @@ export default function App() {
         }
       />
       <Route element={<AppShell />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={page(<DashboardPage />)} />
         <Route path="/balance" element={page(<InputPage />)} />
         <Route path="/history" element={page(<HistoryPage />)} />
@@ -41,12 +39,4 @@ export default function App() {
       </Route>
     </Routes>
   );
-}
-
-// "/": the Dashboard when signed in (or with the mock API), Balance a line for guests. Waits until sign-in is known.
-function Home() {
-  const { ready } = useAuth();
-  const hasHistory = useHasHistory();
-  if (!ready) return null;
-  return <Navigate to={hasHistory ? "/dashboard" : "/balance"} replace />;
 }

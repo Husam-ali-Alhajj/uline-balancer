@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import ExcelDropZone from "../components/balance/ExcelDropZone.jsx";
 import LineSettingsPanel from "../components/balance/LineSettingsPanel.jsx";
 import ProblemsList from "../components/balance/ProblemsList.jsx";
@@ -17,6 +18,7 @@ import { useBalanceStore } from "../state/BalanceStore.jsx";
 // there after a visit to a run; errors stay hidden until the first change ("Load example" counts).
 export default function InputPage() {
   const { form, touched, setForm: storeForm } = useBalanceStore();
+  const { hash } = useLocation(); // "#import": from the Dashboard's "Import from Excel"
   const [focusId, setFocusId] = useState(null); // the row added with Enter or Add task gets the focus
   const [importCount, setImportCount] = useState(0); // each import replaces the form: see useValidation
   // 429 on either start button: count down the Retry-After seconds; both buttons stay off until 0.
@@ -92,7 +94,7 @@ export default function InputPage() {
           errors={errors}
           cellErrors={cellErrors}
           focusId={focusId}
-          importer={<ExcelDropZone taskCount={filledTasks} onImport={importTasks} />}
+          importer={<ExcelDropZone taskCount={filledTasks} onImport={importTasks} highlight={hash === "#import"} />}
           onLoadExample={() => setForm(exampleForm())}
           onChange={setTask}
           onAdd={addTask}

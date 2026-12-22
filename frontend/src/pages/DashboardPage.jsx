@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { loadSession } from "../api/auth.js";
 import { useAuth } from "../auth/useAuth.js";
 import Card, { SkeletonRows } from "../components/dashboard/Card.jsx";
 import DistanceFromMin from "../components/dashboard/DistanceFromMin.jsx";
@@ -6,30 +7,34 @@ import EfficiencyChart from "../components/dashboard/EfficiencyChart.jsx";
 import KpiStrip from "../components/dashboard/KpiStrip.jsx";
 import LatestRunCard from "../components/dashboard/LatestRunCard.jsx";
 import OperatorsVsMinChart from "../components/dashboard/OperatorsVsMinChart.jsx";
+import QuickActions from "../components/dashboard/QuickActions.jsx";
 import RecentRuns from "../components/dashboard/RecentRuns.jsx";
+import Welcome from "../components/dashboard/Welcome.jsx";
 import { useDashboard } from "../hooks/useDashboard.js";
+import { useExampleRun } from "../hooks/useExampleRun.js";
 import { useHasHistory } from "../hooks/useRunList.js";
 
 // The Dashboard (docs/design/Main.dc.html): KPIs and charts over the newest 12 succeeded runs (their details read
-// through toRunModel), the latest run's operator load, and the 5 most recent runs.
+// through toRunModel), the latest run's operator load, and the 5 most recent runs. Guests see the welcome content.
 export default function DashboardPage() {
   const { ready } = useAuth();
   const hasHistory = useHasHistory();
+  const example = useExampleRun();
+  // Without a stored session the visitor is a guest: no need to wait for the server (it may be waking up).
+  if (!hasHistory && (ready || !loadSession())) return <GuestDashboard example={example} />;
   return (
     <main className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">Dashboard</h1>
-          <p className="mt-1 text-sm text-text-2">Your balancing activity and most recent results.</p>
-        </div>
-        <BalanceButton />
+      <div>
+        <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">Dashboard</h1>
+        <p className="mt-1 text-sm text-text-2">Your balancing activity and most recent results.</p>
       </div>
-      {!ready ? null : hasHistory ? <Activity /> : <GuestPrompt />}
+      <QuickActions example={example} />
+      {ready && <Activity example={example} />}
     </main>
   );
 }
 
-function Activity() {
+function Activity({ example }) {
   const { list, listQuery, runs, loadingDetails, skipped } = useDashboard();
 
   if (listQuery.isPending) return <LoadingLayout />;
@@ -52,15 +57,18 @@ function Activity() {
   }
   if (!list.length) {
     return (
-      <Box>
-        <p className="text-sm font-semibold">No runs yet</p>
-        <p className="mt-1 text-sm text-text-2">
-          Runs you start while signed in are saved and summarised here.{" "}
-          <Link to="/balance" className="font-medium text-teal underline">
-            Balance a line
-          </Link>
-        </p>
-      </Box>
+      <>
+        <Box>
+          <p className="text-sm font-semibold">No runs yet</p>
+          <p className="mt-1 text-sm text-text-2">
+            Runs you start while signed in are saved and summarised here.{" "}
+            <Link to="/balance" className="font-medium text-teal underline">
+              Balance a line
+            </Link>
+          </p>
+        </Box>
+        <Welcome example={example} />
+      </>
     );
   }
 
@@ -124,42 +132,28 @@ function ChartSkeletons() {
   );
 }
 
-function GuestPrompt() {
+function GuestDashboard({ example }) {
   const { enabled } = useAuth();
   const location = useLocation();
   return (
-    <Box>
-      <p className="text-sm font-semibold">Sign in to see your activity</p>
-      <p className="mt-1 text-sm text-text-2">
-        Guest runs are not saved, so there is nothing to show here.{" "}
-        <Link to="/balance" className="font-medium text-teal underline">
-          Balance a line
-        </Link>
-      </p>
+    <main className="flex flex-col gap-5">
+      <div>
+        <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">Balance U-shaped assembly lines</h1>
+        <p className="mt-1 text-sm text-text-2">
+          A genetic algorithm assigns your tasks to operators on a U-line and shows the result.
+        </p>
+      </div>
+      <QuickActions example={example} />
+      <Welcome example={example} />
       {enabled && (
-        <Link
-          to="/sign-in"
-          state={{ from: location.pathname }}
-          className="mt-3 inline-flex h-9 items-center rounded border border-teal bg-teal px-3.5 text-sm font-medium text-white"
-        >
-          Sign in
-        </Link>
+        <p className="text-[13px] text-text-2" data-testid="sign-in-note">
+          <Link to="/sign-in" state={{ from: location.pathname }} className="font-medium text-teal underline">
+            Sign in
+          </Link>{" "}
+          to save your runs.
+        </p>
       )}
-    </Box>
-  );
-}
-
-function BalanceButton() {
-  return (
-    <Link
-      to="/balance"
-      className="inline-flex h-9 items-center gap-2 rounded border border-teal bg-teal px-3.5 text-sm font-medium text-white"
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-      Balance a line
-    </Link>
+    </main>
   );
 }
 
