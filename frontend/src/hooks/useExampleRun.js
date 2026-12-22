@@ -3,8 +3,8 @@ import { exampleInput } from "../lib/taskForm.js";
 import { useCountdown } from "./useCountdown.js";
 import { BUSY_PAUSE_S, useStartRun } from "./useStartRun.js";
 
-// Runs the six-task example in one click, for the Dashboard. The page has two buttons for it, so start(source)
-// remembers which one was clicked and a problem is shown next to that button.
+// Runs an example in one click (Dashboard and Examples). A page has several buttons for it, so start(source, input)
+// remembers which one was clicked and a problem is shown next to that button. input: the six-task example by default.
 // -> { start, source, pending, disabled, waitSeconds, error }
 export function useExampleRun() {
   const [source, setSource] = useState(null);
@@ -13,9 +13,9 @@ export function useExampleRun() {
   const run = useStartRun({ onRateLimited: startWait, onBusy: () => startBusy(BUSY_PAUSE_S) });
 
   return {
-    start: (from) => {
+    start: (from, input = exampleInput) => {
       setSource(from);
-      run.mutate(exampleInput);
+      run.mutate(input);
     },
     source,
     pending: run.isPending,

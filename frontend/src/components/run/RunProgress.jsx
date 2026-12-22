@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 // "Run in progress" from docs/design/States.dc.html, from real server values only:
 // progress.generation / progress.max_generations, and the time since started_at (no elapsed time without it).
+// The server first reports progress after about a second; until then a running run shows the empty bar.
 export default function RunProgress({ run }) {
   const generation = run?.progress?.generation ?? 0;
   const max = run?.progress?.max_generations;
@@ -9,11 +10,10 @@ export default function RunProgress({ run }) {
   const hasStart = Number.isFinite(startedAt);
   const now = useNow(hasStart);
 
-  if (run?.status === "queued" || !(max > 0)) {
-    return <p className="text-sm text-text-2">{run?.status === "queued" ? "Waiting for a free worker..." : "Starting..."}</p>;
-  }
+  if (run?.status === "queued") return <p className="text-sm text-text-2">Waiting for a free worker...</p>;
 
-  const percent = Math.min(100, Math.max(0, (generation / max) * 100));
+  const known = max > 0;
+  const percent = known ? Math.min(100, Math.max(0, (generation / max) * 100)) : 0;
   const elapsed = Math.max(0, (now - startedAt) / 1000); // max(0, ...): the server clock may be a little ahead
   return (
     <div className="flex max-w-xl flex-col gap-2.5 rounded-lg border border-border bg-white px-4 py-3.5" data-testid="run-progress">
@@ -26,13 +26,13 @@ export default function RunProgress({ run }) {
         role="progressbar"
         aria-label="Run progress"
         aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={generation}
+        aria-valuemax={known ? max : undefined}
+        aria-valuenow={known ? generation : undefined}
       >
         <div className="h-1.5 bg-teal transition-[width]" style={{ width: `${percent}%` }} />
       </div>
       <div className="num font-mono text-[13px] text-text-2">
-        Generation {generation} of {max}
+        {known ? `Generation ${generation} of ${max}` : "Starting..."}
       </div>
     </div>
   );

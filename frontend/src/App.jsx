@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary.jsx";
 // Each page is its own chunk, loaded on first visit; Recharts comes with the pages that draw charts.
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
+const ExamplesPage = lazy(() => import("./pages/ExamplesPage.jsx"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage.jsx"));
 const InputPage = lazy(() => import("./pages/InputPage.jsx"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={page(<DashboardPage />)} />
         <Route path="/balance" element={page(<InputPage />)} />
+        <Route path="/examples" element={page(<ExamplesPage />)} />
         <Route path="/history" element={page(<HistoryPage />)} />
         <Route path="/runs/:runId" element={page(<RunPage />)} />
         <Route path="/sign-in" element={page(<SignInPage />)} />

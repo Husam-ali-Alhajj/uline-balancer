@@ -1,0 +1,40 @@
+{
+  "id": "s1_n20_medium",
+  "name": "S1_n20 medium",
+  "description": "A 20-task line with four starting tasks and long parallel chains.",
+  "source": "IE benchmark workbook, sheet S1_n20, medium level. Origin not confirmed yet; the cycle time is a placeholder.",
+  "instance": {
+    "task_count": 20,
+    "total_work_content": 4766.0,
+    "cycle_time": 744.0,
+    "min_stations": 7
+  },
+  "input": {
+    "title": "S1_n20 medium",
+    "tasks": [
+      {"name": "1", "time": 255, "predecessors": []},
+      {"name": "2", "time": 470, "predecessors": []},
+      {"name": "3", "time": 279, "predecessors": []},
+      {"name": "4", "time": 413, "predecessors": []},
+      {"name": "5", "time": 73, "predecessors": ["4"]},
+      {"name": "6", "time": 169, "predecessors": ["1"]},
+      {"name": "7", "time": 250, "predecessors": ["2"]},
+      {"name": "8", "time": 231, "predecessors": ["3"]},
+      {"name": "9", "time": 95, "predecessors": ["4"]},
+      {"name": "10", "time": 200, "predecessors": ["4"]},
+      {"name": "11", "time": 197, "predecessors": ["5"]},
+      {"name": "12", "time": 75, "predecessors": ["6", "7"]},
+      {"name": "13", "time": 315, "predecessors": ["8"]},
+      {"name": "14", "time": 260, "predecessors": ["9"]},
+      {"name": "15", "time": 99, "predecessors": ["10"]},
+      {"name": "16", "time": 595, "predecessors": ["11"]},
+      {"name": "17", "time": 76, "predecessors": ["14"]},
+      {"name": "18", "time": 250, "predecessors": ["13"]},
+      {"name": "19", "time": 246, "predecessors": ["18"]},
+      {"name": "20", "time": 218, "predecessors": ["16"]}
+    ],
+    "working_time_per_day": 744,
+    "break_time_per_day": 0,
+    "production_per_day": 1
+  }
+}
