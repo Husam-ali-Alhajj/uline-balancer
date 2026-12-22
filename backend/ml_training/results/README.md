@@ -15,10 +15,12 @@ high-idle limit from MASTER.md) until the IE students send their recommendation 
 recommender stays the default.
 
 **Model (v2).** The tree agrees with the rule labels on 1,796 of the 1,800 test solutions (accuracy 0.9978,
-macro F1 0.9977, against 0.4478 for always answering the most common class). The 4 misses all sit at the 10%
-balance-delay threshold (efficiency 0.899 against the rule's 0.90). v2 adds the `EXTRA_STATION` class and drops
-`UNEVEN_WORKLOAD` (`../MODEL_DEFINITION.md`, "Changes in v2"); v1 agreed on 1,799 of 1,800, so v2 is not better
-at copying the rules, it copies better rules.
+macro F1 0.9977, against 0.4478 for always answering the most common class). The 4 misses all sit at a rule
+threshold: three at the 10% balance-delay threshold (efficiency 0.899, 0.899 and 0.8988 against the rule's 0.90;
+model `NONE`, rules `HIGH_IDLE`), and test:428 (random, efficiency 0.7989) at the 0.15 bottleneck spread
+threshold (busiest minus median 0.15; model `BOTTLENECK`, rules `HIGH_IDLE`). v2 adds the `EXTRA_STATION` class
+and drops `UNEVEN_WORKLOAD` (`../MODEL_DEFINITION.md`, "Changes in v2"); v1 agreed on 1,799 of 1,800, so v2 is
+not better at copying the rules, it copies better rules.
 
 **Parameters** (15 instances of 40 and 50 tasks, 3 seeds each, so 45 runs per setting). One run more or less at
 the best station count moves "best share" by 2.2 points and "mean extra stations" by 0.022, and with 45 runs a

@@ -11,6 +11,7 @@ Pure Python: standard library only.
 from __future__ import annotations
 
 from .interface import Recommendation, RecommendationInput
+from .rule_based import _operators
 
 ISSUES = ("NONE", "BOTTLENECK", "HIGH_IDLE", "EXTRA_STATION")
 
@@ -49,8 +50,8 @@ def advice(issue: str, data: RecommendationInput, features: dict[str, float], so
             "MAIN_ISSUE_BOTTLENECK",
             "warning",
             k,
-            f"Main issue: station {k} is a bottleneck. It is busy {100 * loads[k - 1] / c:.0f}% of the cycle "
-            "time while a typical station is much lighter; move a task from it to a neighbouring station or "
+            f"Main issue: Operator W{k} is a bottleneck. It is busy {100 * loads[k - 1] / c:.0f}% of the cycle "
+            "time while a typical operator is much lighter; move a task from it to a neighbouring operator or "
             "split its longest task.",
             f"{source}: " + _fmt(features, "max_util", "median_util", "busiest_minus_median"),
         )
@@ -60,9 +61,9 @@ def advice(issue: str, data: RecommendationInput, features: dict[str, float], so
             "MAIN_ISSUE_HIGH_IDLE",
             "warning",
             k,
-            f"Main issue: too much idle time ({100 * (1 - data.efficiency):.0f}% of the paid station time). "
-            f"Station {k} has the most idle time; check whether its work can be absorbed by other stations, "
-            "or whether a slightly longer cycle time would save a station.",
+            f"Main issue: too much idle time ({100 * (1 - data.efficiency):.0f}% of the paid operator time). "
+            f"Operator W{k} has the most idle time; check whether its work can be absorbed by other operators, "
+            "or whether a slightly longer cycle time would save an operator.",
             f"{source}: " + _fmt(features, "efficiency", "high_idle_share", "min_util"),
         )
     if issue == "EXTRA_STATION":
@@ -71,11 +72,11 @@ def advice(issue: str, data: RecommendationInput, features: dict[str, float], so
             "MAIN_ISSUE_EXTRA_STATION",
             "info",
             None,
-            f"Main issue: the line uses {extra} more station(s) than the theoretical minimum of "
-            f"{data.min_stations}, and its idle time ({100 * (1 - data.efficiency):.0f}% of the paid station "
-            "time) is spread over the stations instead of sitting in one. A slightly longer cycle time, or a "
-            "longer GA run (more generations or a larger population), may save a station; precedence constraints "
-            "or task sizes may also make the minimum unreachable.",
+            f"Main issue: the line uses {extra} more {_operators(extra)} than the theoretical minimum of "
+            f"{data.min_stations}, and its idle time ({100 * (1 - data.efficiency):.0f}% of the paid operator "
+            "time) is spread over the operators instead of sitting in one. A slightly longer cycle time, or a "
+            "longer GA run (more generations or a larger population), may save an operator; precedence "
+            "constraints or task sizes may also make the minimum unreachable.",
             f"{source}: " + _fmt(features, "station_gap", "efficiency", "util_std"),
         )
     if issue == "NONE":
@@ -85,8 +86,9 @@ def advice(issue: str, data: RecommendationInput, features: dict[str, float], so
             "MAIN_ISSUE_NONE",
             "info",
             None,
-            f"Main issue: none found. The line uses the theoretical minimum of {data.num_stations} stations and no "
-            f"station is a bottleneck; the idle time is {100 * (1 - data.efficiency):.0f}% of the paid station time.",
+            f"Main issue: none found. The line uses the theoretical minimum of {data.num_stations} "
+            f"{_operators(data.num_stations)} and no operator is a bottleneck; the idle time is "
+            f"{100 * (1 - data.efficiency):.0f}% of the paid operator time.",
             f"{source}: " + _fmt(features, "station_gap", "efficiency", "max_util"),
         )
     raise ValueError(f"unknown issue {issue!r}")

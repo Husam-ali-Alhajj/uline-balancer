@@ -123,11 +123,13 @@ between training and checking.
 
 ### 5. Where does the model go wrong?
 
-On 4 of 1,800 test solutions. All four sit right at the 10% balance-delay limit (efficiency 0.899 against the
-rule's 0.90), where the tree's split is a fraction off the rule's value (`results/evaluation.md`,
-"Disagreements"). On GA results it agrees on all 600. A mistake there has a mild effect: when the model wrongly
-says `NONE`, its text is still true, because the tree only reaches `NONE` when N = N_min and no station is a
-bottleneck.
+On 4 of 1,800 test solutions, each right at a rule limit, where the tree's split is a fraction off the rule's
+value (`results/evaluation.md`, "Disagreements"). Three sit at the 10% balance-delay limit (efficiency 0.899,
+0.899 and 0.8988 against the rule's 0.90; the model says `NONE`, the rules `HIGH_IDLE`). The fourth, test:428
+(random solution, efficiency 0.7989), sits at the 0.15 bottleneck spread limit (busiest minus median 0.15); the
+model says `BOTTLENECK`, the rules `HIGH_IDLE`. On GA results it agrees on all 600. A mistake there has a mild
+effect: when the model wrongly says `NONE`, its text is still true, because the tree only reaches `NONE` when
+N = N_min and no station is a bottleneck.
 
 My words: It misses 4 of 1,800 cases, all right on the edge of a limit. On the GA's own results it makes no
 mistakes.
@@ -136,7 +138,7 @@ mistakes.
 
 In the first version, a result with one station more than N_min and the idle time spread evenly fell through to
 `NONE` ("evenly loaded, little idle time"). Right next to it, the rule-based recommender said "above the
-minimum number of stations". That contradiction happened on about 12% of GA results (236 of 2,000 training and
+minimum number of operators". That contradiction happened on about 12% of GA results (236 of 2,000 training and
 72 of 600 test GA results). The new class covers exactly that case, and `NONE` now requires N = N_min.
 
 My words: The old version sometimes said "no problem" while the app also warned about an extra station. We added

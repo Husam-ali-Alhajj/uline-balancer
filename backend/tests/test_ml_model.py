@@ -59,7 +59,7 @@ def test_extra_station_is_not_reported_as_no_issue():
     assert features["high_idle_share"] == 0 and features["util_std"] == 0
     rec = advice(label(features), EXTRA_STATION, features, "rules")
     assert rec.code == "MAIN_ISSUE_EXTRA_STATION"
-    assert "1 more station(s) than the theoretical minimum of 4" in rec.message
+    assert "1 more operator than the theoretical minimum of 4" in rec.message
     assert "ABOVE_MIN_STATIONS" in {r.code for r in RuleBasedRecommender().recommend(EXTRA_STATION)}
 
 
@@ -67,6 +67,19 @@ def test_no_issue_only_when_the_minimum_station_count_is_reached():
     rows = [row for i in range(40) for row in rows_for(("test-none", i))]
     assert any(row["label"] == "NONE" for row in rows)
     assert all(row["station_gap"] == 0 for row in rows if row["label"] == "NONE")
+
+
+def _message(issue, data):
+    return advice(issue, data, extract(data), "rules").message
+
+
+def test_advice_uses_operator_wording_like_the_rule_based_recommender():
+    assert _message("BOTTLENECK", BOTTLENECK).startswith("Main issue: Operator W1 is a bottleneck.")
+    assert "Operator W3 has the most idle time" in _message("HIGH_IDLE", HIGH_IDLE)
+    assert "minimum of 3 operators and no operator is a bottleneck" in _message("NONE", SIX_TASK)
+    two_more = _input(10.0, [8.0] * 6, 4, {f"T{i}": 2.0 for i in range(24)})
+    assert "2 more operators than the theoretical minimum of 4" in _message("EXTRA_STATION", two_more)
+    assert all("station" not in _message(issue, HIGH_IDLE).lower() for issue in ISSUES)
 
 
 def test_station_of_bottleneck_and_high_idle_advice():

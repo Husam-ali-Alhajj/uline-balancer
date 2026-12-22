@@ -13,14 +13,18 @@ export const codeToWords = (code) => {
   return words ? words[0].toUpperCase() + words.slice(1) : "Recommendation";
 };
 
-// Titles for the codes of backend/app/ml/rule_based.py, in the UI's words (a backend station is an operator, W#).
-// Any other code falls back to codeToWords.
+// Titles for the codes of backend/app/ml/rule_based.py and main_issue.py (the model, ULINE_RECOMMENDER=model),
+// in the UI's words (a backend station is an operator, W#). Any other code falls back to codeToWords.
 const TITLES = {
   MIN_STATIONS_REACHED: "Minimum operators reached",
   ABOVE_MIN_STATIONS: "Above the minimum",
   HIGH_IDLE_STATION: "High idle operator",
   LONG_TASK: "Long task",
   WELL_BALANCED: "Well balanced",
+  MAIN_ISSUE_BOTTLENECK: "Main issue: bottleneck",
+  MAIN_ISSUE_HIGH_IDLE: "Main issue: high idle",
+  MAIN_ISSUE_EXTRA_STATION: "Main issue: extra operator",
+  MAIN_ISSUE_NONE: "Main issue: none",
 };
 
 export const recommendationTitle = (code) => TITLES[code] ?? codeToWords(code);
