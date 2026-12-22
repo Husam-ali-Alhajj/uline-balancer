@@ -11,6 +11,7 @@ Read first: `MODEL_DEFINITION.md` (what the model decides and why), `MASTER.md` 
 | file | what it does | needs |
 |---|---|---|
 | `MODEL_DEFINITION.md` | one-page definition: classes, inputs, labels, data plan, honest assessment | |
+| `DEFENSE_NOTES_ML.md` | oral-defence notes for the ML part: how it works and likely questions | |
 | `generator.py` | random realistic instances (5 shapes, 3 time profiles, 5 to 50 tasks) | standard library |
 | `generate_data.py` | GA, baseline and random solutions per instance, features and rule labels to CSV | standard library |
 | `train.py` | trains the decision tree and exports it to `app/ml/artifacts/main_issue_tree.json` | `requirements-ml.txt` |

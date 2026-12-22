@@ -27,8 +27,12 @@ def load_recommender(choice: str | None = None, artifact=DEFAULT_ARTIFACT) -> Re
         return RuleBasedRecommender()
     try:
         return TreeRecommender(DecisionTree.load(artifact))
-    except Exception:  # ML-N3: any problem with the model falls back to the rules
-        _log.warning("recommendation model could not be loaded; using the rule-based recommender")
+    except Exception as exc:  # ML-N3: any problem with the model falls back to the rules
+        _log.warning(
+            "recommendation model could not be loaded (%s: %s); using the rule-based recommender",
+            type(exc).__name__,
+            exc,
+        )
         return RuleBasedRecommender()
 
 

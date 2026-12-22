@@ -1,6 +1,7 @@
 """Main-issue rules, the trained tree model and the recommender choice with its fallback (app/ml/)."""
 
 import json
+import logging
 
 import pytest
 
@@ -23,12 +24,13 @@ def _input(cycle, loads, min_stations, times):
 SIX_TASK = _input(8.0, [8.0, 8.0, 7.0], 3, {"A": 4.0, "B": 3.0, "C": 5.0, "D": 2.0, "E": 5.0, "F": 4.0})
 BOTTLENECK = _input(10.0, [10.0, 7.5, 7.5, 7.0], 3, {"A": 6.0, "B": 4.0, "C": 7.5, "D": 7.5, "E": 7.0})
 HIGH_IDLE = _input(10.0, [10.0, 10.0, 3.0], 3, {"A": 5.0, "B": 5.0, "C": 5.0, "D": 5.0, "E": 3.0})
-UNEVEN = _input(10.0, [10.0, 10.0, 10.0, 10.0, 6.0], 5, {f"T{i}": 2.0 for i in range(23)})
+# One station above N_min = 4, idle time spread evenly (every station idle exactly 20% of C, so none is "high idle")
+EXTRA_STATION = _input(10.0, [8.0, 8.0, 8.0, 8.0, 8.0], 4, {f"T{i}": 2.0 for i in range(20)})
 
 
 @pytest.mark.parametrize(
     "data, expected",
-    [(SIX_TASK, "NONE"), (BOTTLENECK, "BOTTLENECK"), (HIGH_IDLE, "HIGH_IDLE"), (UNEVEN, "UNEVEN_WORKLOAD")],
+    [(SIX_TASK, "NONE"), (BOTTLENECK, "BOTTLENECK"), (HIGH_IDLE, "HIGH_IDLE"), (EXTRA_STATION, "EXTRA_STATION")],
 )
 def test_rule_labels(data, expected):
     assert label(extract(data)) == expected
@@ -50,6 +52,23 @@ def test_every_issue_has_advice_that_names_its_trigger(issue):
     assert rec.station is None or 1 <= rec.station <= HIGH_IDLE.num_stations
 
 
+def test_extra_station_is_not_reported_as_no_issue():
+    # Before the EXTRA_STATION rule this case was labelled NONE ("evenly loaded, little idle time") while the
+    # rule-based recommender showed ABOVE_MIN_STATIONS for the same result.
+    features = extract(EXTRA_STATION)
+    assert features["high_idle_share"] == 0 and features["util_std"] == 0
+    rec = advice(label(features), EXTRA_STATION, features, "rules")
+    assert rec.code == "MAIN_ISSUE_EXTRA_STATION"
+    assert "1 more station(s) than the theoretical minimum of 4" in rec.message
+    assert "ABOVE_MIN_STATIONS" in {r.code for r in RuleBasedRecommender().recommend(EXTRA_STATION)}
+
+
+def test_no_issue_only_when_the_minimum_station_count_is_reached():
+    rows = [row for i in range(40) for row in rows_for(("test-none", i))]
+    assert any(row["label"] == "NONE" for row in rows)
+    assert all(row["station_gap"] == 0 for row in rows if row["label"] == "NONE")
+
+
 def test_station_of_bottleneck_and_high_idle_advice():
     assert advice("BOTTLENECK", BOTTLENECK, extract(BOTTLENECK), "rules").station == 1
     assert advice("HIGH_IDLE", HIGH_IDLE, extract(HIGH_IDLE), "rules").station == 3
@@ -63,7 +82,7 @@ def test_committed_model_loads_and_was_trained_with_the_current_rules():
     assert tree.version == data["version"]
 
 
-@pytest.mark.parametrize("data", [SIX_TASK, BOTTLENECK, HIGH_IDLE, UNEVEN])
+@pytest.mark.parametrize("data", [SIX_TASK, BOTTLENECK, HIGH_IDLE, EXTRA_STATION])
 def test_model_agrees_with_the_rules_on_clear_cases(data):
     features = extract(data)
     assert DecisionTree.load().predict(as_vector(features)) == label(features)
@@ -101,6 +120,16 @@ def test_broken_or_missing_model_falls_back_to_rules(tmp_path, content):
     if content is not None:
         path.write_text(content, encoding="utf-8")
     assert isinstance(load_recommender("model", path), RuleBasedRecommender)
+
+
+def test_fallback_log_names_the_error_type(tmp_path, caplog):
+    path = tmp_path / "model.json"
+    path.write_text("not json", encoding="utf-8")
+    with caplog.at_level(logging.WARNING, logger="app.ml.registry"):
+        load_recommender("model", path)
+    assert "JSONDecodeError" in caplog.text
+    load_recommender("model", tmp_path / "missing.json")
+    assert "FileNotFoundError" in caplog.text
 
 
 def test_model_with_other_features_is_refused(tmp_path):
