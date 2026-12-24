@@ -73,7 +73,15 @@ export function emptyScene({ width, count = 0, shown = 0 }) {
   return { mode: 'small', width, height: Math.ceil(corners.bottom[1] + 8), floor, belt, objects, partsIn: P(-0.45, Ly - 0.5, bz), partsOut: P(-0.45, 0.5, bz) };
 }
 
-export function buildScene(model, { width, unit = 'min' } = {}) {
+/** What two lines need to be drawn at the same scale (Compare): the smaller floor square, and one height per minute.
+ *  widths: the width each of them has. null when they are drawn in different ways, one small and one large. */
+export function sharedScale(models, widths, unit) {
+  if (sceneMode(models[0]) !== sceneMode(models[1])) return null;
+  const scenes = models.map((model, i) => buildScene(model, { width: widths[i], unit }));
+  return { cell: Math.min(...scenes.map((s) => s.unit)), cycle: Math.max(...models.map((m) => m.cycleTime)), blocks: scenes.every((s) => s.blocks) };
+}
+
+export function buildScene(model, { width, unit = 'min', shared } = {}) {
   const mode = sceneMode(model), C = model.cycleTime;
   const { stations, endCount, rows } = toStations(model.operators);
   const small = mode === 'small';
@@ -81,7 +89,7 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
   const endSlots = small ? end.reduce((a, s) => a + s.tasks.length, 0) : end.length;
   const Ly = small ? 8 : Math.max(8, endSlots * 0.95 + 2.1);   // many stations at the closed end need a wider U
   // One block per minute: only for whole minutes and a short cycle, and not when the run is shown in seconds.
-  const blocks = small && unit === 'min' && C <= 12 && stations.every((s) => s.tasks.every((t) => Number.isInteger(t.time)));
+  const blocks = shared?.blocks !== false && small && unit === 'min' && C <= 12 && stations.every((s) => s.tasks.every((t) => Number.isInteger(t.time)));
   // ---- layout along the line
   const slots = [];                                  // x of each operator row (small lines need room for one stack per task)
   let sx, rowX = 0.5, gap, dop;
@@ -100,8 +108,8 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
   const mx = named ? 1.5 : small ? 0.8 : 2.3, my = named ? 1.5 : small ? 0.8 : 1.3;   // floor margin past the closed end and the front arm
   const extent = Bx + 1 + mx + 0.8 + Ly + my + 0.8;
   const W = small ? width : Math.max(width, extent * 22 + 8);   // names stay readable: a very long line gets wider than the page
-  const c = (W - 8) / extent;
-  const fullH = small ? (blocks ? Math.min(21 * C, 175) : 168) * Math.min(1, c / 38) : (rows <= 6 ? 3.1 : 2.91) * c;   // height of a full cycle
+  const c = Math.min((W - 8) / extent, shared?.cell ?? Infinity), tallest = shared?.cycle ?? C;
+  const fullH = (C / tallest) * (small ? (blocks ? Math.min(21 * tallest, 175) : 168) * Math.min(1, c / 38) : (rows <= 6 && !shared ? 3.1 : 2.91) * c);   // height of a full cycle
   const tallestBack = Math.max(40, ...stations.filter((s) => s.side === 'back' && !s.atEnd).map((s) => (small ? Math.max(...s.tasks.map((t) => t.time)) : s.tasks.reduce((a, t) => a + t.time, 0)) / C * fullH));
   const oy = tallestBack + 44;
   const { P, bz, poly, line, faces, floor, belt, corners } = ground({ c, oy, Bx, Ly, mx, my });
@@ -131,9 +139,10 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
         const slab = [[X, Y + w, z + hh], [X + w, Y + w, z + hh], [X + w, Y, z + hh], [X + w, Y, z], [X + w, Y + w, z], [X, Y + w, z]];
         parts.push({ task: t.name, points: slab.map((p) => P(...p)), at: [px, py] }); z += hh;
       });
-      // Names never print over each other: the thicker blocks keep theirs, the box has them all.
+      // Names never print over each other: the thicker blocks keep theirs, the box has them all. At a shared scale blocks can
+      // be much thinner than their name; those have none.
       const kept = [];
-      [...text].sort((a, b) => b.room - a.room).forEach((l) => { if (kept.every((k) => Math.abs(k.y - l.y) >= l.size + 1)) kept.push(l); });
+      [...text].sort((a, b) => b.room - a.room).forEach((l) => { if (kept.every((k) => Math.abs(k.y - l.y) >= l.size + 1) && (!shared || l.room >= l.size - 2)) kept.push(l); });
       text.splice(0, text.length, ...kept);
     }
     cells.push([x, y]);
@@ -204,7 +213,7 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
   ];
   // The way of a part, in the middle of the conveyor.
   const partPath = [P(-0.6, Ly - 0.5, bz), P(Bx + 0.5, Ly - 0.5, bz), P(Bx + 0.5, 0.5, bz), P(-0.6, 0.5, bz)];
-  return { mode, blocks, partPath, nameSize: small || rows <= 6 ? 13 : 12, width: W, height: H, unit: c, floor, belt, arrows, corners, reach, objects, stations, partsIn: P(-0.45, Ly - 0.5, bz), partsOut: P(-0.45, 0.5, bz) };
+  return { mode, blocks, partPath, nameSize: small || rows <= 6 ? 13 : 12, width: shared ? c * extent + 8 : W, height: H, unit: c, floor, belt, arrows, corners, reach, objects, stations, partsIn: P(-0.45, Ly - 0.5, bz), partsOut: P(-0.45, 0.5, bz) };
 }
 
 /** Moves a station's name when an operator, a stack or another name would cover it: to the nearest free place on the floor
@@ -325,7 +334,7 @@ export function placeBoxes(scene, width, { head, corner: card, foot } = {}) {
   height = Math.ceil(height);
   for (const b of boxes) {
     if (b.low) b.y = height - 3 - b.h;
-    const from = b.low ? [b.right ? b.x : b.x + b.w, b.y + 28] : b.right ? [b.x, b.y + 46] : [b.x + 160, b.y + b.h];
+    const from = b.low ? [b.right ? b.x : b.x + b.w, b.y + 28] : b.right ? [b.x, b.y + 46] : [b.x + (width < 860 ? 84 : 160), b.y + b.h];   // between "Parts in" and "Parts out"
     // The nearest stack of the station; the point is on its light side, or on the dark side for the upper right box.
     const ends = stacksOf(b.station).map((s) => {
       const mid = (s.x0 + s.x1) / 2, y = (s.y0 + s.y1) / 2, light = [(s.x0 + mid) / 2, y], dark = [(s.x1 + mid) / 2, y];

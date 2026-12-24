@@ -10,16 +10,18 @@ import Tag from "../ui/Tag.jsx";
 // { run_id, title, status, created_at, task_count, num_stations, efficiency }. Clicking the row opens the run.
 // Delete asks "Delete this run?" in a line under the row (no browser dialog); a refused delete (404, 409) shows the
 // server's message there.
-export const COLUMNS = 7;
+// ticked, onTick: the box for Compare, for completed runs only; full: two runs are ticked, so no other box can be.
+export const COLUMNS = 8;
 const STATUS = { queued: "Queued", running: "Running", succeeded: "Completed", failed: "Failed" };
 
-export default function RunRow({ run }) {
+export default function RunRow({ run, ticked, full, onTick }) {
   const navigate = useNavigate();
   const remove = useDeleteRun();
   const [confirming, setConfirming] = useState(false);
   const label = runTitle(run);
   const open = () => navigate(`/runs/${run.run_id}`);
   const succeeded = run.status === "succeeded";
+  const noTick = !succeeded ? "Only completed runs can be compared" : full && !ticked ? "Two runs are ticked. Untick one first" : null;
   const showLine = confirming || remove.isError;
   // Busy from the click until the refetched list drops the row.
   const deleting = remove.isPending || remove.isSuccess;
@@ -36,6 +38,19 @@ export default function RunRow({ run }) {
         data-run-id={run.run_id}
         onClick={open}
       >
+        <td className="!p-0" onClick={(e) => e.stopPropagation()}>
+          {/* The label fills the cell, so a click beside the box ticks it too. */}
+          <label className={`flex h-[46px] w-[38px] items-center pl-1 ${noTick ? "cursor-default" : "cursor-pointer"}`} title={noTick ?? "Compare this run"}>
+            <input
+              type="checkbox"
+              className="h-[18px] w-[18px] accent-ink disabled:opacity-40"
+              aria-label={`Compare ${label}, ${listDate(run.created_at)}`}
+              checked={ticked}
+              disabled={Boolean(noTick)}
+              onChange={() => onTick(run.run_id)}
+            />
+          </label>
+        </td>
         <th scope="row" className="!h-[47px]">
           <Link
             to={`/runs/${run.run_id}`}

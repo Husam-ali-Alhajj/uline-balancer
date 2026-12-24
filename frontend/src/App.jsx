@@ -5,6 +5,7 @@ import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
 // Each page is its own chunk, loaded on first visit.
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"));
+const ComparePage = lazy(() => import("./pages/ComparePage.jsx"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
 const ExamplesPage = lazy(() => import("./pages/ExamplesPage.jsx"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage.jsx"));
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/balance" element={page(<InputPage />)} />
         <Route path="/examples" element={page(<ExamplesPage />)} />
         <Route path="/history" element={page(<HistoryPage />)} />
+        <Route path="/compare" element={page(<ComparePage />)} />
         <Route path="/method" element={page(<MethodPage />)} />
         <Route path="/runs/:runId" element={page(<RunPage />)} />
         <Route path="/sign-in" element={page(<SignInPage />)} />

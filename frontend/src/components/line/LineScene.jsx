@@ -3,7 +3,7 @@ import { formatDuration } from "../../lib/format.js";
 import { dotsPath, hatchPath } from "../../lib/hatch.js";
 import {
   BOX_ROWS, CARD, HATCH, INK, MUTED, PAPER, RED,
-  bounds, boxHeight, boxWidth, buildScene, designWidth, isWide, placeBoxes, sceneMode,
+  bounds, boxHeight, boxWidth, buildScene, designWidth, isWide, placeBoxes, sceneMode, sharedScale,
 } from "../../lib/lineScene.js";
 import Button from "../ui/Button.jsx";
 import Switch from "../ui/Switch.jsx";
@@ -26,6 +26,7 @@ import { keptBy, onActivateKey, selectionText, isOperator } from "../../lib/sele
 // onDrawn: called once, when the drawing is there and not yet painted. onReplay: shows Replay (hooks/useBuild.js)
 // and the switch "Run the line".
 // readOnly: nothing to select, but as wide as its container, so text keeps its size (Dashboard).
+// scaleWith: the model of another drawing, to draw both at the same scale (Compare). note={false}: no line under it.
 // fixedWidth, fixedHeight: read-only and made to fit this space (the PDF report). It is drawn smaller first, with names
 // of the same size; only a line that has no room for its names is scaled down.
 const TIP_W = 230;
@@ -37,9 +38,11 @@ const clamp = (x, low, high) => Math.min(Math.max(x, low), Math.max(low, high));
 const toRect = (b, dx, dy) => ({ x: b.x0 + dx, y: b.y0 + dy, w: b.x1 - b.x0, h: b.y1 - b.y0 });
 
 // room: the width it is placed in, when that is more than the drawing's own.
-function makeDrawing(model, unit, width, cards, room = width) {
+function makeDrawing(model, unit, width, cards, room = width, scaleWith = null) {
   // Around a small line there is room for "Parts in" and the boxes.
-  const scene = buildScene(model, { width: sceneMode(model) === "small" ? width * 0.9124 : width, unit });
+  const inner = (m, w) => (sceneMode(m) === "small" ? w * 0.9124 : w);
+  const shared = scaleWith && sharedScale([model, scaleWith], [inner(model, width), inner(scaleWith, Math.min(room, designWidth(scaleWith)))], unit);
+  const scene = buildScene(model, { width: inner(model, width), unit, shared });
   const full = Math.max(room, Math.ceil(scene.width));
   return { scene, width: full, ...placeBoxes(scene, full, cards) };
 }
@@ -57,7 +60,7 @@ function fitDrawing(model, unit, room, height, cards) {
   return { drawing, zoom: Math.min(1, room / drawing.width, height / drawing.height) };
 }
 
-export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, onDrawn, onReplay, head, corner, foot, readOnly = false, fixedWidth = 0, fixedHeight = Infinity }) {
+export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, onDrawn, onReplay, head, corner, foot, readOnly = false, scaleWith = null, note = true, fixedWidth = 0, fixedHeight = Infinity }) {
   const frame = useRef(null);
   const headRef = useRef(null);
   const cornerRef = useRef(null);
@@ -81,8 +84,8 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
   const { drawing, zoom } = useMemo(() => {
     if (!size) return {};
     if (fixed) return fitDrawing(model, unit, fixedWidth, fixedHeight, size);
-    return { drawing: makeDrawing(model, unit, isWide(model) ? size.width : Math.min(size.width, designWidth(model)), size) };
-  }, [model, unit, fixed, fixedWidth, fixedHeight, size]);
+    return { drawing: makeDrawing(model, unit, isWide(model) ? size.width : Math.min(size.width, designWidth(model)), size, undefined, scaleWith) };
+  }, [scaleWith, model, unit, fixed, fixedWidth, fixedHeight, size]);
 
   const drawn = Boolean(drawing);
   useLayoutEffect(() => {
@@ -113,18 +116,20 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
           {picture}
         </div>
       </div>
-      <div className="mt-2.5 flex items-start justify-between gap-6">
-        <p className="min-h-6 text-[17px] italic leading-6 text-ink-muted" aria-live="polite" data-testid="selection-note">
-          {selectionText(model.operators, selection, unit, relations) ??
-            (flowing ? `One part leaves in every cycle: ${formatDuration(model.cycleTime, unit)}, shown in ${CYCLE_S} seconds.` : sceneNote(model, drawing?.scene))}
-        </p>
-        {onReplay && (
-          <div className="flex flex-none items-center gap-6 motion-reduce:hidden">
-            <Switch on={flowing} onChange={setFlowing}>Run the line</Switch>
-            <Button variant="quiet" title="Build the line again" onClick={onReplay}>Replay</Button>
-          </div>
-        )}
-      </div>
+      {note && (
+        <div className="mt-2.5 flex items-start justify-between gap-6">
+          <p className="min-h-6 text-[17px] italic leading-6 text-ink-muted" aria-live="polite" data-testid="selection-note">
+            {selectionText(model.operators, selection, unit, relations) ??
+              (flowing ? `One part leaves in every cycle: ${formatDuration(model.cycleTime, unit)}, shown in ${CYCLE_S} seconds.` : sceneNote(model, drawing?.scene))}
+          </p>
+          {onReplay && (
+            <div className="flex flex-none items-center gap-6 motion-reduce:hidden">
+              <Switch on={flowing} onChange={setFlowing}>Run the line</Switch>
+              <Button variant="quiet" title="Build the line again" onClick={onReplay}>Replay</Button>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

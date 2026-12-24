@@ -10,12 +10,13 @@ import Message from "../components/ui/Message.jsx";
 import { PageTitle } from "../components/ui/Section.jsx";
 import { EmptyState, Loading } from "../components/ui/States.jsx";
 import { savedRunsLabel } from "../lib/dashboard.js";
+import { runTitle } from "../lib/format.js";
 
 // The History page (docs/design-v2/screens/10-history): the signed-in user's runs from GET /runs, newest first.
 // The backend sends at most 50 runs and no total, so the pager is client-side and shows "50+" for a full list.
 const PAGE_SIZE = 10;
-// The Run column has room to spare: Sprint 8 puts a 36 px column with the Compare tick boxes in front of it.
 const HEADERS = [
+  { label: <span className="sr-only">Compare</span>, className: "w-[38px]" },
   { label: "Run", className: "w-[36%]" },
   { label: "Tasks", className: "w-[8%]" },
   { label: "Operators", className: "w-[11%]" },
@@ -39,6 +40,12 @@ export default function HistoryPage() {
 
   const { data: runs } = useRunList(); // the same query as the list below
 
+  // The runs ticked for Compare, at most two (a third cannot be ticked); kept while turning the pages of the list.
+  const [ids, setIds] = useState([]);
+  const ticked = (runs ?? []).filter((run) => ids.includes(run.run_id)); // a deleted run is no longer ticked
+  const onTick = (runId) => setIds(ids.includes(runId) ? ids.filter((id) => id !== runId) : [...ticked.map((run) => run.run_id), runId]);
+  const [newer, older] = ticked; // the list is newest first; the older run goes on the left
+
   return (
     <main>
       <div className="flex items-start justify-between gap-5">
@@ -46,19 +53,28 @@ export default function HistoryPage() {
           <PageTitle sub="Every run saved to your account. Guest runs are not saved.">History</PageTitle>
         </div>
         {/* An empty list has its own button. */}
-        {runs?.length > 0 && <Button variant="primary" to="/balance">Balance a line</Button>}
+        {runs?.length > 0 && (
+          <div className="flex flex-none gap-3">
+            <Button to="/balance">Balance a line</Button>
+            {older ? (
+              <Button variant="primary" to={`/compare?a=${older.run_id}&b=${newer.run_id}`}>Compare 2 runs</Button>
+            ) : (
+              <Button variant="primary" disabled title="Tick two completed runs first">Compare 2 runs</Button>
+            )}
+          </div>
+        )}
       </div>
       {notice && (
         <Message className="mt-5 w-fit" data-testid="history-notice">
           {notice}
         </Message>
       )}
-      <div className="mt-[26px]">{!ready ? null : hasHistory ? <RunList /> : <GuestPrompt />}</div>
+      <div className="mt-[26px]">{!ready ? null : hasHistory ? <RunList ticked={ticked} onTick={onTick} onClear={() => setIds([])} /> : <GuestPrompt />}</div>
     </main>
   );
 }
 
-function RunList() {
+function RunList({ ticked, onTick, onClear }) {
   const query = useRunList();
   const { data: runs, isPending, isError } = query;
   const [page, setPage] = useState(0);
@@ -83,7 +99,7 @@ function RunList() {
     <section data-testid="history">
       <DataTable columns={HEADERS}>
         {shown.map((run) => (
-          <RunRow key={run.run_id} run={run} />
+          <RunRow key={run.run_id} run={run} ticked={ticked.includes(run)} full={ticked.length === 2} onTick={onTick} />
         ))}
       </DataTable>
       <div className="mt-4 flex items-center justify-between">
@@ -97,8 +113,18 @@ function RunList() {
           </span>
         )}
       </div>
+      <p className="mt-2 flex items-baseline gap-4 text-[17px] italic leading-6 text-ink-muted" aria-live="polite" data-testid="compare-hint">
+        {hint(ticked)}
+        {ticked.length > 0 && <Button variant="quiet" className="not-italic !text-[14px]" onClick={onClear}>Clear ticks</Button>}
+      </p>
     </section>
   );
+}
+
+function hint(ticked) {
+  const names = ticked.map(runTitle).join(" and ");
+  if (ticked.length === 2) return `Ticked: ${names}. Untick one to choose another.`;
+  return ticked.length ? `Ticked: ${names}. Tick one more to compare.` : "Tick two runs to compare them side by side.";
 }
 
 function GuestPrompt() {

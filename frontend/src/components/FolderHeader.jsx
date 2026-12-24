@@ -40,11 +40,12 @@ export default function FolderHeader() {
 }
 
 // The tab of the current page. A run has no tab of its own: it keeps the tab it was opened from, and "Balance a line"
-// when it was opened by its address. Kept in sessionStorage, so a reload does not change the tab.
+// when it was opened by its address. Compare belongs to History. Kept in sessionStorage, so a reload does not change the tab.
 const LAST_TAB_KEY = "uline.lastTab";
 
 function useActiveTab(tabs) {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const pathname = location.pathname === "/compare" ? "/history" : location.pathname;
   const own = tabs.find((tab) => pathname === tab.to || pathname.startsWith(`${tab.to}/`))?.to;
   useEffect(() => {
     if (!own) return;
