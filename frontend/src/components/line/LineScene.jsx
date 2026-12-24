@@ -9,6 +9,7 @@ import Button from "../ui/Button.jsx";
 import Grow from "../ui/Grow.jsx";
 import Switch from "../ui/Switch.jsx";
 import PartsFlow, { CYCLE_S } from "./PartsFlow.jsx";
+import { reducedMotion } from "../../lib/motion.js";
 import { scrollBehavior } from "../../lib/reveal.js";
 import { keptBy, onActivateKey, selectionText, isOperator } from "../../lib/selection.js";
 
@@ -25,7 +26,7 @@ import { keptBy, onActivateKey, selectionText, isOperator } from "../../lib/sele
 // (W1, its stations, their tasks, then W2) take the keyboard and screen readers.
 // head, corner, foot: what the page puts in the upper left, upper right and lower left corners of a wide drawing.
 // onDrawn: called once, when the drawing is there and not yet painted. onReplay: shows Replay (hooks/useBuild.js)
-// and the switch "Run the line".
+// and the switch "Run the line", which is on at first; the parts wait while the line is being built (building).
 // readOnly: nothing to select, but as wide as its container, so text keeps its size (Dashboard).
 // scaleWith: the model of another drawing, to draw both at the same scale (Compare). note={false}: no line under it.
 // fixedWidth, fixedHeight: read-only and made to fit this space (the PDF report). It is drawn smaller first, with names
@@ -62,12 +63,12 @@ function fitDrawing(model, unit, room, height, cards) {
   return { drawing, zoom: Math.min(1, room / drawing.width, height / drawing.height) };
 }
 
-export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, onDrawn, onReplay, head, corner, foot, readOnly = false, scaleWith = null, note = true, fixedWidth = 0, fixedHeight = Infinity }) {
+export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, onDrawn, onReplay, building = false, head, corner, foot, readOnly = false, scaleWith = null, note = true, fixedWidth = 0, fixedHeight = Infinity }) {
   const frame = useRef(null);
   const headRef = useRef(null);
   const cornerRef = useRef(null);
   const footRef = useRef(null);
-  const [flowing, setFlowing] = useState(false); // "Run the line"
+  const [flowing, setFlowing] = useState(() => Boolean(onReplay) && !reducedMotion()); // "Run the line"
   const [size, setSize] = useState(null); // { width, head, corner, foot }, measured
 
   useLayoutEffect(() => {
@@ -108,7 +109,7 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
   }, [scrolls, selection]);
 
   const picture = drawing && (
-    <Drawing {...drawing} still={still} model={model} unit={unit} selection={selection} onSelect={onSelect} relations={relations} flowing={flowing} />
+    <Drawing {...drawing} still={still} model={model} unit={unit} selection={selection} onSelect={onSelect} relations={relations} flowing={flowing && !building} />
   );
   return (
     <section aria-label="Line layout" className="min-w-0" data-testid="line-scene">
@@ -124,7 +125,7 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
         <div className="mt-2.5 flex items-start justify-between gap-6">
           <p className="min-h-6 text-[17px] italic leading-6 text-ink-muted" aria-live="polite" data-testid="selection-note">
             {selectionText(model.operators, selection, unit, relations) ??
-              (flowing ? `One part leaves in every cycle: ${formatDuration(model.cycleTime, unit)}, shown in ${CYCLE_S} seconds.` : sceneNote(model, drawing?.scene))}
+              sceneNote(model, drawing?.scene) + (flowing ? ` One part leaves in every cycle: ${formatDuration(model.cycleTime, unit)}, shown in ${CYCLE_S} seconds.` : "")}
           </p>
           {onReplay && (
             <div className="flex flex-none items-center gap-6 motion-reduce:hidden">

@@ -185,10 +185,10 @@ function Result({ run, model, unit, floor }) {
     find.current = false;
   }, [kept, selection]);
 
-  const { root, build, onDrawn, replay } = useBuild(run.run_id, floor);
+  const { root, build, building, onDrawn, replay } = useBuild(run.run_id, floor);
 
   const line = { model, unit, selection, onSelect, relations, kept };
-  const scene = { ...line, onDrawn, onReplay: replay };
+  const scene = { ...line, onDrawn, onReplay: replay, building };
   const small = sceneMode(model) === "small";
   const columns = model.operators.length >= LOAD_COLUMNS_FROM; // the load chart and the tasks take the full width
   const title = <ResultTitle model={model} unit={unit} />;
