@@ -6,6 +6,7 @@
   /* The folder header stays at the top: keep focused and linked-to content clear of it. */
   html {
     scroll-padding-top: 84px;
+    scrollbar-gutter: stable; /* a page that grows past the window does not move sideways */
   }
   body {
     @apply bg-desk font-serif text-ink antialiased;

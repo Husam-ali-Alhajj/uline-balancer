@@ -1,22 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isFirstBuild, playBuild, reducedMotion } from "../lib/buildLine.js";
+import { glideFloor } from "../lib/glideFloor.js";
 
 // "Build the line": once for a run the first time its result opens in this tab, and again with replay.
-// root: a ref for the element around the result. onDrawn: call it when the drawing is on the page, before it is painted.
-// build: 0, then one more for each time it plays (the numbers count up with it: CountUp).
-export function useBuild(runId) {
+// floor: a ref with the empty floor of the running page (rememberFloor), when the run ended on this page; the first build
+// starts on it. root: a ref for the element around the result. onDrawn: call it when the drawing is on the page, before it
+// is painted. build: 0, then one more for each time it plays (the numbers count up with it: CountUp).
+export function useBuild(runId, floor) {
   const root = useRef(null);
   const stop = useRef(null);
   const [build, setBuild] = useState(0);
-  const replay = useCallback(() => {
+  const play = useCallback((from) => {
     stop.current?.();
     if (reducedMotion()) return;
-    stop.current = playBuild(root.current);
+    const stops = [playBuild(root.current)];
+    if (from) stops.push(glideFloor(root.current.querySelector("[data-testid=line-scene] svg[data-mode]"), from));
+    stop.current = () => stops.forEach((end) => end());
     setBuild((n) => n + 1);
   }, []);
+  const replay = useCallback(() => play(), [play]);
   const onDrawn = useCallback(() => {
-    if (isFirstBuild(runId)) replay();
-  }, [runId, replay]);
+    const from = floor.current;
+    floor.current = null;
+    if (isFirstBuild(runId)) play(from);
+  }, [runId, play, floor]);
   useEffect(() => () => stop.current?.(), []);
   return { root, build, onDrawn, replay };
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useBuild } from "../hooks/useBuild.js";
+import { useFinish } from "../hooks/useFinish.js";
 import { useRun } from "../hooks/useRun.js";
 import { useRunInput } from "../hooks/useRunInput.js";
 import { useSelection } from "../hooks/useSelection.js";
@@ -34,6 +35,8 @@ export default function RunPage() {
   const { data: run, isPending, isError, error } = useRun(runId);
   const { runUnit } = useBalanceStore();
   const model = useMemo(() => (run?.status === "succeeded" ? toRunModel(run) : null), [run]);
+  const inProgress = run?.status === "queued" || run?.status === "running";
+  const finishing = useFinish(runId, inProgress, Boolean(model));
 
   if (isPending) return <Page><Loading>Loading the run...</Loading></Page>;
 
@@ -54,17 +57,15 @@ export default function RunPage() {
   }
 
   const unit = resolveUnit(runUnit(runId), model?.cycleTime); // how this run's times are shown
-  const inProgress = run?.status === "queued" || run?.status === "running";
   return (
-    <Page back={!model && !inProgress}>
-      {run && !model && !inProgress && <RunHeader run={run} />}
+    <Page back={!run}>
       {isError && (
         <Message tone="error" title="Can't load the run" className="max-w-2xl" data-testid="run-load-error">
           {error?.code === "network_error" ? "The balancing engine can't be reached. Check your connection." : (error?.message ?? GENERIC_ERROR)}
           {!isDone(run) ? " This page keeps trying." : ""}
         </Message>
       )}
-      {run && <RunBody run={run} model={model} unit={unit} />}
+      {run && <RunBody run={run} model={model} unit={unit} waiting={inProgress || finishing} />}
     </Page>
   );
 }
@@ -77,10 +78,10 @@ function formatTime(iso) {
   return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-// The title of a failed run: its state, and Delete when signed in. (A run in progress has its own: RunProgress.)
-function RunHeader({ run }) {
+// The title of a run without a result: its state, and Delete when signed in. (A run in progress has its own: RunProgress.)
+function StateTitle({ run }) {
   return (
-    <div className="flex items-start justify-between gap-8" data-testid="run-header">
+    <div className="flex items-start justify-between gap-8">
       <div className="min-w-0">
         <PageTitle
           sub={
@@ -148,20 +149,26 @@ function ResultActions({ run }) {
 
 const STATUS_WORDS = { failed: "Failed" };
 
-function RunBody({ run, model, unit }) {
+// One page from the start of a run to its end: the empty floor of a waiting run stays, and the result is built on it.
+function RunBody({ run, model, unit, waiting }) {
   const status = run?.status ?? "unknown";
+  const floor = useRef(null); // the empty floor of the running page (lib/glideFloor.js)
   return (
     <div className="space-y-4">
-      {(status === "queued" || status === "running") && <RunProgress run={run} />}
+      {waiting && <RunProgress run={run} floor={floor} />}
 
-      {status === "failed" && <RunFailed run={run} />}
+      {status === "failed" && <RunFailed run={run} title={<StateTitle run={run} />} />}
 
-      {status === "succeeded" && model && <Result key={run.run_id} run={run} model={model} unit={unit} />}
+      {status !== "failed" && !model && !waiting && <StateTitle run={run} />}
+
+      {status === "succeeded" && model && !waiting && (
+        <Result key={run.run_id} run={run} model={model} unit={unit} floor={floor} />
+      )}
     </div>
   );
 }
 
-function Result({ run, model, unit }) {
+function Result({ run, model, unit, floor }) {
   const { selection, onSelect } = useSelection(model); // the one selection of the page (src/lib/selection.js)
   const inputTasks = run?.input?.tasks;
   const relations = useMemo(() => taskRelations(inputTasks), [inputTasks]);
@@ -178,7 +185,7 @@ function Result({ run, model, unit }) {
     find.current = false;
   }, [kept, selection]);
 
-  const { root, build, onDrawn, replay } = useBuild(run.run_id);
+  const { root, build, onDrawn, replay } = useBuild(run.run_id, floor);
 
   const line = { model, unit, selection, onSelect, relations, kept };
   const scene = { ...line, onDrawn, onReplay: replay };

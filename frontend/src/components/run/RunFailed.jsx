@@ -2,20 +2,24 @@ import { useCountdown } from "../../hooks/useCountdown.js";
 import { useRunInput } from "../../hooks/useRunInput.js";
 import { BUSY_PAUSE_S, useStartRun } from "../../hooks/useStartRun.js";
 import { errorText } from "../../lib/messages.js";
+import EmptyLine from "../line/EmptyLine.jsx";
 import StartProblem from "../StartProblem.jsx";
 import Button from "../ui/Button.jsx";
 import Message from "../ui/Message.jsx";
+import { WaitingLine } from "./RunProgress.jsx";
 
 // "The run failed" (docs/design-v2/screens/06-states): the reason in plain words, its code only under Details, then Edit and
-// Try again with the run's saved input.
-export default function RunFailed({ run }) {
+// Try again with the run's saved input. The page is the one of the running run: the empty floor stays, the message comes
+// where the progress was. title: the run's title with its state.
+export default function RunFailed({ run, title }) {
   const { body, unit, edit } = useRunInput(run);
   const [waitSeconds, startWait] = useCountdown();
   const [busySeconds, startBusy] = useCountdown(); // 429 too_many_active_runs: a short pause, no countdown
   const retry = useStartRun({ onRateLimited: startWait, onBusy: () => startBusy(BUSY_PAUSE_S) });
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <WaitingLine title={title} line={<EmptyLine />}>
+      <div className="flex flex-col gap-4">
       <Message
         tone="error"
         title="The run failed"
@@ -48,6 +52,7 @@ export default function RunFailed({ run }) {
         {body ? " Your input is saved with this run." : ""}
       </Message>
       <StartProblem waitSeconds={waitSeconds} error={retry.isError ? retry.error : null} tasks={body?.tasks} />
-    </div>
+      </div>
+    </WaitingLine>
   );
 }

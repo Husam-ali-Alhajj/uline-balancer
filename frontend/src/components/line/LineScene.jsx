@@ -242,7 +242,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
 
         <g aria-hidden="true" className={still ? "" : "pointer-events-auto"} {...mouse({ onClick: () => selection && onSelect(null) })}>
           <g transform={`translate(${dx} ${dy})`}>
-            {scene.floor.map((s, i) => <Shape key={i} shape={s} />)}
+            {scene.floor.map((s, i) => <Shape key={i} shape={s} floor />)}
             {scene.reach.map((r) => (
               <path
                 key={r.station}
@@ -254,12 +254,13 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
                 strokeDasharray={scene.mode === "small" ? "7 6" : "5 4"}
               />
             ))}
-            {scene.belt.map((s, i) => <Shape key={i} shape={s} />)}
-            {scene.arrows.map((pts, i) => <polygon key={i} points={points(pts)} fill={INK} />)}
+            {scene.belt.map((s, i) => <Shape key={i} shape={s} floor />)}
+            {scene.arrows.map((pts, i) => <polygon key={i} data-floor-detail="" points={points(pts)} fill={INK} />)}
             {!hasBoxes &&
               scene.stations.map((st) => (
                 <text
                   key={st.id}
+                  data-floor-detail=""
                   x={st.namePos[0]}
                   y={st.namePos[1] + 4.5}
                   textAnchor="middle"
@@ -413,10 +414,14 @@ export function Entrances({ scene, dx = 0, dy = 0, width }) {
   const hand = { fill: RED, className: "font-hand font-bold", fontSize: width < 860 ? 27 : 30 };
   return (
     <>
-      <text x={inLeft} y={inTop} {...hand}>Parts in</text>
-      <path d={pencilArrow(Math.min(Math.max(37, inX - 55), inX - 30), inY - 22, inX + 13, inY + 12, -8)} {...PENCIL} />
-      <text x={outX - 49} y={outY - 20} textAnchor="end" {...hand}>Parts out</text>
-      <path d={pencilArrow(outX + 13, outY + 12, outX - 43, outY - 18, -8)} {...PENCIL} />
+      <g data-entrance={`in,${inX},${inY}`}>
+        <text x={inLeft} y={inTop} {...hand}>Parts in</text>
+        <path d={pencilArrow(Math.min(Math.max(37, inX - 55), inX - 30), inY - 22, inX + 13, inY + 12, -8)} {...PENCIL} />
+      </g>
+      <g data-entrance={`out,${outX},${outY}`}>
+        <text x={outX - 49} y={outY - 20} textAnchor="end" {...hand}>Parts out</text>
+        <path d={pencilArrow(outX + 13, outY + 12, outX - 43, outY - 18, -8)} {...PENCIL} />
+      </g>
     </>
   );
 }
@@ -448,10 +453,12 @@ export function OperatorHatch({ n, points: shape }) {
   return d && <path d={d} stroke={INK} strokeWidth="1.2" opacity="0.7" />;
 }
 
-export function Shape({ shape }) {
+// floor: a part of the floor or the conveyor, which can glide from the empty line (lib/glideFloor.js).
+export function Shape({ shape, floor }) {
+  const mark = floor ? { "data-floor": points(shape.points) } : undefined;
   if (shape.type === "line") return <path d={`M${shape.a}L${shape.b}`} stroke={shape.stroke} strokeWidth={shape.sw} />;
-  if (shape.fill === "hatch") return <path d={hatchPath(shape.points, 7)} stroke={HATCH} strokeWidth="2.2" />;
-  return <polygon points={points(shape.points)} fill={shape.fill} stroke={shape.stroke} strokeWidth={shape.sw} strokeLinejoin="round" />;
+  if (shape.fill === "hatch") return <path {...mark} d={hatchPath(shape.points, 7)} stroke={HATCH} strokeWidth="2.2" />;
+  return <polygon {...mark} points={points(shape.points)} fill={shape.fill} stroke={shape.stroke} strokeWidth={shape.sw} strokeLinejoin="round" />;
 }
 
 // Small line: one task, its name on top.
