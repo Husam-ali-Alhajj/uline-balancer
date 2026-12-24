@@ -17,8 +17,13 @@ const LINE_FIELDS = {
   "production per day": "production_per_day",
 };
 
-// A problem with the file, in plain words for the drop zone.
-export class ImportProblem extends Error {}
+// A problem with the file, in plain words for the drop zone: a title, and what to do about it.
+export class ImportProblem extends Error {
+  constructor(message, title = "This file does not match the template") {
+    super(message);
+    this.title = title;
+  }
+}
 
 const text = (cell) => (cell === null || cell === undefined ? "" : String(cell).trim());
 const key = (cell) => text(cell).toLowerCase();
@@ -26,26 +31,29 @@ const key = (cell) => text(cell).toLowerCase();
 // Opens the file: { taskSheets: [{ sheet, data }], line: { working_time_per_day, ... } | null }.
 export async function readWorkbook(file) {
   if (!/\.xlsx$/i.test(file?.name ?? "")) {
-    throw new ImportProblem("This is not an .xlsx file. Save it from Excel as an .xlsx workbook and try again.");
+    throw new ImportProblem("Save it from Excel as an .xlsx workbook and try again.", "This is not an .xlsx file");
   }
   if (file.size > MAX_FILE_BYTES) {
-    throw new ImportProblem(`This file is ${(file.size / 1024 / 1024).toFixed(1)} MB; the limit is 1 MB.`);
+    throw new ImportProblem(
+      `It is ${(file.size / 1024 / 1024).toFixed(1)} MB and the limit is 1 MB. Remove what is not needed and try again.`,
+      "This file is too large",
+    );
   }
   // The Excel reader is loaded on first use, so it is not part of the app's first download.
   let readExcelFile;
   try {
     ({ default: readExcelFile } = await import("read-excel-file/browser"));
   } catch {
-    throw new ImportProblem("The Excel reader could not be loaded. Check your connection and try again.");
+    throw new ImportProblem("Check your connection and try again.", "The Excel reader could not be loaded");
   }
   let sheets;
   try {
     sheets = await readExcelFile(file, { worker: false });
   } catch {
-    throw new ImportProblem("This file could not be read as an .xlsx workbook.");
+    throw new ImportProblem("Open it in Excel, save it again as an .xlsx workbook and try again.", "This file could not be read");
   }
   const taskSheets = sheets.filter((s) => !NOT_TASK_SHEETS.includes(key(s.sheet)));
-  if (!taskSheets.length) throw new ImportProblem("This workbook has no task sheet.");
+  if (!taskSheets.length) throw new ImportProblem("It has no sheet with tasks. Add one, or download the template.");
   const lineSheet = sheets.find((s) => key(s.sheet) === "line");
   return { taskSheets, line: lineSheet ? readLine(lineSheet.data) : null };
 }
@@ -66,7 +74,7 @@ const isSeconds = (h) => /\(s\)|sec/.test(h);
 // One task sheet as form rows: { tasks: [{ name, time, predecessors }] (text), unit: "min" | "s" }.
 export function readTasks({ sheet, data }) {
   const rows = (data ?? []).filter((row) => row?.some((cell) => text(cell) !== ""));
-  if (!rows.length) throw new ImportProblem(`The sheet "${sheet}" is empty.`);
+  if (!rows.length) throw new ImportProblem(`The sheet "${sheet}" is empty. Add your tasks, or download the template.`);
 
   const header = rows[0].map(key);
   const taskCol = header.indexOf("task");
@@ -81,9 +89,12 @@ export function readTasks({ sheet, data }) {
   }
 
   const body = rows.slice(1);
-  if (!body.length) throw new ImportProblem(`The sheet "${sheet}" has column names but no tasks.`);
+  if (!body.length) throw new ImportProblem(`The sheet "${sheet}" has column names but no tasks. Add a row for each task.`);
   if (body.length > MAX_TASKS) {
-    throw new ImportProblem(`This sheet has ${body.length} tasks; the app allows at most ${MAX_TASKS}.`);
+    throw new ImportProblem(
+      `The sheet "${sheet}" has ${body.length} tasks and the limit is ${MAX_TASKS}. Choose a smaller sheet.`,
+      "This sheet has too many tasks",
+    );
   }
   const tasks = body.map((row) => {
     const predecessors = predCol < 0 ? "" : text(row[predCol]);

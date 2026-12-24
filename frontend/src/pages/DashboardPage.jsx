@@ -13,7 +13,10 @@ import Welcome from "../components/dashboard/Welcome.jsx";
 import { useDashboard } from "../hooks/useDashboard.js";
 import { useExampleRun } from "../hooks/useExampleRun.js";
 import { useHasHistory } from "../hooks/useRunList.js";
-import { GENERIC_ERROR } from "../lib/messages.js";
+import ListProblem from "../components/ListProblem.jsx";
+import Button from "../components/ui/Button.jsx";
+import Message from "../components/ui/Message.jsx";
+import { EmptyState } from "../components/ui/States.jsx";
 
 // The Dashboard (docs/design/Main.dc.html): KPIs and charts over the newest 12 succeeded runs (their details read
 // through toRunModel), the latest run's operator load, and the 5 most recent runs. Guests see the welcome content.
@@ -39,35 +42,13 @@ function Activity({ example }) {
   const { list, listQuery, runs, loadingDetails, skipped } = useDashboard();
 
   if (listQuery.isPending) return <LoadingLayout />;
-  if (listQuery.isError) {
-    return (
-      <Box>
-        <p role="alert" className="text-sm text-bad-text">
-          Can&apos;t load your runs: {listQuery.error?.message ?? GENERIC_ERROR}
-        </p>
-        <button
-          type="button"
-          disabled={listQuery.isFetching}
-          onClick={() => listQuery.refetch()}
-          className="btn mt-3 h-[34px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[14px] font-medium disabled:opacity-50"
-        >
-          Try again
-        </button>
-      </Box>
-    );
-  }
+  if (listQuery.isError) return <ListProblem query={listQuery} />;
   if (!list.length) {
     return (
       <>
-        <Box>
-          <p className="text-sm font-semibold">No runs yet</p>
-          <p className="mt-1 text-sm text-text-2">
-            Runs you start while signed in are saved and summarised here.{" "}
-            <Link to="/balance" className="font-medium text-teal underline">
-              Balance a line
-            </Link>
-          </p>
-        </Box>
+        <EmptyState title="No runs yet" className="max-w-2xl" actions={<Button variant="primary" to="/balance">Balance a line</Button>}>
+          Runs you start while signed in are saved and summarised here.
+        </EmptyState>
         <Welcome example={example} />
       </>
     );
@@ -81,9 +62,9 @@ function Activity({ example }) {
   return (
     <>
       {skipped > 0 && (
-        <p role="status" className="rounded border border-border bg-white px-3 py-2 text-sm text-text-2" data-testid="skipped-notice">
+        <Message tone="warning" className="w-fit" data-testid="skipped-notice">
           Some runs could not be loaded.
-        </p>
+        </Message>
       )}
       <KpiStrip runs={runs} listLength={list.length} loading={loadingDetails} />
       {charts ? (
@@ -100,9 +81,7 @@ function Activity({ example }) {
       ) : loadingDetails ? (
         <ChartSkeletons />
       ) : (
-        <Box>
-          <p className="text-sm text-text-2">No completed runs yet, so there is nothing to chart.</p>
-        </Box>
+        <EmptyState className="w-fit">No completed runs yet, so there is nothing to chart.</EmptyState>
       )}
       <RecentRuns list={list} modelsById={modelsById} loadingDetails={loadingDetails} />
     </>
@@ -156,8 +135,4 @@ function GuestDashboard({ example }) {
       )}
     </main>
   );
-}
-
-function Box({ children }) {
-  return <section className="card rounded-lg border border-border bg-white px-5 py-4">{children}</section>;
 }

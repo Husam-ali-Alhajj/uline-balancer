@@ -1,13 +1,12 @@
-import { Link } from "react-router-dom";
+import Button from "../components/ui/Button.jsx";
+import Message from "../components/ui/Message.jsx";
 
 export default function NotFoundPage() {
   return (
-    <main className="space-y-2">
-      <h1 className="page-title">Page not found</h1>
-      <p className="text-sm text-text-2">There is no page at this address.</p>
-      <Link to="/balance" className="text-sm font-medium text-teal underline">
-        Go to Balance a line
-      </Link>
+    <main>
+      <Message title="Page not found" className="max-w-2xl" actions={<Button variant="primary" to="/balance">Balance a line</Button>}>
+        There is no page at this address.
+      </Message>
     </main>
   );
 }

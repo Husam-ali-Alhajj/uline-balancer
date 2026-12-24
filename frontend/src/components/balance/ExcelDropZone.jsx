@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ImportProblem, readTasks, readWorkbook } from "../../lib/excelImport.js";
 import Button from "../ui/Button.jsx";
-import { FieldMessages, Select } from "../ui/Field.jsx";
+import { Select } from "../ui/Field.jsx";
 import Message from "../ui/Message.jsx";
 
 const TEMPLATE_URL = `${import.meta.env.BASE_URL}uline_template.xlsx`;
+const UNREADABLE = new ImportProblem("Open it in Excel, save it again and try again.", "This file could not be read");
 
 // The drop zone at the top of the tasks (docs/design-v2/screens/04-balance).
 // Flow: file -> (sheet picker when there are several task sheets) -> (ask before replacing) -> onImport.
@@ -50,7 +51,7 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
       if (taskCount > 0) setPending(imported);
       else apply(imported);
     } catch (err) {
-      setProblem(err instanceof ImportProblem ? err.message : "This sheet could not be read.");
+      setProblem(err instanceof ImportProblem ? err : UNREADABLE);
     }
   };
 
@@ -67,7 +68,7 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
         setSheetName(book.taskSheets[0].sheet);
       }
     } catch (err) {
-      setProblem(err instanceof ImportProblem ? err.message : "This file could not be read.");
+      setProblem(err instanceof ImportProblem ? err : UNREADABLE);
     }
   };
 
@@ -142,9 +143,17 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
         </div>
       )}
 
-      <div data-testid="import-problem" role="alert">
-        <FieldMessages errors={problem ? [problem] : null} />
-      </div>
+      {problem && (
+        <Message
+          tone="error"
+          title={problem.title}
+          className="mt-3"
+          data-testid="import-problem"
+          actions={<Button href={TEMPLATE_URL} download>Download template</Button>}
+        >
+          {problem.message}
+        </Message>
+      )}
       {notice && (
         <Message className="mt-3" data-testid="import-notice">
           {notice}

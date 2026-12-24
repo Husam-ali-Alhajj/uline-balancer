@@ -3,22 +3,24 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { signIn } from "../api/auth.js";
 import { useAuth } from "../auth/useAuth.js";
 import { useCountdown } from "../hooks/useCountdown.js";
+import Button from "../components/ui/Button.jsx";
+import Message from "../components/ui/Message.jsx";
 import logoFull from "../assets/logo/logo-full.svg";
 
-// Our API's sign-in errors in words (contracts/README.md). Anything else gets a general message.
+// Our API's sign-in errors in words (contracts/README.md): [what happened, what to do]. Anything else gets a general message.
 function describeError(error) {
   switch (error?.code) {
     case "invalid_credentials":
-      return "Wrong email or password";
+      return ["Wrong email or password", "Check both and try again."];
     case "auth_unavailable":
     case "network_error":
-      return "Can't reach the sign-in service";
+      return ["Can't reach the sign-in service", "Try again in a moment. You can also use the app as a guest."];
     case "sign_in_disabled":
-      return "Sign-in is not available right now.";
+      return ["Sign-in is not available right now", "You can use the app as a guest."];
     case "validation_error":
-      return "Enter a valid email address and a password of at most 128 characters.";
+      return ["Sign-in failed", "Enter a valid email address and a password of at most 128 characters."];
     default:
-      return "Sign-in failed. Try again.";
+      return ["Sign-in failed", "Please try again."];
   }
 }
 
@@ -36,7 +38,7 @@ export default function SignInPage() {
   const navigate = useNavigate();
   // Used only once signed in, so the fallback is the Dashboard.
   const from = internalPath(location.state?.from) ?? "/dashboard";
-  // Shown once: kept here, then removed from the history entry so a reload does not show it again.
+  // The session ended (AuthProvider). Shown once: kept here, then removed from the history entry so a reload does not show it again.
   const [notice] = useState(location.state?.message ?? null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,7 +56,9 @@ export default function SignInPage() {
       <main className="space-y-2">
         <img src={logoFull} alt="U-Line Balancer" className="mb-4 h-14 w-auto" />
         <h1 className="page-title">Sign in</h1>
-        <p className="text-sm text-text-2">Sign-in is not available here. You can use the app as a guest.</p>
+        <Message title="Sign-in is not available here" className="max-w-2xl" actions={<Button variant="primary" to="/balance">Balance a line</Button>}>
+          You can use the app as a guest. Guest runs are not saved.
+        </Message>
       </main>
     );
   }
@@ -82,9 +86,9 @@ export default function SignInPage() {
         <p className="mt-1.5 text-sm text-text-2">Save your runs and see them in History.</p>
       </div>
       {notice && (
-        <p role="status" className="rounded border border-border bg-white px-3 py-2 text-sm">
-          {notice}
-        </p>
+        <Message title="Your session ended" compact data-testid="session-ended">
+          Sign in again to go back to the page you were on.
+        </Message>
       )}
       <form onSubmit={submit} className="card space-y-4 rounded-lg border border-border bg-white p-6">
         <label className="block space-y-1 text-sm font-medium">
@@ -110,14 +114,16 @@ export default function SignInPage() {
           />
         </label>
         {waitSeconds > 0 ? (
-          <p role="alert" className="text-sm text-bad-text">
-            Too many sign-in attempts. Try again in {waitSeconds} s.
-          </p>
+          <Message title="Too many sign-in attempts" compact data-testid="sign-in-wait">
+            <span aria-live="off">
+              You can try again in <span className="num">{waitSeconds}</span> {waitSeconds === 1 ? "second" : "seconds"}.
+            </span>
+          </Message>
         ) : (
           error && (
-            <p role="alert" className="text-sm text-bad-text">
-              {error}
-            </p>
+            <Message tone="error" title={error[0]} compact data-testid="sign-in-error">
+              {error[1]}
+            </Message>
           )
         )}
         <button

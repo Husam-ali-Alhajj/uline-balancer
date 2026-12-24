@@ -1,5 +1,6 @@
 import { Component } from "react";
-import { Link } from "react-router-dom";
+import Button from "./ui/Button.jsx";
+import Message from "./ui/Message.jsx";
 
 // Safety net around the routes: a render error shows a message instead of a blank page.
 // resetKey (the current path) clears the error when the route changes.
@@ -21,21 +22,20 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="max-w-2xl space-y-3 rounded border border-red-300 bg-red-50 p-4 text-red-800" role="alert">
-        <p className="font-semibold">Something went wrong on this page.</p>
-        <div className="flex items-center gap-4">
-          {/* Also clears the error when the error page is the Dashboard itself (the path does not change). */}
-          <Link to="/" className="text-sm underline" onClick={() => this.setState({ error: null })}>
-            Back to the Dashboard
-          </Link>
-          <button
-            className="rounded border border-red-400 px-3 py-1 text-sm"
-            onClick={() => window.location.reload()}
-          >
-            Reload
-          </button>
-        </div>
-      </div>
+      <Message
+        tone="error"
+        title="Something went wrong on this page"
+        className="max-w-2xl"
+        actions={
+          <>
+            <Button variant="primary" onClick={() => window.location.reload()}>Reload the page</Button>
+            {/* Also clears the error when the error page is the Dashboard itself (the path does not change). */}
+            <Button to="/" onClick={() => this.setState({ error: null })}>Back to the Dashboard</Button>
+          </>
+        }
+      >
+        Reload the page, or go back to the Dashboard.
+      </Message>
     );
   }
 }

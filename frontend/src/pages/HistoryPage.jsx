@@ -3,7 +3,10 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth.js";
 import RunRow from "../components/history/RunRow.jsx";
 import { useHasHistory, useRunList } from "../hooks/useRunList.js";
-import { GENERIC_ERROR } from "../lib/messages.js";
+import ListProblem from "../components/ListProblem.jsx";
+import Button from "../components/ui/Button.jsx";
+import Message from "../components/ui/Message.jsx";
+import { EmptyState, Loading } from "../components/ui/States.jsx";
 
 // The History page (docs/design/History.dc.html): the signed-in user's runs from GET /runs, newest first.
 // The backend sends at most 50 runs and no total, so the pager is client-side and shows "50+" for a full list.
@@ -40,9 +43,9 @@ export default function HistoryPage() {
         </Link>
       </div>
       {notice && (
-        <p role="status" className="rounded border border-border bg-white px-3 py-2 text-sm" data-testid="history-notice">
+        <Message className="w-fit" data-testid="history-notice">
           {notice}
-        </p>
+        </Message>
       )}
       {!ready ? null : hasHistory ? <RunList /> : <GuestPrompt />}
     </main>
@@ -50,38 +53,17 @@ export default function HistoryPage() {
 }
 
 function RunList() {
-  const { data: runs, isPending, isError, error, refetch, isFetching } = useRunList();
+  const query = useRunList();
+  const { data: runs, isPending, isError } = query;
   const [page, setPage] = useState(0);
 
-  if (isPending) return <Box><p className="text-sm text-text-2">Loading your runs...</p></Box>;
-  if (isError) {
-    return (
-      <Box>
-        <p role="alert" className="text-sm text-bad-text">
-          Can&apos;t load your runs: {error?.message ?? GENERIC_ERROR}
-        </p>
-        <button
-          type="button"
-          disabled={isFetching}
-          onClick={() => refetch()}
-          className="btn mt-3 h-[34px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[14px] font-medium disabled:opacity-50"
-        >
-          Try again
-        </button>
-      </Box>
-    );
-  }
+  if (isPending) return <Loading>Loading your runs...</Loading>;
+  if (isError) return <ListProblem query={query} />;
   if (!runs?.length) {
     return (
-      <Box>
-        <p className="text-sm font-semibold">No runs yet</p>
-        <p className="mt-1 text-sm text-text-2">
-          Runs you start while signed in are saved here.{" "}
-          <Link to="/balance" className="font-medium text-teal underline">
-            Balance a line
-          </Link>
-        </p>
-      </Box>
+      <EmptyState title="No runs yet" className="max-w-2xl" actions={<Button variant="primary" to="/balance">Balance a line</Button>}>
+        Runs you start while signed in are saved here.
+      </EmptyState>
     );
   }
 
@@ -148,24 +130,18 @@ function GuestPrompt() {
   const { enabled } = useAuth();
   const location = useLocation();
   return (
-    <Box>
-      <p className="text-sm font-semibold">Sign in to see your saved runs</p>
-      <p className="mt-1 text-sm text-text-2">
-        {enabled ? "Runs started as a guest are not saved." : "Sign-in is not available right now, so runs are not saved."}
-      </p>
-      {enabled && (
-        <Link
-          to="/sign-in"
-          state={{ from: location.pathname }}
-          className="btn mt-3 inline-flex h-10 items-center rounded border border-teal bg-teal px-3.5 text-sm font-medium text-white"
-        >
-          Sign in
-        </Link>
-      )}
-    </Box>
+    <EmptyState
+      title="Sign in to see your saved runs"
+      className="max-w-2xl"
+      actions={
+        enabled ? (
+          <Button variant="primary" to="/sign-in" state={{ from: location.pathname }}>Sign in</Button>
+        ) : (
+          <Button variant="primary" to="/balance">Balance a line</Button>
+        )
+      }
+    >
+      {enabled ? "Runs started as a guest are not saved." : "Sign-in is not available right now, so runs are not saved."}
+    </EmptyState>
   );
-}
-
-function Box({ children }) {
-  return <section className="card rounded-lg border border-border bg-white px-5 py-4">{children}</section>;
 }

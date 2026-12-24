@@ -78,9 +78,9 @@ export default function ConvergenceChart({ convergence, ga }) {
 function stopText({ generationsRun, stopReason, stagnationLimit } = {}) {
   if (!Number.isFinite(generationsRun)) return "";
   if (stopReason === "stagnation") {
-    const why = Number.isFinite(stagnationLimit) ? `${stagnationLimit} in a row were no better` : "it no longer got better";
+    const why = stagnationLimit > 1 ? `${stagnationLimit} in a row were no better` : "it no longer got better";
     return `It stopped after ${generationsRun}, because ${why}.`;
   }
   if (stopReason === "time_limit") return `It stopped after ${generationsRun}, at the time limit.`;
-  return `It ran all ${generationsRun} generations.`;
+  return generationsRun === 1 ? "It ran 1 generation, the limit." : `It ran all ${generationsRun} generations.`;
 }

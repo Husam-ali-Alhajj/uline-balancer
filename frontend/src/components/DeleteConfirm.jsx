@@ -4,7 +4,7 @@ export default function DeleteConfirm({ deleting, error, onDelete, onCancel }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-3 text-[14px]" data-testid="delete-confirm">
       {error ? (
-        <span role="alert" className="text-bad-text">
+        <span role="alert" className="font-semibold text-pencil">
           {error.message ?? "The run could not be deleted."}
         </span>
       ) : (

@@ -49,7 +49,7 @@ export default function ReportPage() {
 
   let message = null;
   if (isPending) message = "Loading the run...";
-  else if (isError && isMissingRun(error)) message = "Run not found. It may have been deleted or belong to another account.";
+  else if (isError && isMissingRun(error)) message = "Run not found. It may have been deleted, or it belongs to another account.";
   else if (isError) message = error?.message ?? "The run could not be loaded.";
   else if (!model) message = "This run has no result, so there is no report.";
 

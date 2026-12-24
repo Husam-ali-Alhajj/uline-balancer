@@ -166,10 +166,6 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
   );
 
   const open = hint && !hasBoxes ? openPlace(stationOf(hint.station), stacks[hint.station], scene, dx, dy, width, height) : null;
-  const [inX, inY] = [scene.partsIn[0] + dx, scene.partsIn[1] + dy];
-  const [outX, outY] = [scene.partsOut[0] + dx, scene.partsOut[1] + dy];
-  const inText = Math.max(0, inX - 110);
-  const handSize = width < 860 ? 27 : 30;
   const label = `U-shaped line: ${model.operators.length} operators, each serving two opposite workstations on a conveyor`;
 
   return (
@@ -184,9 +180,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
         data-mode={scene.mode}
       >
         <defs>
-          <pattern id="line-belt" width="7" height="7" patternUnits="userSpaceOnUse">
-            <path d="M0 3.5H7" stroke={HATCH} strokeWidth="2.2" />
-          </pattern>
+          <BeltPattern />
           <OperatorPatterns />
           <marker id="line-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
             <path d="M0 0L10 5L0 10z" fill={RED} />
@@ -247,10 +241,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
             })}
           </g>
 
-          <text x={inText} y={inY - 38} fill={RED} className="font-hand font-bold" fontSize={handSize}>Parts in</text>
-          <path d={pencilArrow(Math.min(Math.max(37, inX - 55), inX - 30), inY - 22, inX + 13, inY + 12, -8)} {...PENCIL} />
-          <text x={outX - 49} y={outY - 20} textAnchor="end" fill={RED} className="font-hand font-bold" fontSize={handSize}>Parts out</text>
-          <path d={pencilArrow(outX + 13, outY + 12, outX - 43, outY - 18, -8)} {...PENCIL} />
+          <Entrances scene={scene} dx={dx} dy={dy} width={width} />
 
           {boxes.map((b) => (
             <g key={b.station.id} className={fade(keepsStation(b.station)) + hand} {...mouse({ onClick: click(b.station.id, { operator: b.station.n }) })}>
@@ -356,6 +347,27 @@ function tipPlace(hint, part, box, open, width) {
 
 const PENCIL = { fill: "none", stroke: RED, strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" };
 
+// "Parts in" and "Parts out" at the open end, with their arrows.
+export function Entrances({ scene, dx = 0, dy = 0, width }) {
+  const [inX, inY] = [scene.partsIn[0] + dx, scene.partsIn[1] + dy];
+  const [outX, outY] = [scene.partsOut[0] + dx, scene.partsOut[1] + dy];
+  const hand = { fill: RED, className: "font-hand font-bold", fontSize: width < 860 ? 27 : 30 };
+  return (
+    <>
+      <text x={Math.max(0, inX - 110)} y={inY - 38} {...hand}>Parts in</text>
+      <path d={pencilArrow(Math.min(Math.max(37, inX - 55), inX - 30), inY - 22, inX + 13, inY + 12, -8)} {...PENCIL} />
+      <text x={outX - 49} y={outY - 20} textAnchor="end" {...hand}>Parts out</text>
+      <path d={pencilArrow(outX + 13, outY + 12, outX - 43, outY - 18, -8)} {...PENCIL} />
+    </>
+  );
+}
+
+export const BeltPattern = () => (
+  <pattern id="line-belt" width="7" height="7" patternUnits="userSpaceOnUse">
+    <path d="M0 3.5H7" stroke={HATCH} strokeWidth="2.2" />
+  </pattern>
+);
+
 // A hand-drawn arrow from a to b, bent to one side.
 function pencilArrow(ax, ay, bx, by, bend) {
   const length = Math.hypot(bx - ax, by - ay);
@@ -395,7 +407,7 @@ function OperatorPatterns() {
   );
 }
 
-function Shape({ shape }) {
+export function Shape({ shape }) {
   if (shape.type === "line") return <path d={`M${shape.a}L${shape.b}`} stroke={shape.stroke} strokeWidth={shape.sw} />;
   const fill = shape.fill === "hatch" ? "url(#line-belt)" : shape.fill;
   return <polygon points={points(shape.points)} fill={fill} stroke={shape.stroke} strokeWidth={shape.sw} strokeLinejoin="round" />;
@@ -453,7 +465,7 @@ function StationStack({ stack, selected, mouseTask }) {
   );
 }
 
-function OperatorFigure({ operator: { at, scale, operator, light } }) {
+export function OperatorFigure({ operator: { at, scale, operator, light } }) {
   const [body, name] = light ? [CARD, INK] : [INK, PAPER];
   return (
     <g transform={`translate(${at})`}>

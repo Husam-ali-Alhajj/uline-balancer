@@ -32,6 +32,43 @@ export function toStations(operators) {
   return { stations: out, endCount, rows: N - endCount };
 }
 
+// The empty floor with the conveyor, and the helpers to draw on it. c: pixels per unit; oy: where the back corner is.
+function ground({ c, oy, Bx, Ly, mx, my }) {
+  const cy = c / 2, bz = 0.4 * c, ox = (Ly + my + 0.8) * c + 4;
+  const P = (x, y, z = 0) => [ox + (x - y) * c, oy + (x + y) * cy - z];
+  const poly = (pts, fill, extra = {}) => ({ type: 'poly', points: pts.map((p) => P(...p)), fill, stroke: INK, sw: 1.5, ...extra });
+  const line = (a, b, extra = {}) => ({ type: 'line', a: P(...a), b: P(...b), stroke: INK, sw: 1.5, ...extra });
+  const faces = (x, y, z, w, d, h) => ({
+    top: [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]],
+    left: [[x, y + d, z + h], [x + w, y + d, z + h], [x + w, y + d, z], [x, y + d, z]],
+    right: [[x + w, y, z + h], [x + w, y + d, z + h], [x + w, y + d, z], [x + w, y, z]],
+  });
+  const floor = [], belt = [];
+  const f = faces(-0.8, -0.8, -0.3 * c, Bx + 1 + mx + 0.8, Ly + my + 0.8, 0.3 * c);
+  floor.push(poly(f.left, FLOOR_EDGE), poly(f.right, INK), poly(f.top, FLOOR));
+  const slab = (x, y, w, d) => { const s = faces(x, y, 0, w, d, bz); belt.push(poly(s.top, PAPER), poly(s.top, 'hatch', { sw: 0 }), poly(s.left, PAPER), poly(s.right, INK)); };
+  slab(-0.3, 0, Bx + 1.3, 1); slab(Bx, 1, 1, Ly - 2); slab(-0.3, Ly - 1, Bx + 1.3, 1);
+  // The floor's corners on screen: open end, left, right and the lowest one (with the slab's thickness).
+  const corners = { top: P(-0.8, -0.8), left: P(-0.8, Ly + my, -0.3 * c), right: P(Bx + 1 + mx, -0.8, -0.3 * c), bottom: P(Bx + 1 + mx, Ly + my, -0.3 * c) };
+  return { P, bz, poly, line, faces, floor, belt, corners };
+}
+
+/** The line before it has a result: the empty conveyor, and the first `shown` of `count` white operators (count is the
+ *  line's minimum; docs/design-v2/screens/05-running). The places do not move while more operators come in. */
+export function emptyScene({ width, count = 0, shown = 0 }) {
+  const Bx = 9, Ly = 8, m = 0.8;
+  const c = (width - 8) / (Bx + Ly + 1 + 4 * m);
+  const { P, bz, floor, belt, corners } = ground({ c, oy: 70, Bx, Ly, mx: m, my: m });
+  const perRow = count <= 7 ? 7 : 9, rows = Math.max(1, Math.ceil(count / perRow));
+  const stepX = Math.min(3.2, 6.6 / Math.max(1, Math.min(count, perRow) - 1)), stepY = Math.min(1.7, 4.4 / Math.max(1, rows - 1));
+  const scale = (count <= 3 ? 1 : count <= 7 ? 0.75 : 0.6) * Math.max(0.8, Math.min(1, c / 38));
+  const objects = Array.from({ length: Math.min(shown, count) }, (_, i) => {
+    const x = 1 + (i % perRow) * stepX, y = 4 + (Math.floor(i / perRow) - (rows - 1) / 2) * stepY;
+    return { kind: 'operator', n: i + 1, operator: `W${i + 1}`, depth: x + y, at: P(x, y), scale, light: true };
+  }).sort((a, b) => a.depth - b.depth);
+  return { mode: 'small', width, height: Math.ceil(corners.bottom[1] + 8), floor, belt, objects, partsIn: P(-0.45, Ly - 0.5, bz), partsOut: P(-0.45, 0.5, bz) };
+}
+
 export function buildScene(model, { width, unit = 'min' } = {}) {
   const mode = sceneMode(model), C = model.cycleTime;
   const { stations, endCount, rows } = toStations(model.operators);
@@ -59,27 +96,13 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
   const mx = named ? 1.5 : small ? 0.8 : 2.3, my = named ? 1.5 : small ? 0.8 : 1.3;   // floor margin past the closed end and the front arm
   const extent = Bx + 1 + mx + 0.8 + Ly + my + 0.8;
   const W = small ? width : Math.max(width, extent * 22 + 8);   // names stay readable: a very long line gets wider than the page
-  const c = (W - 8) / extent, cy = c / 2;
+  const c = (W - 8) / extent;
   const fullH = small ? (blocks ? Math.min(21 * C, 175) : 168) * Math.min(1, c / 38) : (rows <= 6 ? 3.1 : 2.91) * c;   // height of a full cycle
-  const bz = 0.4 * c, ox = (Ly + my + 0.8) * c + 4;
   const tallestBack = Math.max(40, ...stations.filter((s) => s.side === 'back' && !s.atEnd).map((s) => (small ? Math.max(...s.tasks.map((t) => t.time)) : s.tasks.reduce((a, t) => a + t.time, 0)) / C * fullH));
   const oy = tallestBack + 44;
-  const P = (x, y, z = 0) => [ox + (x - y) * c, oy + (x + y) * cy - z];
+  const { P, bz, poly, line, faces, floor, belt, corners } = ground({ c, oy, Bx, Ly, mx, my });
   const H = Math.ceil(P(Bx + 1 + mx, Ly + my)[1] + 0.35 * c + 6);
-
-  const poly = (pts, fill, extra = {}) => ({ type: 'poly', points: pts.map((p) => P(...p)), fill, stroke: INK, sw: 1.5, ...extra });
-  const line = (a, b, extra = {}) => ({ type: 'line', a: P(...a), b: P(...b), stroke: INK, sw: 1.5, ...extra });
-  const faces = (x, y, z, w, d, h) => ({
-    top: [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]],
-    left: [[x, y + d, z + h], [x + w, y + d, z + h], [x + w, y + d, z], [x, y + d, z]],
-    right: [[x + w, y, z + h], [x + w, y + d, z + h], [x + w, y + d, z], [x + w, y, z]],
-  });
-  const floor = [], belt = [], objects = [];
-  // floor and conveyor
-  let f = faces(-0.8, -0.8, -0.3 * c, Bx + 1 + mx + 0.8, Ly + my + 0.8, 0.3 * c);
-  floor.push(poly(f.left, FLOOR_EDGE), poly(f.right, INK), poly(f.top, FLOOR));
-  const slab = (x, y, w, d) => { const s = faces(x, y, 0, w, d, bz); belt.push(poly(s.top, PAPER), poly(s.top, 'hatch', { sw: 0 }), poly(s.left, PAPER), poly(s.right, INK)); };
-  slab(-0.3, 0, Bx + 1.3, 1); slab(Bx, 1, 1, Ly - 2); slab(-0.3, Ly - 1, Bx + 1.3, 1);
+  const objects = [];
 
   // ---- closed end positions, front boxes first (nearest the front arm), then back boxes
   const step = Math.min(small ? 1.05 : endCount <= 2 ? 2.9 : 1.5, (Ly - 2.1) / Math.max(1, endSlots));
@@ -172,8 +195,6 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
     ...arrow(Bx + 0.5, Ly - 1.6, 0, -1), ...arrow(Bx + 0.5, 1.5, 0, -1),
     ...arrow(Bx / 2 + 0.6, 0.5, -1, 0), ...arrow(0.4, 0.5, -1, 0),
   ];
-  // The floor's corners on screen: open end, left, right and the lowest one (with the slab's thickness).
-  const corners = { top: P(-0.8, -0.8), left: P(-0.8, Ly + my, -0.3 * c), right: P(Bx + 1 + mx, -0.8, -0.3 * c), bottom: P(Bx + 1 + mx, Ly + my, -0.3 * c) };
   return { mode, blocks, nameSize: small || rows <= 6 ? 13 : 12, width: W, height: H, unit: c, floor, belt, arrows, corners, reach, objects, stations, partsIn: P(-0.45, Ly - 0.5, bz), partsOut: P(-0.45, 0.5, bz) };
 }
 

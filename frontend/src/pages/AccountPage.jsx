@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { signOut } from "../api/auth.js";
+import Button from "../components/ui/Button.jsx";
+import Message from "../components/ui/Message.jsx";
 import { useAuth } from "../auth/useAuth.js";
 import { useRunList } from "../hooks/useRunList.js";
 import { savedRunsLabel } from "../lib/dashboard.js";
@@ -29,12 +31,9 @@ export default function AccountPage() {
     return (
       <main className="space-y-4">
         <Header />
-        <p className="text-sm text-text-2">
-          Sign-in is not available here, so you are using the app as a guest.{" "}
-          <Link to="/balance" className="font-medium text-teal underline">
-            Balance a line
-          </Link>
-        </p>
+        <Message title="Sign-in is not available here" className="max-w-2xl" actions={<Button variant="primary" to="/balance">Balance a line</Button>}>
+          You can use the app as a guest. Guest runs are not saved.
+        </Message>
       </main>
     );
   }

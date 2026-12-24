@@ -8,7 +8,7 @@ import RunBlock from "../components/balance/RunBlock.jsx";
 import ServerSummary from "../components/balance/ServerSummary.jsx";
 import TasksPanel from "../components/balance/TasksPanel.jsx";
 import Button from "../components/ui/Button.jsx";
-import { FieldMessages } from "../components/ui/Field.jsx";
+import StartProblem from "../components/StartProblem.jsx";
 import { PageTitle } from "../components/ui/Section.jsx";
 import { useCountdown } from "../hooks/useCountdown.js";
 import { BUSY_PAUSE_S, useStartRun } from "../hooks/useStartRun.js";
@@ -97,8 +97,8 @@ export default function InputPage() {
         </div>
       </div>
       {exampleRun.isError && exampleRun.error?.code !== "rate_limited" && (
-        <div role="alert">
-          <FieldMessages errors={[exampleRun.error.message]} />
+        <div className="mt-5">
+          <StartProblem error={exampleRun.error} />
         </div>
       )}
 

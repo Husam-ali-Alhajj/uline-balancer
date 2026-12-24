@@ -1,31 +1,75 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { validateProblem } from "../../api/runs.js";
+import { useRunInput } from "../../hooks/useRunInput.js";
+import { formatDuration, runTitle } from "../../lib/format.js";
+import EmptyLine from "../line/EmptyLine.jsx";
 import { ProgressBar } from "../ui/LoadBar.jsx";
-import { Receipt } from "../ui/Receipt.jsx";
-import { Loading } from "../ui/States.jsx";
+import { Receipt, ReceiptRow } from "../ui/Receipt.jsx";
+import { PageTitle } from "../ui/Section.jsx";
 
-// A run in progress (docs/design-v2/screens/05-running), from real server values only:
-// progress.generation / progress.max_generations, and the time since started_at (no elapsed time without it).
-// The server first reports progress after about a second; until then a running run shows the empty bar.
+// A run that is waiting or in progress (docs/design-v2/screens/05-running), from real server values only:
+// progress.generation / progress.max_generations, the time since started_at, the saved input's stop setting, and the
+// cycle time and minimum operators from POST /validate with that input. What is not known yet is left out.
+// The server first reports progress after about a second; until then the bar is empty.
 export default function RunProgress({ run }) {
-  const generation = run?.progress?.generation ?? 0;
-  const max = run?.progress?.max_generations;
-  const startedAt = Date.parse(run?.started_at ?? "");
-  const hasStart = Number.isFinite(startedAt);
+  const { unit } = useRunInput(run);
+  const { data } = useQuery({
+    queryKey: ["run-instance", run.run_id],
+    queryFn: () => validateProblem(run.input),
+    enabled: Boolean(run.input),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const minimum = data?.instance?.min_stations;
+  const cycleTime = data?.instance?.cycle_time;
+  const tasks = run.input?.tasks?.length;
+
+  const queued = run.status === "queued";
+  const generation = run.progress?.generation ?? 0;
+  const max = run.progress?.max_generations;
+  const share = !queued && max > 0 ? Math.min(1, generation / max) : 0;
+  const patience = run.input?.ga_settings?.stagnation_limit;
+
+  const startedAt = Date.parse(run.started_at ?? "");
+  const hasStart = !queued && Number.isFinite(startedAt);
   const now = useNow(hasStart);
+  const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000)); // max(0, ...): the server clock may be a little ahead
 
-  if (run?.status === "queued") return <Loading>Waiting to start...</Loading>;
+  const facts = [runTitle(run)];
+  if (tasks) facts.push(`${tasks} ${tasks === 1 ? "task" : "tasks"}`);
+  if (Number.isFinite(cycleTime)) facts.push(`cycle time ${formatDuration(cycleTime, unit)}`);
 
-  const elapsed = Math.max(0, (now - startedAt) / 1000); // max(0, ...): the server clock may be a little ahead
   return (
-    <Receipt title="Balancing" className="max-w-xl" data-testid="run-progress">
-      <div className="p-[18px]">
-        <ProgressBar value={generation} max={max} label="Run progress" />
-        <div className="num mt-2.5 flex justify-between font-mono text-[14.5px] font-semibold">
-          <span>{max > 0 ? `Generation ${generation} of ${max}` : "Starting..."}</span>
-          {hasStart && <span>{elapsed.toFixed(1)} s elapsed</span>}
+    <div className="grid grid-cols-[minmax(0,1fr)_350px] items-start gap-11">
+      <div className="min-w-0">
+        <div data-testid="run-header">
+          <PageTitle sub={facts.join(", ")}>Balancing the line</PageTitle>
+        </div>
+        <div className="mt-2.5">
+          <EmptyLine count={minimum ?? 0} shown={Math.floor(share * (minimum ?? 0))} />
         </div>
       </div>
-    </Receipt>
+      <Receipt title={queued ? "Waiting" : "In progress"} className="mt-[92px]" data-testid="run-progress">
+        <div className="px-[18px] pb-[22px] pt-5">
+          <p role="status" className="mb-[18px] text-[30px] font-medium leading-9">
+            {queued ? "Waiting to start" : max > 0 ? "Trying different task orders" : "Starting..."}
+          </p>
+          <ProgressBar value={generation} max={queued ? undefined : max} label="Run progress" />
+          <div className="num mt-2.5 flex min-h-5 justify-between font-mono text-[14.5px] font-semibold leading-5">
+            <span>{!queued && max > 0 ? `Generation ${generation} of ${max}` : ""}</span>
+            {hasStart && <span data-testid="elapsed">{elapsed} s</span>}
+          </div>
+          {Number.isFinite(patience) && (
+            <p className="mt-[18px] text-[18px] leading-[26px] text-ink-muted">
+              It stops early when {patience} {patience === 1 ? "generation" : "generations"} in a row{" "}
+              {patience === 1 ? "brings" : "bring"} nothing better.
+            </p>
+          )}
+        </div>
+        {Number.isFinite(minimum) && <ReceiptRow label="Minimum operators">{minimum}</ReceiptRow>}
+      </Receipt>
+    </div>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useRun } from "../hooks/useRun.js";
+import { useRunInput } from "../hooks/useRunInput.js";
 import LineScene from "../components/line/LineScene.jsx";
 import ConvergenceChart from "../components/run/ConvergenceChart.jsx";
 import LoadChart, { LOAD_COLUMNS_FROM } from "../components/run/LoadChart.jsx";
@@ -21,7 +22,6 @@ import { Loading } from "../components/ui/States.jsx";
 import Tag from "../components/ui/Tag.jsx";
 import { taskRelations, toggle } from "../lib/selection.js";
 import { isWide, sceneMode } from "../lib/lineScene.js";
-import { formFromRequest, formFromSavedInput } from "../lib/taskForm.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
 // Fields: contracts/run_status.schema.json. A succeeded run is read only through toRunModel (src/lib/runModel.js).
@@ -35,9 +35,15 @@ export default function RunPage() {
 
   if (isError && isMissingRun(error)) {
     return (
-      <Page>
-        <Message tone="error" title="Run not found" className="max-w-2xl">
-          It may have been deleted or belong to another account.
+      <Page back={false}>
+        <Message
+          tone="error"
+          title="Run not found"
+          className="max-w-2xl"
+          data-testid="run-not-found"
+          actions={<Button variant="primary" to="/balance">Balance a line</Button>}
+        >
+          It may have been deleted, or it belongs to another account.
         </Message>
       </Page>
     );
@@ -45,13 +51,14 @@ export default function RunPage() {
 
   const model = run?.status === "succeeded" ? toRunModel(run) : null;
   const unit = resolveUnit(runUnit(runId), model?.cycleTime); // how this run's times are shown
+  const inProgress = run?.status === "queued" || run?.status === "running";
   return (
-    <Page back={!model}>
-      {run && !model && <RunHeader run={run} />}
+    <Page back={!model && !inProgress}>
+      {run && !model && !inProgress && <RunHeader run={run} />}
       {isError && (
-        <Message tone="error" title="Can't load the run" className="max-w-2xl">
-          {error?.message ?? GENERIC_ERROR}
-          {!isDone(run) ? " Still trying." : ""}
+        <Message tone="error" title="Can't load the run" className="max-w-2xl" data-testid="run-load-error">
+          {error?.code === "network_error" ? "The balancing engine can't be reached. Check your connection." : (error?.message ?? GENERIC_ERROR)}
+          {!isDone(run) ? " This page keeps trying." : ""}
         </Message>
       )}
       {run && <RunBody run={run} model={model} unit={unit} />}
@@ -67,7 +74,7 @@ function formatTime(iso) {
   return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-// The title of a run without a result: its state, and Delete when signed in.
+// The title of a failed run: its state, and Delete when signed in. (A run in progress has its own: RunProgress.)
 function RunHeader({ run }) {
   return (
     <div className="flex items-start justify-between gap-8" data-testid="run-header">
@@ -119,17 +126,11 @@ function ResultTitle({ model, unit }) {
 }
 
 // Under the receipt: Edit fills the form with this run's input, Export PDF opens the report; Delete when signed in.
-function ResultActions({ run, unit }) {
-  const navigate = useNavigate();
-  const { runInputs, setForm } = useBalanceStore();
-  const typed = runInputs[run.run_id]; // as sent from this tab; any other run has its saved input
-  const edit = () => {
-    setForm(typed ? formFromRequest(typed, unit) : formFromSavedInput(run.input, unit));
-    navigate("/balance");
-  };
+function ResultActions({ run }) {
+  const { edit } = useRunInput(run);
   return (
     <div className="mt-5 grid grid-cols-2 gap-3" data-testid="run-actions">
-      {(typed || run.input) && <Button aria-label="Edit and run again" title="Edit and run again" onClick={edit}>Edit</Button>}
+      {edit && <Button aria-label="Edit and run again" title="Edit and run again" onClick={edit}>Edit</Button>}
       {/* The report in a new tab, which prints itself. window.open keeps this tab's sessionStorage for the new
           tab, so the report can show the line settings of a run started here. */}
       <Button variant="primary" onClick={() => window.open(`/runs/${run.run_id}/report?print=1`, "_blank")}>
@@ -142,7 +143,7 @@ function ResultActions({ run, unit }) {
   );
 }
 
-const STATUS_WORDS = { queued: "Queued", running: "Running", succeeded: "Completed", failed: "Failed" };
+const STATUS_WORDS = { failed: "Failed" };
 
 function RunBody({ run, model, unit }) {
   const status = run?.status ?? "unknown";
@@ -175,7 +176,7 @@ function Result({ run, model, unit }) {
   const small = sceneMode(model) === "small";
   const columns = model.operators.length >= LOAD_COLUMNS_FROM; // the load chart and the tasks take the full width
   const title = <ResultTitle model={model} unit={unit} />;
-  const actions = <ResultActions run={run} unit={unit} />;
+  const actions = <ResultActions run={run} />;
   const load = <LoadChart key="load" {...line} small={small} />;
   const tasks = <TasksTable key="tasks" {...line} wide={columns} />;
   const advice = (
