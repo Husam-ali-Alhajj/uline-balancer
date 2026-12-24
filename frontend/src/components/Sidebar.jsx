@@ -12,7 +12,8 @@ export default function Sidebar() {
   const { pathname } = useLocation();
   const active = items.findIndex((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
   return (
-    <aside className="flex w-[264px] flex-none flex-col gap-7 bg-navy px-3.5 py-6 text-[#B7C4CE]">
+    // Stays in place while the page scrolls; scrolls by itself only in a window too short for it. Print is unchanged.
+    <aside className="sticky top-0 flex h-screen w-[264px] flex-none flex-col gap-7 overflow-y-auto bg-navy px-3.5 py-6 text-[#B7C4CE] print:static print:h-auto print:overflow-visible">
       <Link to="/dashboard" className="flex items-center gap-3 rounded px-2.5">
         <img src={logoMark} alt="" width="34" height="34" />
         <span className="text-[19px] font-semibold tracking-[-0.01em] text-white">U-Line Balancer</span>
