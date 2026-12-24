@@ -1,3 +1,5 @@
+import { formatDuration } from "./format.js";
+
 // Selection on the run page: null, { operator: n } or { task: name }. RunPage owns the one state; the diagram,
 // the operators table and (B.3.4) the load chart read it and call onSelect.
 
@@ -10,6 +12,15 @@ export const toggle = (current, next) =>
 
 export const isOperatorSelected = (selection, n) => selection?.operator === n;
 
+// "Operator W3 selected: 57 min work, 3 min idle, 95% load", or the selected task; null when nothing is selected.
+export function selectionText(operators, selection, unit) {
+  if (selection?.task !== undefined) return `Task ${selection.task} selected`;
+  const op = operators.find((o) => o.n === selection?.operator);
+  if (!op) return null;
+  const load = Math.round((op.loadPct ?? 0) * 100);
+  return `Operator ${op.label} selected: ${formatDuration(op.work, unit)} work, ${formatDuration(op.idle, unit)} idle, ${load}% load`;
+}
+
 // Enter or Space on a focusable item that is not a native button.
 export const onActivateKey = (handler) => (event) => {
   if (event.key === "Enter" || event.key === " ") {
@@ -19,7 +30,7 @@ export const onActivateKey = (handler) => (event) => {
   }
 };
 
-// Direct predecessors and successors from a request body's tasks (only when this tab stored the request).
+// Direct predecessors and successors from the tasks of the run's input.
 export function taskRelations(requestTasks) {
   if (!Array.isArray(requestTasks)) return null;
   const predecessors = {};

@@ -37,6 +37,13 @@
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .34 0 0 0 0 .2 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23g)' opacity='.42'/%3E%3C/svg%3E");
     }
   }
+  /* The line drawing (components/line): what is not selected fades. */
+  .line-part {
+    transition: opacity 220ms linear;
+  }
+  .line-dim {
+    opacity: 0.16;
+  }
   /* Shared parts (components/ui). */
   .section-rule {
     border-top: 1.5px solid rgba(29, 43, 74, 0.4);

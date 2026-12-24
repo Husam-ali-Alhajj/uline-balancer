@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useRun } from "../hooks/useRun.js";
 import UDiagram from "../components/UDiagram.jsx";
+import LineScene from "../components/line/LineScene.jsx";
 import ConvergenceChart from "../components/run/ConvergenceChart.jsx";
 import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
 import OperatorsTable from "../components/run/OperatorsTable.jsx";
@@ -20,6 +21,7 @@ import { PageTitle } from "../components/ui/Section.jsx";
 import { Loading } from "../components/ui/States.jsx";
 import Tag from "../components/ui/Tag.jsx";
 import { taskRelations, toggle } from "../lib/selection.js";
+import { sceneMode } from "../lib/lineScene.js";
 import { FULL_MAX_OPERATORS } from "../lib/uLayout.js";
 import { formFromRequest } from "../lib/taskForm.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
@@ -145,13 +147,12 @@ function Result({ run, model, unit }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [selection]);
-  // Predecessors and successors only when this tab holds the run's request.
-  const { runInputs } = useBalanceStore();
-  const requestTasks = runInputs[run?.run_id]?.tasks;
-  const relations = useMemo(() => taskRelations(requestTasks), [requestTasks]);
-  const diagram = model && (
-    <UDiagram operators={model.operators} unit={unit} selection={selection} onSelect={onSelect} relations={relations} />
-  );
+  const inputTasks = run?.input?.tasks;
+  const relations = useMemo(() => taskRelations(inputTasks), [inputTasks]);
+  const shared = { unit, selection, onSelect, relations };
+  const diagram =
+    model &&
+    (sceneMode(model) === "small" ? <LineScene model={model} {...shared} /> : <UDiagram operators={model.operators} {...shared} />);
   const loadChart = model && <OperatorLoadChart model={model} unit={unit} selection={selection} onSelect={onSelect} />;
   const recommendations = (
     <ResultRecommendations

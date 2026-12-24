@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatDuration } from "../lib/format.js";
-import { isOperatorSelected, onActivateKey } from "../lib/selection.js";
+import { isOperatorSelected, onActivateKey, selectionText } from "../lib/selection.js";
 import { layoutU } from "../lib/uLayout.js";
 import { Section } from "./ui/Section.jsx";
 
@@ -89,16 +89,11 @@ export default function UDiagram({ operators, selection, onSelect, relations, un
   );
 }
 
-// "Operator W3 selected: 57 min work, 3 min idle, 95% load" (Result board), or the selected task.
 function SelectionNote({ operators, selection, unit }) {
-  const op = operators.find((o) => o.n === selection?.operator);
-  let text = null;
-  if (op) text = `Operator ${op.label} selected: ${formatDuration(op.work, unit)} work, ${formatDuration(op.idle, unit)} idle, ${pctOf(op)}% load`;
-  if (selection?.task !== undefined) text = `Task ${selection.task} selected`;
   // Always rendered (one line, fixed height), so selecting never moves the diagram.
   return (
     <span className="truncate text-[17px] italic text-ink-muted" aria-live="polite" data-testid="selection-note">
-      {text ?? "\u00a0"}
+      {selectionText(operators, selection, unit) ?? "\u00a0"}
     </span>
   );
 }
