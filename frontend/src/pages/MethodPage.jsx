@@ -1,5 +1,5 @@
 import Card from "../components/dashboard/Card.jsx";
-import UDiagram from "../components/UDiagram.jsx";
+import LineScene from "../components/line/LineScene.jsx";
 import { formatDuration, num, pct } from "../lib/format.js";
 import { toRunModel } from "../lib/runModel.js";
 import exampleRun from "../mocks/fixtures/six_task.json"; // a saved real run, bundled as data (no mock API)
@@ -9,7 +9,7 @@ import exampleRun from "../mocks/fixtures/six_task.json"; // a saved real run, b
 // If a formula or a default changes there, change it here. The example values come from the six-task run.
 const model = toRunModel(exampleRun);
 const m = model.metrics;
-const DIAGRAM_W = 560;
+const DIAGRAM_W = 640;
 const names = (list) => list.map((op) => op.label).join(", ") || "None";
 const TIMES = exampleRun.result.solution.stations.flatMap((s) => s.tasks).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -123,8 +123,8 @@ export default function MethodPage() {
       </div>
 
       <Card title="1. The U-shaped line" note="Six-task example" testId="method-u-line">
-        <div className="grid grid-cols-[560px_minmax(0,1fr)] items-center gap-8 px-5 pb-4 pt-1">
-          <UDiagram operators={model.operators} report fixedWidth={DIAGRAM_W} />
+        <div className="grid grid-cols-[640px_minmax(0,1fr)] items-center gap-8 px-5 pb-4 pt-1">
+          <LineScene model={model} fixedWidth={DIAGRAM_W} />
           <div className="flex max-w-[68ch] flex-col gap-3">
             <Text>
               The line is bent into a U, so its start and end are close together. The <b>front</b> side is where parts

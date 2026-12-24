@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useRun } from "../hooks/useRun.js";
-import UDiagram from "../components/UDiagram.jsx";
 import LineScene from "../components/line/LineScene.jsx";
 import ConvergenceChart from "../components/run/ConvergenceChart.jsx";
 import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
 import OperatorsTable from "../components/run/OperatorsTable.jsx";
-import ResultReceipt from "../components/run/ResultReceipt.jsx";
+import ResultReceipt, { ResultRows } from "../components/run/ResultReceipt.jsx";
 import ResultRecommendations from "../components/run/ResultRecommendations.jsx";
 import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
@@ -21,8 +20,7 @@ import { PageTitle } from "../components/ui/Section.jsx";
 import { Loading } from "../components/ui/States.jsx";
 import Tag from "../components/ui/Tag.jsx";
 import { taskRelations, toggle } from "../lib/selection.js";
-import { sceneMode } from "../lib/lineScene.js";
-import { FULL_MAX_OPERATORS } from "../lib/uLayout.js";
+import { isWide } from "../lib/lineScene.js";
 import { formFromRequest } from "../lib/taskForm.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
@@ -149,10 +147,6 @@ function Result({ run, model, unit }) {
   }, [selection]);
   const inputTasks = run?.input?.tasks;
   const relations = useMemo(() => taskRelations(inputTasks), [inputTasks]);
-  const shared = { unit, selection, onSelect, relations };
-  const diagram =
-    model &&
-    (sceneMode(model) === "small" ? <LineScene model={model} {...shared} /> : <UDiagram operators={model.operators} {...shared} />);
   const loadChart = model && <OperatorLoadChart model={model} unit={unit} selection={selection} onSelect={onSelect} />;
   const recommendations = (
     <ResultRecommendations
@@ -165,6 +159,7 @@ function Result({ run, model, unit }) {
   );
   const convergence = <ConvergenceChart convergence={model?.convergence ?? []} />;
   if (!model) return null;
+  const line = { model, unit, selection, onSelect, relations };
   const workersWarning = workersResultWarning(model.metrics.workers, model.numStations);
   return (
     <div className="flex flex-col gap-7">
@@ -173,12 +168,20 @@ function Result({ run, model, unit }) {
           {workersWarning}
         </Message>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)_350px] items-start gap-11">
-        {diagram}
-        <ResultReceipt model={model} unit={unit} />
-      </div>
+      {isWide(model) ? (
+        <LineScene
+          {...line}
+          corner={<div className="w-[350px]"><ResultReceipt model={model} unit={unit} rows={false} /></div>}
+          foot={<div className="w-[320px] border-b border-rule [&>div]:px-0"><ResultRows model={model} unit={unit} /></div>}
+        />
+      ) : (
+        <div className="grid grid-cols-[minmax(0,1fr)_350px] items-start gap-11">
+          <LineScene {...line} />
+          <ResultReceipt model={model} unit={unit} />
+        </div>
+      )}
       {/* Above 8 operators the load chart needs the full width. */}
-      {model.operators.length <= FULL_MAX_OPERATORS ? (
+      {model.operators.length <= 8 ? (
         <>
           <div className="grid grid-cols-2 items-start gap-14">
             {loadChart}

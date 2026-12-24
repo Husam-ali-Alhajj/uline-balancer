@@ -8,10 +8,10 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // The result in numbers (docs/design-v2/screens/01-result-small), from the run model (src/lib/runModel.js).
 // unit: "min" or "s", how times are shown (the smoothness index and idle-time variation are times too).
-export default function ResultReceipt({ model, unit }) {
+// rows={false}: without the list of metrics (a wide line shows them in the other corner, as ResultRows).
+export default function ResultReceipt({ model, unit, rows = true }) {
   const { metrics, minStations } = model;
   const operators = model.operators.length;
-  const available = formatDuration(operators * model.cycleTime, unit);
   return (
     <Receipt title="Result" data-testid="metric-cards">
       <ReceiptCount
@@ -34,6 +34,21 @@ export default function ResultReceipt({ model, unit }) {
         </span>
         efficiency
       </div>
+      {rows && <ResultRows model={model} unit={unit} />}
+      {Number.isFinite(minStations) && (
+        <div className="border-t border-rule pb-[30px] pt-[26px] text-center">
+          <ResultSeal operators={operators} minimum={minStations} />
+        </div>
+      )}
+    </Receipt>
+  );
+}
+
+export function ResultRows({ model, unit }) {
+  const { metrics } = model;
+  const available = formatDuration(model.operators.length * model.cycleTime, unit);
+  return (
+    <>
       <ReceiptRow label="Work">
         {formatDuration(model.totalWork, unit)} of {available}
       </ReceiptRow>
@@ -46,12 +61,7 @@ export default function ResultReceipt({ model, unit }) {
       )}
       {"gap_to_minimum" in metrics && <ReceiptRow label="Gap to minimum">{pct(metrics.gap_to_minimum)}</ReceiptRow>}
       <WorkersRow workers={metrics.workers} />
-      {Number.isFinite(minStations) && (
-        <div className="border-t border-rule pb-[30px] pt-[26px] text-center">
-          <ResultSeal operators={operators} minimum={minStations} />
-        </div>
-      )}
-    </Receipt>
+    </>
   );
 }
 

@@ -5,7 +5,7 @@ import { LoadLegend } from "../components/OperatorFlags.jsx";
 import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
 import StationTable from "../components/StationTable.jsx";
-import UDiagram from "../components/UDiagram.jsx";
+import LineScene from "../components/line/LineScene.jsx";
 import logoFull from "../assets/logo/logo-full.svg";
 import { useRunDetail } from "../hooks/useRunDetail.js";
 import { formatDuration, num, resolveUnit, shortId } from "../lib/format.js";
@@ -15,7 +15,7 @@ import { baselineLine } from "../lib/workers.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
 // The PDF report (docs/design/Report.dc.html): /runs/:runId/report, outside the app shell. Page 1: header,
-// Summary, Inputs and the U diagram; page 2 (Analysis): the load chart, recommendations and the Operators table.
+// Summary, Inputs and the line drawing; page 2 (Analysis): the load chart, recommendations and the Operators table.
 // The browser's own print dialog makes the PDF ("Save as PDF"); the print rules are in src/index.css (.report).
 // Opened by Export PDF with ?print=1, it prints itself once everything is drawn.
 
@@ -27,7 +27,9 @@ const PAGE_H = 1025;
 const FIT_SAFETY_PX = 6;
 const CHART_H = 220;
 const MONO = "font-mono";
-const PRINT_FONTS = ["400", "500", "600"].flatMap((w) => [`${w} 12px 'IBM Plex Sans'`, `${w} 12px 'IBM Plex Mono'`]);
+const PRINT_FONTS = ["400", "500", "600"]
+  .flatMap((w) => [`${w} 12px 'IBM Plex Sans'`, `${w} 12px 'IBM Plex Mono'`])
+  .concat("600 18px 'Newsreader Variable'", "700 27px Caveat"); // the last two: the line drawing
 
 export default function ReportPage() {
   const { runId } = useParams();
@@ -100,7 +102,7 @@ export default function ReportPage() {
                 className="report-diagram"
                 style={maxHeight ? { "--diagram-max-h": `${maxHeight}px` } : undefined}
               >
-                <UDiagram operators={model.operators} unit={unit} report fixedWidth={CONTENT_W} />
+                <LineScene model={model} unit={unit} fixedWidth={CONTENT_W} />
               </div>
             </Section>
           </Sheet>
@@ -178,7 +180,7 @@ function useDiagramFit(runId) {
     const measure = () => {
       const sheet = sheetRef.current;
       const box = diagramRef.current;
-      const svg = box?.querySelector('svg[role="group"]');
+      const svg = box?.querySelector("svg");
       if (!sheet || !svg) return;
       const contentTop = sheet.getBoundingClientRect().top + parseFloat(getComputedStyle(sheet).paddingTop);
       const svgRect = svg.getBoundingClientRect();

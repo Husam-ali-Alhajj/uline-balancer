@@ -171,22 +171,6 @@
     background: linear-gradient(90deg, #e9eff0 30%, #f5f8f8 50%, #e9eff0 70%) 0 0 / 300% 100%;
     animation: shimmer 1.6s linear infinite;
   }
-  /* The U diagram: only when it can be used (.u-focus), never in the report. */
-  .u-focus[data-hub] > circle,
-  .u-focus[data-station] > rect {
-    transition: filter 160ms ease-out;
-  }
-  .u-focus[data-hub]:hover > circle,
-  .u-focus[data-station]:hover > rect {
-    filter: brightness(1.25);
-  }
-  .u-focus[data-hub] > .u-ring,
-  .u-focus[data-station] > .u-ring {
-    transition: filter 160ms ease-out, stroke-opacity 200ms ease-out;
-  }
-  .u-fade {
-    animation: fade-in 200ms ease-out;
-  }
   @media (prefers-reduced-motion: no-preference) {
     .btn:active:not(:disabled) {
       transform: scale(0.98);
@@ -228,7 +212,7 @@
   }
 }
 /* The diagram fills the rest of page 1 (ReportPage measures it); the svg keeps its proportions. */
-.report-diagram svg[role="group"] {
+.report-diagram svg {
   max-height: var(--diagram-max-h, none);
 }
 /* The report's Operators table: shorter rows and narrower gaps than on the run page, so long tables fit fewer pages. */
@@ -276,11 +260,6 @@
   from {
     opacity: 0;
     transform: translateY(8px);
-  }
-}
-@keyframes fade-in {
-  from {
-    opacity: 0;
   }
 }
 @keyframes shimmer {

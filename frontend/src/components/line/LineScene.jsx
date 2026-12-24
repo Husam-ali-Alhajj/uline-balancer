@@ -1,62 +1,97 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatDuration } from "../../lib/format.js";
-import { CARD, HATCH, INK, MUTED, PAPER, RED, bounds, boxHeight, boxWidth, buildScene, placeBoxes } from "../../lib/lineScene.js";
+import {
+  BOX_ROWS, CARD, HATCH, INK, MUTED, PAPER, RED,
+  bounds, boxHeight, boxWidth, buildScene, designWidth, isWide, placeBoxes, sceneMode,
+} from "../../lib/lineScene.js";
 import { onActivateKey, selectionText } from "../../lib/selection.js";
 
-// The 3D drawing of a small line (docs/design-v2/screens/01-result-small), from the run model. Geometry:
-// src/lib/lineScene.js; the width is the measured width of the container, so text keeps its size.
-// Selection (RunPage): an operator or a station box selects the operator, a stack or a row in a box selects the task;
+// The 3D drawing of a line (docs/design-v2/screens/01 to 03), from the run model. Geometry: src/lib/lineScene.js; the
+// width is the measured width of the container, so text keeps its size.
+// Small lines have one stack per task and a box for each station. Large lines have one stack per station; its box opens
+// when the station is pointed at or has the focus, and operators marked High idle are white.
+// Selection (RunPage): an operator or a station selects the operator, a task on a stack or in a box selects the task;
 // everything else fades, and red lines go to the tasks before and after a selected task.
 // Two layers: the drawing, painted back to front, takes the mouse; above it, invisible buttons in reading order
 // (W1, its stations, their tasks, then W2) take the keyboard and screen readers.
-const MAX_W = 900;
+// corner, foot: what the page puts in the upper right and lower left corners of a wide drawing.
+// fixedWidth: a still picture of this width (Dashboard, Method, the PDF): nothing to select, larger lines scaled down.
 const TIP_W = 230;
 const pctOf = (op) => Math.round((op.loadPct ?? 0) * 100);
 const shorten = (name, max) => (name.length <= max ? name : `${name.slice(0, max - 1)}…`);
 const listWords = (items) => (items?.length ? items.join(", ") : "none");
 const points = (pts) => pts.map((p) => p.join(",")).join(" ");
 const clamp = (x, low, high) => Math.min(Math.max(x, low), Math.max(low, high));
+const toRect = (b, dx, dy) => ({ x: b.x0 + dx, y: b.y0 + dy, w: b.x1 - b.x0, h: b.y1 - b.y0 });
 
-export default function LineScene({ model, unit, selection, onSelect, relations }) {
+function makeDrawing(model, unit, width, cards) {
+  // Around a small line there is room for "Parts in" and the boxes.
+  const scene = buildScene(model, { width: sceneMode(model) === "small" ? width * 0.9124 : width, unit });
+  const full = Math.max(width, Math.ceil(scene.width));
+  return { scene, width: full, ...placeBoxes(scene, full, cards) };
+}
+
+export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, corner, foot, fixedWidth = 0 }) {
   const frame = useRef(null);
-  const [width, setWidth] = useState(0);
+  const cornerRef = useRef(null);
+  const footRef = useRef(null);
+  const [size, setSize] = useState(null); // { width, corner, foot }, measured
+
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.min(MAX_W, Math.floor(entry.contentRect.width))));
-    observer.observe(frame.current);
+    if (fixedWidth) return undefined;
+    const measure = () => {
+      const of = (el) => (el ? { w: el.offsetWidth, h: el.offsetHeight } : undefined);
+      setSize({ width: Math.floor(frame.current.clientWidth), corner: of(cornerRef.current), foot: of(footRef.current) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    [frame.current, cornerRef.current, footRef.current].forEach((el) => el && observer.observe(el));
     return () => observer.disconnect();
-  }, []);
+  }, [fixedWidth]);
 
+  const still = fixedWidth > 0;
   const drawing = useMemo(() => {
-    if (!width) return null;
-    const scene = buildScene(model, { width: width * 0.9124, unit }); // the rest is room for "Parts in" and the boxes
-    return { scene, ...placeBoxes(scene, width) };
-  }, [model, unit, width]);
+    if (still) return makeDrawing(model, unit, sceneMode(model) === "small" ? fixedWidth : designWidth(model));
+    return size && makeDrawing(model, unit, isWide(model) ? size.width : Math.min(size.width, designWidth(model)), size);
+  }, [model, unit, still, fixedWidth, size]);
 
+  const picture = drawing && (
+    <Drawing {...drawing} still={still} model={model} unit={unit} selection={selection} onSelect={onSelect} relations={relations} />
+  );
+  if (still) {
+    return (
+      <div style={{ maxWidth: fixedWidth }} data-testid="line-scene">
+        {picture}
+      </div>
+    );
+  }
+  const scrolls = drawing && drawing.width > size.width;
   return (
     <section aria-label="Line layout" className="min-w-0" data-testid="line-scene">
-      <div ref={frame} className="relative">
-        {drawing && (
-          <Drawing
-            {...drawing}
-            width={width}
-            model={model}
-            unit={unit}
-            selection={selection}
-            onSelect={onSelect}
-            relations={relations}
-          />
-        )}
+      <div ref={frame} className={scrolls ? "overflow-x-auto" : ""}>
+        <div className="relative" style={drawing ? { width: drawing.width } : undefined}>
+          {corner && <div ref={cornerRef} className="absolute right-0 top-0">{corner}</div>}
+          {foot && <div ref={footRef} className="absolute bottom-0 left-0">{foot}</div>}
+          {picture}
+        </div>
       </div>
       <p className="mt-2.5 min-h-6 text-[17px] italic leading-6 text-ink-muted" aria-live="polite" data-testid="selection-note">
-        {selectionText(model.operators, selection, unit) ??
-          (drawing?.scene.blocks ? "Each block is one minute of work." : "The height of a stack is its share of the cycle time.")}
+        {selectionText(model.operators, selection, unit) ?? sceneNote(model, drawing?.scene)}
       </p>
     </section>
   );
 }
 
-function Drawing({ scene, boxes, dx, dy, height, width, model, unit, selection, onSelect, relations }) {
-  const [hint, setHint] = useState(null); // under the pointer or focus: { task, x, y } or { station }
+function sceneNote(model, scene) {
+  if (sceneMode(model) === "small") {
+    return scene?.blocks ? "Each block is one minute of work." : "The height of a stack is its share of the cycle time.";
+  }
+  const white = model.operators.some((op) => op.isHighIdle) ? " White operators have more than 20% free time." : "";
+  return `Each stack is a station with its tasks. A taller stack uses more of the cycle.${white}`;
+}
+
+function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, selection, onSelect, relations }) {
+  const [hint, setHint] = useState(null); // under the pointer or focus: { station } or { station, task }
   const buttons = useRef({}); // the invisible button of each part, by name
 
   const stationOf = (id) => scene.stations.find((s) => s.id === id);
@@ -67,27 +102,26 @@ function Drawing({ scene, boxes, dx, dy, height, width, model, unit, selection, 
   const activeOperator = selection?.operator ?? (task !== undefined ? taskStation(task)?.n : undefined);
   const keptTasks = task !== undefined ? new Set([task, ...before, ...after]) : null;
   const keepsOperator = (n) => !selection || n === activeOperator;
-  const keepsTask = (name, n) => (keptTasks ? keptTasks.has(name) : keepsOperator(n));
-  const keepsStation = (st) => st.tasks.some((t) => keepsTask(t.name, st.n));
+  const keepsTasks = (names, n) => (keptTasks ? names.some((name) => keptTasks.has(name)) : keepsOperator(n));
+  const keepsStation = (st) => keepsTasks(st.tasks.map((t) => t.name), st.n);
   const fade = (kept) => `line-part${kept ? "" : " line-dim"}`;
 
-  const stacks = useMemo(
-    () =>
-      Object.fromEntries(
-        scene.objects
-          .filter((o) => o.kind === "stack")
-          .map((o) => {
-            const b = bounds(o);
-            return [o.tasks[0], { x: b.x0 + dx, y: b.y0 + dy, w: b.x1 - b.x0, h: b.y1 - b.y0 }];
-          }),
-      ),
-    [scene, dx, dy],
-  );
-  const showTask = (name) => {
-    const s = stacks[name];
-    setHint({ task: name, x: s.x + s.w / 2, y: s.y + s.h + 6 });
-  };
+  // Where things are in the drawing: the stacks of a station together, and each task's part.
+  const { parts, stacks } = useMemo(() => {
+    const result = { parts: {}, stacks: {} };
+    for (const o of scene.objects) {
+      if (o.kind !== "stack") continue;
+      for (const p of o.parts) result.parts[p.task] = { rect: toRect(bounds(p), dx, dy), at: [p.at[0] + dx, p.at[1] + dy], points: p.points };
+      const r = toRect(bounds(o), dx, dy);
+      const s = result.stacks[o.station] ?? r;
+      const [x, y] = [Math.min(r.x, s.x), Math.min(r.y, s.y)];
+      result.stacks[o.station] = { x, y, w: Math.max(r.x + r.w, s.x + s.w) - x, h: Math.max(r.y + r.h, s.y + s.h) - y };
+    }
+    return result;
+  }, [scene, dx, dy]);
+
   const hasBoxes = boxes.length > 0;
+  const showTask = (name, y) => setHint({ station: taskStation(name).id, task: name, y });
   const showStation = (id) => setHint(hasBoxes ? null : { station: id });
   // Leaving a part with the mouse: a station's box stays open while its button has the focus.
   const leave = () => {
@@ -100,7 +134,12 @@ function Drawing({ scene, boxes, dx, dy, height, width, model, unit, selection, 
     buttons.current[key]?.focus({ preventScroll: true });
     onSelect(next);
   };
-  const mouseTask = (name) => ({ onClick: click(`task ${name}`, { task: name }), onMouseEnter: () => showTask(name), onMouseLeave: leave });
+  const mouse = (props) => (still ? {} : props);
+  const mouseTask = (name, y) =>
+    mouse({ onClick: click(`task ${name}`, { task: name }), onMouseEnter: () => showTask(name, y), onMouseLeave: leave });
+  const mouseStation = (st) =>
+    mouse({ onClick: click(st.id, { operator: st.n }), onMouseEnter: () => showStation(st.id), onMouseLeave: leave });
+  const hand = still ? "" : " cursor-pointer";
 
   // The invisible buttons. rect: the part's place, which also gives the focus ring its size.
   const button = (key, rect, { label, pressed, next, onFocus, ...data }) => (
@@ -124,15 +163,24 @@ function Drawing({ scene, boxes, dx, dy, height, width, model, unit, selection, 
     </g>
   );
 
-  const open = hint?.station && stationOf(hint.station);
+  const open = hint && !hasBoxes ? openPlace(stationOf(hint.station), stacks[hint.station], scene, dx, dy, width, height) : null;
   const [inX, inY] = [scene.partsIn[0] + dx, scene.partsIn[1] + dy];
   const [outX, outY] = [scene.partsOut[0] + dx, scene.partsOut[1] + dy];
   const inText = Math.max(0, inX - 110);
   const handSize = width < 860 ? 27 : 30;
+  const label = `U-shaped line: ${model.operators.length} operators, each serving two opposite workstations on a conveyor`;
 
   return (
     <>
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={`U-shaped line: ${model.operators.length} operators, each serving two opposite workstations on a conveyor`} className="block" data-mode={scene.mode}>
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        role={still ? "img" : "group"}
+        aria-label={label}
+        className={`pointer-events-none relative block ${still ? "h-auto w-full" : ""}`}
+        data-mode={scene.mode}
+      >
         <defs>
           <pattern id="line-belt" width="7" height="7" patternUnits="userSpaceOnUse">
             <path d="M0 3.5H7" stroke={HATCH} strokeWidth="2.2" />
@@ -143,7 +191,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, model, unit, selection, 
           </marker>
         </defs>
 
-        <g aria-hidden="true">
+        <g aria-hidden="true" className={still ? "" : "pointer-events-auto"}>
           <g transform={`translate(${dx} ${dy})`}>
             {scene.floor.map((s, i) => <Shape key={i} shape={s} />)}
             {scene.reach.map((r) => (
@@ -152,8 +200,8 @@ function Drawing({ scene, boxes, dx, dy, height, width, model, unit, selection, 
                 className={fade(keptTasks ? keepsStation(stationOf(r.station)) && r.n === activeOperator : keepsOperator(r.n))}
                 d={`M${r.a}L${r.b}`}
                 stroke={INK}
-                strokeWidth="2.2"
-                strokeDasharray="7 6"
+                strokeWidth={scene.mode === "small" ? 2.2 : 1.7}
+                strokeDasharray={scene.mode === "small" ? "7 6" : "5 4"}
               />
             ))}
             {scene.belt.map((s, i) => <Shape key={i} shape={s} />)}
@@ -165,117 +213,143 @@ function Drawing({ scene, boxes, dx, dy, height, width, model, unit, selection, 
                   x={st.namePos[0]}
                   y={st.namePos[1] + 4.5}
                   textAnchor="middle"
-                  className={`${fade(keepsStation(st))} cursor-pointer font-mono text-[13px] font-semibold`}
+                  className={`${fade(keepsStation(st))}${hand} font-mono font-bold`}
+                  fontSize={scene.nameSize}
                   fill={INK}
-                  onClick={click(st.id, { operator: st.n })}
-                  onMouseEnter={() => showStation(st.id)}
-                  onMouseLeave={leave}
+                  {...mouseStation(st)}
                 >
                   {st.id}
                 </text>
               ))}
-            {scene.objects.map((o) =>
-              o.kind === "operator" ? (
-                <g key={o.operator} className={`${fade(keepsOperator(o.n))} cursor-pointer`} onClick={click(o.operator, { operator: o.n })}>
-                  <OperatorFigure operator={o} />
+            {scene.objects.map((o) => {
+              if (o.kind === "operator") {
+                return (
+                  <g key={o.operator} className={fade(keepsOperator(o.n)) + hand} {...mouse({ onClick: click(o.operator, { operator: o.n }) })}>
+                    <OperatorFigure operator={o} />
+                  </g>
+                );
+              }
+              const names = o.parts.map((p) => p.task);
+              if (scene.mode === "small") {
+                return (
+                  <g key={names[0]} className={fade(keepsTasks(names, o.n)) + hand} {...mouseTask(names[0])}>
+                    <TaskStack stack={o} />
+                  </g>
+                );
+              }
+              return (
+                <g key={o.station} className={fade(keepsTasks(names, o.n)) + hand} {...mouseStation(stationOf(o.station))}>
+                  <StationStack stack={o} selected={task} mouseTask={mouseTask} />
                 </g>
-              ) : (
-                <g key={o.tasks[0]} className={`${fade(keepsTask(o.tasks[0], o.n))} cursor-pointer`} {...mouseTask(o.tasks[0])}>
-                  <Stack stack={o} />
-                </g>
-              ),
-            )}
+              );
+            })}
           </g>
 
           <text x={inText} y={inY - 38} fill={RED} className="font-hand font-bold" fontSize={handSize}>Parts in</text>
-          <path d={pencilArrow(Math.max(37, inX - 55), inY - 22, inX + 13, inY + 12, -8)} {...PENCIL} />
+          <path d={pencilArrow(Math.min(Math.max(37, inX - 55), inX - 30), inY - 22, inX + 13, inY + 12, -8)} {...PENCIL} />
           <text x={outX - 49} y={outY - 20} textAnchor="end" fill={RED} className="font-hand font-bold" fontSize={handSize}>Parts out</text>
           <path d={pencilArrow(outX + 13, outY + 12, outX - 43, outY - 18, -8)} {...PENCIL} />
 
           {boxes.map((b) => (
-            <g key={b.station.id} className={fade(keepsStation(b.station))}>
-              <polyline points={points(b.leader)} fill="none" stroke={MUTED} strokeWidth="1.5" pointerEvents="none" />
-              <circle cx={b.leader[2][0]} cy={b.leader[2][1]} r="4.5" fill={PAPER} stroke={INK} strokeWidth="1.6" pointerEvents="none" />
-              <StationBox
-                {...b}
-                blocks={scene.blocks}
-                unit={unit}
-                onClick={click(b.station.id, { operator: b.station.n })}
-                onTask={(name, y) => ({ ...mouseTask(name), onMouseEnter: () => setHint({ task: name, x: b.x + b.w / 2, y }) })}
-              />
+            <g key={b.station.id} className={fade(keepsStation(b.station)) + hand} {...mouse({ onClick: click(b.station.id, { operator: b.station.n }) })}>
+              <Leader line={b.leader} />
+              <StationBox {...b} blocks={scene.blocks} unit={unit} onTask={mouseTask} />
             </g>
           ))}
 
-          {task !== undefined && stacks[task] && (
+          {task !== undefined && parts[task] && (
             <g pointerEvents="none" data-testid="task-lines">
-              {before.map((name) => <DependencyLine key={`before ${name}`} from={stacks[name]} to={stacks[task]} />)}
-              {after.map((name) => <DependencyLine key={`after ${name}`} from={stacks[task]} to={stacks[name]} />)}
+              {before.map((name) => <DependencyLine key={`before ${name}`} from={parts[name]} to={parts[task]} />)}
+              {after.map((name) => <DependencyLine key={`after ${name}`} from={parts[task]} to={parts[name]} />)}
             </g>
           )}
         </g>
 
-        <g pointerEvents="none">
-          {model.operators.map((op) => {
-            const figure = bounds(scene.objects.find((o) => o.operator === op.label && o.kind === "operator"));
-            const stations = scene.stations.filter((s) => s.n === op.n);
-            const ids = stations.map((s) => s.id);
-            return (
-              <g key={op.n} data-operator-group={op.label}>
-                {button(
-                  op.label,
-                  { x: figure.x0 + dx, y: figure.y0 + dy, w: figure.x1 - figure.x0, h: figure.y1 - figure.y0 },
-                  {
+        {!still && (
+          <g>
+            {model.operators.map((op) => {
+              const figure = scene.objects.find((o) => o.operator === op.label && o.kind === "operator");
+              const stations = scene.stations.filter((s) => s.n === op.n);
+              const ids = stations.map((s) => s.id);
+              return (
+                <g key={op.n} data-operator-group={op.label}>
+                  {button(op.label, toRect(bounds(figure), dx, dy), {
                     label: `Operator ${op.label}, ${ids.length === 1 ? "workstation" : "workstations"} ${ids.join(" and ")}, load ${pctOf(op)} percent`,
                     pressed: selection?.operator === op.n,
                     next: { operator: op.n },
                     "data-hub": op.label,
-                  },
-                )}
-                {stations.map((st) => {
-                  const box = boxes.find((b) => b.station === st);
-                  return (
-                    <g key={st.id}>
-                      {button(st.id, box ?? { x: st.namePos[0] + dx - 14, y: st.namePos[1] + dy - 10, w: 28, h: 20 }, {
-                        label: `Workstation ${st.id}, operator ${op.label}, ${st.side} side, tasks ${st.tasks.map((t) => t.name).join(", ")}`,
-                        pressed: selection?.operator === op.n,
-                        next: { operator: op.n },
-                        onFocus: () => showStation(st.id),
-                        "data-station": st.id,
-                        "data-side": st.side,
-                      })}
-                      {st.tasks.map((t) =>
-                        button(`task ${t.name}`, stacks[t.name], {
-                          label: `Task ${t.name}, ${formatDuration(t.time, unit)}, ${st.side} side, workstation ${st.id}, operator ${op.label}`,
-                          pressed: task === t.name,
-                          next: { task: t.name },
-                          onFocus: () => showTask(t.name),
-                          "data-task": t.name,
-                        }),
-                      )}
-                    </g>
-                  );
-                })}
-              </g>
-            );
-          })}
-        </g>
+                  })}
+                  {stations.map((st) => {
+                    const box = boxes.find((b) => b.station === st);
+                    return (
+                      <g key={st.id}>
+                        {button(st.id, box ?? { x: st.namePos[0] + dx - 14, y: st.namePos[1] + dy - 10, w: 28, h: 20 }, {
+                          label: `Workstation ${st.id}, operator ${op.label}, ${st.side} side, tasks ${st.tasks.map((t) => t.name).join(", ")}`,
+                          pressed: selection?.operator === op.n,
+                          next: { operator: op.n },
+                          onFocus: () => showStation(st.id),
+                          "data-station": st.id,
+                          "data-side": st.side,
+                        })}
+                        {st.tasks.map((t) =>
+                          button(`task ${t.name}`, parts[t.name].rect, {
+                            label: `Task ${t.name}, ${formatDuration(t.time, unit)}, ${st.side} side, workstation ${st.id}, operator ${op.label}`,
+                            pressed: task === t.name,
+                            next: { task: t.name },
+                            onFocus: () => showTask(t.name),
+                            "data-task": t.name,
+                          }),
+                        )}
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            })}
+          </g>
+        )}
 
-        {/* More than 4 stations: the box of the one under the pointer or focus. */}
         {open && (
-          <g pointerEvents="none" aria-hidden="true" data-testid="open-station">
-            <StationBox {...openPlace(open, dx, dy, width, height)} station={open} blocks={scene.blocks} unit={unit} />
+          <g aria-hidden="true" data-testid="open-station">
+            {open.leader && <Leader line={open.leader} />}
+            <StationBox {...open.box} blocks={scene.blocks} unit={unit} active={hint.task} />
           </g>
         )}
       </svg>
-      {hint?.task !== undefined && <TaskTooltip hint={hint} station={taskStation(hint.task)} width={width} relations={relations} unit={unit} />}
+      {hint?.task !== undefined && (
+        <TaskTooltip
+          name={hint.task}
+          station={stationOf(hint.station)}
+          place={tipPlace(hint, parts[hint.task].rect, boxes.find((b) => b.station.id === hint.station), open, width)}
+          relations={relations}
+          unit={unit}
+        />
+      )}
     </>
   );
 }
 
-function openPlace(station, dx, dy, width, height) {
+// The box of a station that has no fixed box: in the lower left corner with a line to its stack when there is room under
+// the floor, otherwise next to the stack.
+function openPlace(station, stack, scene, dx, dy, width, height) {
   const [w, h] = [boxWidth(width), boxHeight(station)];
-  const [x, y] = [station.namePos[0] + dx, station.namePos[1] + dy];
-  return { x: clamp(x - w / 2, 1, width - w - 1), y: y + 16 + h < height ? y + 16 : Math.max(1, y - 16 - h), w, h };
+  const [left, y] = [scene.corners.left, height - 3 - h];
+  if (scene.nameSize === 13 && y > left[1] + dy + (w - left[0] - dx) / 2 + 8) {
+    const end = [stack.x + stack.w * (station.atEnd ? 0.5 : 0.1), stack.y + stack.h * 0.55];
+    return { box: { station, x: 0, y, w, h }, leader: [[Math.min(w, 60), y], end] };
+  }
+  const x = clamp(stack.x + stack.w / 2 - w / 2, 1, width - w - 1);
+  if (stack.y - 8 - h > 0) return { box: { station, x, y: stack.y - 8 - h, w, h } };
+  const right = stack.x + stack.w + 10 + w < width;
+  return { side: true, box: { station, x: right ? stack.x + stack.w + 10 : stack.x - 10 - w, y: Math.max(1, stack.y + stack.h / 2 - h), w, h } };
+}
+
+// The tooltip of a task: under its row in a fixed box, under its stack, or beside the stack when a box is open there.
+function tipPlace(hint, part, box, open, width) {
+  if (hint.y !== undefined) return { left: clamp(box.x + box.w / 2 - TIP_W / 2, 0, width - TIP_W), top: hint.y };
+  if (!open || open.side) return { left: clamp(part.x + part.w / 2 - TIP_W / 2, 0, width - TIP_W), top: part.y + part.h + 6 };
+  const right = part.x + part.w + 10;
+  return { left: right + TIP_W < width ? right : part.x - 10 - TIP_W, top: part.y };
 }
 
 const PENCIL = { fill: "none", stroke: RED, strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" };
@@ -290,7 +364,17 @@ function pencilArrow(ax, ay, bx, by, bend) {
   return `M${ax} ${ay}Q${cx} ${cy} ${bx} ${by}M${wing(0.5)}L${bx} ${by}L${wing(-0.5)}`;
 }
 
-// Which operator a stack belongs to: W1 plain, W2 lines, W3 dots, W4 crossed lines.
+function Leader({ line }) {
+  const [x, y] = line.at(-1);
+  return (
+    <g pointerEvents="none">
+      <polyline points={points(line)} fill="none" stroke={MUTED} strokeWidth="1.5" />
+      <circle cx={x} cy={y} r="4.5" fill={PAPER} stroke={INK} strokeWidth="1.6" />
+    </g>
+  );
+}
+
+// Which operator a stack of a small line belongs to: W1 plain, W2 lines, W3 dots, W4 crossed lines.
 function OperatorPatterns() {
   const line = { stroke: INK, strokeWidth: 1.2, opacity: 0.7 };
   return (
@@ -315,16 +399,16 @@ function Shape({ shape }) {
   return <polygon points={points(shape.points)} fill={fill} stroke={shape.stroke} strokeWidth={shape.sw} strokeLinejoin="round" />;
 }
 
-function Stack({ stack }) {
+// Small line: one task, its name on top.
+function TaskStack({ stack }) {
   const [name] = stack.labels;
-  const left = stack.shapes.find((s) => s.face === "left");
   const text = shorten(name.text, 4);
   return (
     <>
       {stack.shapes.map((s, i) => (
         <g key={i}>
           <Shape shape={s} />
-          {s === left && stack.n > 1 && <polygon points={points(s.points)} fill={`url(#line-op-${stack.n})`} />}
+          {s.face === "left" && stack.n > 1 && <polygon points={points(s.points)} fill={`url(#line-op-${stack.n})`} />}
         </g>
       ))}
       <text
@@ -342,35 +426,63 @@ function Stack({ stack }) {
   );
 }
 
-function OperatorFigure({ operator: { at, scale, operator } }) {
+// Large line: one station, its tasks on top of each other with their names on the side.
+function StationStack({ stack, selected, mouseTask }) {
+  return (
+    <>
+      {stack.shapes.map((s, i) => <Shape key={i} shape={s} />)}
+      {stack.labels.map((l) => (
+        <text key={l.text} x={l.x} y={l.y} dy="0.35em" textAnchor="middle" className="font-mono font-semibold" fontSize={l.size} fill={l.color}>
+          {shorten(l.text, Math.max(3, Math.floor(stack.width / (l.size * 0.6))))}
+        </text>
+      ))}
+      {stack.parts.map((p) => (
+        <polygon
+          key={p.task}
+          points={points(p.points)}
+          fill="transparent"
+          stroke={p.task === selected ? RED : "none"}
+          strokeWidth="3"
+          strokeLinejoin="round"
+          {...mouseTask(p.task)}
+        />
+      ))}
+    </>
+  );
+}
+
+function OperatorFigure({ operator: { at, scale, operator, light } }) {
+  const [body, name] = light ? [CARD, INK] : [INK, PAPER];
   return (
     <g transform={`translate(${at})`}>
       <g transform={`scale(${scale})`}>
-        <ellipse rx="29" ry="14" fill={PAPER} stroke={INK} strokeWidth="1.5" />
-        <path d="M-20 0v-32a20 20 0 0 1 40 0v32a20 9 0 0 1-40 0z" fill={INK} />
-        <circle cy="-58" r="13" fill={PAPER} stroke={INK} strokeWidth="1.8" />
-        <path d="M-18 -61h36M-13.5 -61a13.5 13.5 0 0 1 27 0z" fill={INK} stroke={INK} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+        <ellipse rx="29" ry="14" fill={PAPER} stroke={INK} strokeWidth={1.5 / scale} />
+        <path d="M-20 0v-32a20 20 0 0 1 40 0v32a20 9 0 0 1-40 0z" fill={body} stroke={INK} strokeWidth={light ? 1.5 / scale : 0} />
+        <circle cy="-58" r="13" fill={PAPER} stroke={INK} strokeWidth={1.6 / scale} />
+        <path d="M-18 -61h36M-13.5 -61a13.5 13.5 0 0 1 27 0z" fill={body} stroke={INK} strokeWidth={1.9 / scale} strokeLinejoin="round" strokeLinecap="round" />
       </g>
-      <text y={-20 * scale} dy="0.35em" textAnchor="middle" className="font-mono font-bold" fontSize={Math.max(12, 14 * scale)} fill={PAPER}>
+      <text y={-20 * scale} dy="0.35em" textAnchor="middle" className="font-mono font-bold" fontSize={Math.max(12, 14 * scale)} fill={name}>
         {operator}
       </text>
     </g>
   );
 }
 
-// A station: its number, side and operator, then one row per task with a small block per minute.
-// onTask(name, y): the mouse handlers of a task's row.
-function StationBox({ station, x, y, w, h, blocks, unit, onClick, onTask }) {
+// A station: its number, side and operator, then one row per task; small lines add a small block per minute.
+// onTask(name, y): the mouse handlers of a task's row. active: the task under the pointer or focus.
+function StationBox({ station, x, y, w, h, blocks, unit, onTask, active }) {
   const top = (i) => y + 37 + i * 29;
+  const { tasks } = station;
+  const shown = tasks.length > BOX_ROWS ? tasks.slice(0, BOX_ROWS - 1) : tasks;
   return (
-    <g onClick={onClick} className={onClick ? "cursor-pointer" : undefined}>
+    <>
       <rect x={x + 0.75} y={y + 0.75} width={w - 1.5} height={h - 1.5} rx="7" fill={CARD} stroke={INK} strokeWidth="1.5" />
       <path d={`M${x} ${y + 30}V${y + 7}a7 7 0 0 1 7 -7H${x + w - 7}a7 7 0 0 1 7 7V${y + 30}z`} fill={INK} />
       <text x={x + 12} y={y + 20} className="font-mono text-[14px] font-bold" fill={PAPER}>{station.id}</text>
       <text x={x + w - 12} y={y + 20} textAnchor="end" className="font-mono text-[13px] font-medium" fill={PAPER}>
         {station.side}, {station.operator}
       </text>
-      {station.tasks.map((t, i) => {
+      {shown.map((t, i) => {
         const time = formatDuration(t.time, unit);
         const nameRoom = w - 33 - time.length * 8.1 - (blocks ? Math.min(44, t.time * 11) : 0);
         const name = shorten(t.name, Math.max(3, Math.floor(nameRoom / 10)));
@@ -379,7 +491,7 @@ function StationBox({ station, x, y, w, h, blocks, unit, onClick, onTask }) {
         const pitch = Math.min(11, room / t.time);
         return (
           <g key={t.name} {...onTask?.(t.name, top(i) + 31)}>
-            <rect x={x + 2} y={top(i)} width={w - 4} height="29" rx="5" fill="transparent" />
+            <rect x={x + 2} y={top(i)} width={w - 4} height="29" rx="5" fill={t.name === active && tasks.length > 1 ? HATCH : "transparent"} />
             <text x={x + 12} y={top(i) + 20} className="font-serif text-[18px] font-semibold" fill={INK}>{name}</text>
             <text x={timeX} y={top(i) + 19} className="font-mono text-[13.5px] font-medium" fill={INK}>{time}</text>
             {blocks &&
@@ -389,20 +501,25 @@ function StationBox({ station, x, y, w, h, blocks, unit, onClick, onTask }) {
           </g>
         );
       })}
-    </g>
+      {shown.length < tasks.length && (
+        <text x={x + 12} y={top(shown.length) + 19} className="font-mono text-[13px] font-medium" fill={MUTED}>
+          and {tasks.length - shown.length} more
+        </text>
+      )}
+    </>
   );
 }
 
 function DependencyLine({ from, to }) {
   if (!from || !to) return null;
-  const [ax, ay, bx, by] = [from.x + from.w / 2, from.y + 8, to.x + to.w / 2, to.y + 4];
+  const [[ax, ay], [bx, by]] = [from.at, to.at];
   return (
     <path d={`M${ax} ${ay}Q${(ax + bx) / 2} ${Math.min(ay, by) - 60} ${bx} ${by}`} fill="none" stroke={RED} strokeWidth="3" strokeLinecap="round" markerEnd="url(#line-arrow)" />
   );
 }
 
-function TaskTooltip({ hint, station, width, relations, unit }) {
-  const task = station.tasks.find((t) => t.name === hint.task);
+function TaskTooltip({ name, station, place, relations, unit }) {
+  const task = station.tasks.find((t) => t.name === name);
   const rows = [
     ["Time", formatDuration(task.time, unit)],
     ["Side", station.side === "front" ? "Front" : "Back"],
@@ -410,8 +527,8 @@ function TaskTooltip({ hint, station, width, relations, unit }) {
     ["Operator", station.operator],
     ...(relations
       ? [
-          ["Predecessors", listWords(relations.predecessors[task.name])],
-          ["Successors", listWords(relations.successors[task.name])],
+          ["Predecessors", listWords(relations.predecessors[name])],
+          ["Successors", listWords(relations.successors[name])],
         ]
       : []),
   ];
@@ -420,10 +537,10 @@ function TaskTooltip({ hint, station, width, relations, unit }) {
       id="line-tooltip"
       role="tooltip"
       className="pointer-events-none absolute z-10 rounded-station border-[1.5px] border-ink bg-card px-3 py-2 font-mono text-[13px] font-medium leading-5"
-      style={{ left: clamp(hint.x - TIP_W / 2, 0, width - TIP_W), top: hint.y, width: TIP_W }}
+      style={{ ...place, width: TIP_W }}
       data-testid="task-tooltip"
     >
-      <p className="break-words font-serif text-[18px] font-semibold leading-6">Task {task.name}</p>
+      <p className="break-words font-serif text-[18px] font-semibold leading-6">Task {name}</p>
       {rows.map(([label, value]) => (
         <p key={label} className="flex justify-between gap-3">
           <span className="text-ink-muted">{label}</span>
