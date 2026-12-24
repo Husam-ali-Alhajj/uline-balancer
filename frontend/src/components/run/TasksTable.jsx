@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { formatDuration } from "../../lib/format.js";
 import { sceneMode, toStations } from "../../lib/lineScene.js";
+import { OperatorHatch } from "../line/LineScene.jsx";
 import Button from "../ui/Button.jsx";
 import { DataTable, SelectableRow } from "../ui/DataTable.jsx";
 import { Section } from "../ui/Section.jsx";
@@ -65,7 +66,8 @@ export default function TasksTable({ model, unit, relations, selection, onSelect
   );
 }
 
-function taskRows(model, relations) {
+// { name, time, station, n, after } per task, as entered. relations: taskRelations(run.input.tasks).
+export function taskRows(model, relations) {
   const placed = new Map();
   for (const st of toStations(model.operators).stations) {
     for (const t of st.tasks) placed.set(t.name, { name: t.name, time: t.time, station: st.id, n: st.n });
@@ -78,10 +80,11 @@ function taskRows(model, relations) {
   });
 }
 
-// The operator's pattern in the drawing of a small line (defined there).
+// The operator's pattern in the drawing of a small line.
 const Swatch = ({ n }) => (
   <svg width="16" height="16" aria-hidden="true" className="flex-none">
     <rect x="0.75" y="0.75" width="14.5" height="14.5" fill="var(--card)" />
-    <rect x="0.75" y="0.75" width="14.5" height="14.5" fill={n > 1 ? `url(#line-op-${n})` : "none"} stroke="var(--ink)" strokeWidth="1.5" />
+    <OperatorHatch n={n} points={[[1, 1], [15, 1], [15, 15], [1, 15]]} />
+    <rect x="0.75" y="0.75" width="14.5" height="14.5" fill="none" stroke="var(--ink)" strokeWidth="1.5" />
   </svg>
 );

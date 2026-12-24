@@ -76,7 +76,7 @@ function WorkersRow({ workers }) {
   );
 }
 
-function ResultSeal({ operators, minimum }) {
+export function ResultSeal({ operators, minimum }) {
   if (operators <= minimum) {
     return (
       <Seal reached title="Minimum reached">

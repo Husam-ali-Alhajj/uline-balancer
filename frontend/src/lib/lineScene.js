@@ -7,8 +7,9 @@
 //   scene.floor, reach, belt, arrows    drawn first, in this order
 //   scene.objects   stacks and operators, sorted back to front; a stack's parts are its tasks: { task, points, at }
 //   scene.blocks    true when a stack is cut into one block per minute
-export const INK = '#1D2B4A', PAPER = '#FAF6EA', CARD = '#FFFDF6', FLOOR = '#F2EBD8', FLOOR_EDGE = '#EFE8D3',
-  HATCH = '#CFC6AC', RED = '#B8371F', MUTED = '#4F5A74';
+// Colours by their token (src/styles/tokens.css), so the PDF report can draw the same line on white.
+export const INK = 'var(--ink)', PAPER = 'var(--paper)', CARD = 'var(--card)', FLOOR = 'var(--floor)', FLOOR_EDGE = 'var(--floor-edge)',
+  HATCH = 'var(--hatch)', RED = 'var(--red)', MUTED = 'var(--ink-muted)';
 
 /** Which drawing to use. Small = one stack per task. Large = one stack per station. */
 export const sceneMode = (model) => (model.taskCount <= 8 && model.operators.length <= 4 ? 'small' : 'large');

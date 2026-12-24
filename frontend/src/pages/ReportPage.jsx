@@ -1,42 +1,44 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import MetricCards from "../components/MetricCards.jsx";
-import { LoadLegend } from "../components/OperatorFlags.jsx";
-import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
-import Recommendations from "../components/Recommendations.jsx";
-import StationTable from "../components/StationTable.jsx";
+import { useEffect, useMemo, useRef } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
+import logo from "../assets/logo/logo-header.svg";
 import LineScene from "../components/line/LineScene.jsx";
-import logoFull from "../assets/logo/logo-full.svg";
+import { ReportOperators, ReportTasks } from "../components/report/ReportTables.jsx";
+import ConvergenceChart from "../components/run/ConvergenceChart.jsx";
+import { ResultRows, ResultSeal } from "../components/run/ResultReceipt.jsx";
+import ResultRecommendations from "../components/run/ResultRecommendations.jsx";
+import Button from "../components/ui/Button.jsx";
+import MarkerNumber from "../components/ui/MarkerNumber.jsx";
+import { ReceiptRow } from "../components/ui/Receipt.jsx";
+import { Section } from "../components/ui/Section.jsx";
 import { useRunDetail } from "../hooks/useRunDetail.js";
-import { formatDuration, num, resolveUnit, shortId } from "../lib/format.js";
+import { formatDuration, num, pct, resolveUnit, shortId } from "../lib/format.js";
+import { isWide, sceneMode } from "../lib/lineScene.js";
 import { isMissingRun } from "../lib/messages.js";
 import { toRunModel } from "../lib/runModel.js";
+import { taskRelations } from "../lib/selection.js";
 import { baselineLine } from "../lib/workers.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
-// The PDF report (docs/design/Report.dc.html): /runs/:runId/report, outside the app shell. Page 1: header,
-// Summary, Inputs and the line drawing; page 2 (Analysis): the load chart, recommendations and the Operators table.
+// The PDF report (docs/design-v2/print): /runs/:runId/report, outside the app shell, A4 landscape on white. Page 1: the
+// line drawing with the result; then the inputs, recommendations, convergence, operator load and tasks.
 // The browser's own print dialog makes the PDF ("Save as PDF"); the print rules are in src/index.css (.report).
 // Opened by Export PDF with ?print=1, it prints itself once everything is drawn.
 
-// The content width on paper: A4 (210 mm) minus the 12.7 mm side margins of @page report = 184.6 mm = 697.7 px.
-// The diagram and the chart are drawn at this fixed width, so the screen and the paper show the same layout.
-const CONTENT_W = 696;
-// The content height of one page: A4 (297 mm) minus the @page top and bottom margins = 271.4 mm = 1025.8 px.
-const PAGE_H = 1025;
-const FIT_SAFETY_PX = 6;
-const CHART_H = 220;
-const MONO = "font-mono";
-const PRINT_FONTS = ["400", "500", "600"]
-  .flatMap((w) => [`${w} 12px 'IBM Plex Sans'`, `${w} 12px 'IBM Plex Mono'`])
-  .concat("600 18px 'Newsreader Variable'", "700 27px Caveat"); // the last two: the line drawing
+// The space on paper: A4 (297 x 210 mm) minus the margins of @page report = 275 x 191 mm = 1039 x 721 px. Everything is
+// laid out at this fixed width, so the screen and the paper show the same.
+const CONTENT_W = 1038;
+const SIDE_W = 300; // the result next to a small drawing
+const DRAWING_H = 620; // what is left of page 1 under its header, less the line of text under the drawing
+const PRINT_FONTS = ["600 18px 'Newsreader Variable'", "italic 400 17px 'Newsreader Variable'", "700 27px Caveat"].concat(
+  ["500", "600", "700"].map((w) => `${w} 14px 'JetBrains Mono'`),
+);
 
 export default function ReportPage() {
   const { runId } = useParams();
   const [params, setParams] = useSearchParams();
   const { data: run, isPending, isError, error } = useRunDetail(runId);
-  const { runInputs, runUnit } = useBalanceStore();
-  const model = run?.status === "succeeded" ? toRunModel(run) : null;
+  const { runUnit } = useBalanceStore();
+  const model = useMemo(() => (run?.status === "succeeded" ? toRunModel(run) : null), [run]);
   const unit = resolveUnit(runUnit(runId), model?.cycleTime); // as on the run page
 
   // The tab title is the PDF's default file name.
@@ -44,7 +46,6 @@ export default function ReportPage() {
     document.title = model ? `${model.title}, U-Line Balancer report` : "U-Line Balancer report";
   }, [model?.title]);
 
-  const { sheetRef, diagramRef, maxHeight } = useDiagramFit(model?.runId);
   useAutoPrint(Boolean(model) && params.get("print") === "1", () => setParams({}, { replace: true }));
 
   let message = null;
@@ -54,92 +55,101 @@ export default function ReportPage() {
   else if (!model) message = "This run has no result, so there is no report.";
 
   return (
-    <div className="report min-h-screen bg-[#CBD5DA] py-8 print:min-h-0 print:bg-white print:py-0">
-      <div className="mx-auto mb-3 flex w-[794px] justify-between text-[13px] print:hidden">
-        <Link to={`/runs/${runId}`} className="text-text-2 hover:underline">
-          ← Back to the run
-        </Link>
-        {model && (
-          <button
-            type="button"
-            className="inline-flex h-8 items-center rounded border border-[#BFCBD1] bg-white px-3 font-medium"
-            onClick={() => window.print()}
-          >
-            Print or save as PDF
-          </button>
-        )}
+    <div className="report min-h-screen bg-desk py-8 print:min-h-0 print:bg-white print:py-0">
+      <div className="mx-auto mb-4 flex w-[1122px] items-center justify-between print:hidden">
+        <Button variant="quiet" to={`/runs/${runId}`}>← Back to the run</Button>
+        {model && <Button variant="primary" onClick={() => window.print()}>Print or save as PDF</Button>}
       </div>
-
       {message ? (
         <Sheet>
-          <p className="text-sm text-text-2">{message}</p>
+          <p className="text-[18.5px] leading-[27px]">{message}</p>
         </Sheet>
       ) : (
-        <>
-          <Sheet sheetRef={sheetRef}>
-            <ReportHeader model={model} />
-            <div>
-              <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.01em]">{model.title}</h1>
-              <p className="mt-[3px] text-[12.5px] text-text-2">
-                Type 1 balancing: fewest operators for the given cycle time.
-              </p>
-            </div>
-            <Section title="Summary">
-              <MetricCards model={model} unit={unit} report />
-              {/* One line under the Summary: the diagram below shrinks to keep page 1 one page. */}
-              {baselineLine(model) && (
-                <p className="mt-1.5 text-[12px] text-text-2" data-testid="baseline-line">
-                  {baselineLine(model)}
-                </p>
-              )}
-            </Section>
-            <Section title="Inputs">
-              <Inputs model={model} unit={unit} request={runInputs[model.runId]} />
-            </Section>
-            <Section title="Line layout" avoid>
-              <div
-                ref={diagramRef}
-                className="report-diagram"
-                style={maxHeight ? { "--diagram-max-h": `${maxHeight}px` } : undefined}
-              >
-                <LineScene model={model} unit={unit} fixedWidth={CONTENT_W} />
-              </div>
-            </Section>
-          </Sheet>
-
-          <Sheet analysis>
-            <div className="flex items-end justify-between border-b-2 border-navy pb-3">
-              <span className="text-[18px] font-semibold">Analysis</span>
-              <span className="text-[11.5px] text-text-2">
-                {model.title}, run <span className={MONO}>{shortId(model.runId)}</span>
-              </span>
-            </div>
-            <Section title="Operator load against cycle time" avoid>
-              <div className="mb-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[11.5px] text-text-2">
-                <span>Work</span>
-                <span>Idle (hatched)</span>
-                <span>Dashed line: cycle time</span>
-                <LoadLegend operators={model.operators} small />
-              </div>
-              <OperatorLoadChart model={model} unit={unit} reportWidth={CONTENT_W} height={CHART_H} />
-            </Section>
-            {model.recommendations.length > 0 && (
-              <Section title="Recommendations">
-                <Recommendations items={model.recommendations} modelVersion={model.modelVersion} unit={unit} report />
-              </Section>
-            )}
-            <Section title="Operators">
-              <StationTable operators={model.operators} unit={unit} report />
-            </Section>
-          </Sheet>
-        </>
+        <Report run={run} model={model} unit={unit} />
       )}
     </div>
   );
 }
 
-// window.print() once, after the fonts are loaded and two frames are drawn (the diagram and the chart have fixed
-// sizes and no animation, so the first render is complete). onPrint runs first (it removes ?print=1, so a reload
+function Report({ run, model, unit }) {
+  const small = sceneMode(model) === "small";
+  const wide = isWide(model);
+  const relations = useMemo(() => taskRelations(run.input?.tasks), [run]);
+  const line = { model, unit };
+  const inputs = <Inputs {...line} input={run.input} />;
+  const advice = <ResultRecommendations {...line} />;
+  const convergence = <ConvergenceChart convergence={model.convergence} ga={model.ga} />;
+  const rows = <Rows><ResultRows {...line} /></Rows>;
+
+  return (
+    <>
+      <Sheet model={model}>
+        {wide ? (
+          <LineScene
+            {...line}
+            fixedWidth={CONTENT_W}
+            fixedHeight={DRAWING_H}
+            corner={<Summary {...line} />}
+            foot={<div className="w-[300px]">{rows}</div>}
+          />
+        ) : (
+          <div className="flex items-start justify-between">
+            <LineScene {...line} fixedWidth={CONTENT_W - SIDE_W - 28} fixedHeight={DRAWING_H} />
+            <div className="flex flex-none flex-col gap-4" style={{ width: SIDE_W }}>
+              <Summary {...line} />
+              {rows}
+              {inputs}
+            </div>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet model={model}>
+        <div className="grid grid-cols-2 items-start gap-12">
+          {wide ? (
+            <>
+              <div className="flex flex-col gap-7">
+                {inputs}
+                {convergence}
+              </div>
+              {advice}
+            </>
+          ) : (
+            <>
+              {advice}
+              {convergence}
+            </>
+          )}
+        </div>
+        {small && (
+          <div className="mt-6 grid grid-cols-2 items-start gap-12">
+            <ReportOperators {...line} parts={1} barWidth={130} />
+            <ReportTasks {...line} relations={relations} parts={1} />
+          </div>
+        )}
+        {!small && !wide && (
+          <div className="mt-6">
+            <ReportOperators {...line} parts={2} barWidth={120} />
+          </div>
+        )}
+      </Sheet>
+
+      {wide && (
+        <Sheet model={model}>
+          <ReportOperators {...line} parts={2} barWidth={120} />
+        </Sheet>
+      )}
+      {!small && (
+        <Sheet model={model}>
+          <ReportTasks {...line} relations={relations} parts={3} />
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+// window.print() once, after the fonts are loaded and two frames are drawn (the drawing is
+// fitted once its cards are measured). onPrint runs first (it removes ?print=1, so a reload
 // does not print again). Safe under StrictMode: a cancelled first run leaves the second one to print.
 function useAutoPrint(ready, onPrint) {
   const printed = useRef(false);
@@ -167,36 +177,6 @@ function useAutoPrint(ready, onPrint) {
   }, [ready]); // onPrint is read when printing; a new function each render must not restart the wait
 }
 
-// The diagram fills the rest of page 1, as on the board: its height is capped at what is left of the page under
-// its top edge and the legend (the svg keeps its proportions, so a tall diagram is drawn smaller). Measured on
-// screen, where the sheet has the paper's content width and its top padding equals the @page top margin.
-// Measured again once the fonts are loaded, since they change the height of the text above.
-function useDiagramFit(runId) {
-  const sheetRef = useRef(null);
-  const diagramRef = useRef(null);
-  const [maxHeight, setMaxHeight] = useState(null);
-  useLayoutEffect(() => {
-    if (!runId) return undefined;
-    const measure = () => {
-      const sheet = sheetRef.current;
-      const box = diagramRef.current;
-      const svg = box?.querySelector("svg");
-      if (!sheet || !svg) return;
-      const contentTop = sheet.getBoundingClientRect().top + parseFloat(getComputedStyle(sheet).paddingTop);
-      const svgRect = svg.getBoundingClientRect();
-      const legend = box.getBoundingClientRect().bottom - svgRect.bottom;
-      setMaxHeight(Math.floor(PAGE_H - (svgRect.top - contentTop) - legend - FIT_SAFETY_PX));
-    };
-    measure();
-    let alive = true;
-    document.fonts.ready.then(() => alive && measure());
-    return () => {
-      alive = false;
-    };
-  }, [runId]);
-  return { sheetRef, diagramRef, maxHeight };
-}
-
 // "19 Dec 2026", in the user's time zone.
 function reportDate(iso) {
   const date = iso ? new Date(iso) : null;
@@ -204,80 +184,82 @@ function reportDate(iso) {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-// One A4 page on screen. On paper the @page margins replace the padding; analysis starts on a new page.
-function Sheet({ analysis = false, sheetRef, children }) {
+// One A4 page on screen, with the logo, the run's title and its date on top. On paper the @page margins replace the
+// padding, and each sheet starts on a new page.
+function Sheet({ model, children }) {
   return (
-    <div
-      ref={sheetRef}
-      className={`mx-auto mb-8 flex w-[794px] flex-col bg-white px-12 py-11 text-text print:m-0 print:w-auto print:p-0 ${
-        analysis ? "report-break gap-4" : "gap-[18px]"
-      }`}
-    >
-      {children}
+    <div className="report-sheet mx-auto mb-8 w-[1122px] bg-paper px-[42px] py-[32px] print:m-0 print:w-auto print:p-0">
+      <div style={{ width: CONTENT_W }}>
+        {model && <SheetHeader model={model} />}
+        {children}
+      </div>
     </div>
   );
 }
 
-function Section({ title, avoid = false, children }) {
-  return (
-    <section className={avoid ? "report-avoid" : ""}>
-      <h2 className="report-heading mb-1.5 border-b border-text pb-[5px] text-[13px] font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-// From the board: the logo and name on the left, "Balancing report" with the date and run id on the right.
-function ReportHeader({ model }) {
+function SheetHeader({ model }) {
   const date = reportDate(model.finishedAt);
   return (
-    <div className="flex items-end justify-between border-b-2 border-navy pb-3">
-      <div className="flex items-center gap-2">
-        <img src={logoFull} alt="U-Line Balancer" className="h-9 w-auto" />
+    <header className="mb-4 flex items-center justify-between gap-8 border-b-[1.5px] border-ink pb-2.5">
+      <span className="flex flex-none items-center gap-2.5 text-[21px] font-semibold leading-7">
+        <img src={logo} alt="" width="26" height="35" />
+        U-Line Balancer
+      </span>
+      <span className="min-w-0 break-words text-right text-[17px] leading-[22px]">
+        {model.title}
+        {date && `, ${date}`}, run <span className="font-mono text-[14px] font-medium">{shortId(model.runId)}</span>
+      </span>
+    </header>
+  );
+}
+
+// The two numbers that matter, and the seal.
+function Summary({ model, unit }) {
+  const operators = model.operators.length;
+  return (
+    <div className="w-[300px]" data-testid="report-summary">
+      <div className="flex justify-between font-mono text-[13px] font-semibold leading-[19px]">
+        <div>
+          <span className="block font-serif text-[62px] font-medium leading-[60px]">{operators}</span>
+          {operators === 1 ? "operator" : "operators"}
+          <br />
+          minimum {model.minStations ?? "–"}
+        </div>
+        <div>
+          <span className="block pl-[9px] font-serif"><MarkerNumber>{pct(model.metrics.efficiency)}</MarkerNumber></span>
+          efficiency
+          <br />
+          cycle time {formatDuration(model.cycleTime, unit)}
+        </div>
       </div>
-      <div className="text-right text-[11.5px] leading-normal text-text-2">
-        Balancing report
-        <br />
-        <span className={MONO}>
-          {date ? `${date}, ` : ""}run {shortId(model.runId)}
-        </span>
-      </div>
+      {Number.isFinite(model.minStations) && (
+        <div className="pb-2 pt-6 text-center">
+          <ResultSeal operators={operators} minimum={model.minStations} />
+        </div>
+      )}
+      {baselineLine(model) && <p className="mt-2 text-center text-[16px] italic leading-5 text-ink-muted" data-testid="baseline-line">{baselineLine(model)}</p>}
     </div>
   );
 }
 
-// The line settings from the request this tab stored when it started the run (BalanceStore); otherwise only what
-// the result itself holds. The line settings are always in minutes; the other times are in the run's unit.
-function Inputs({ model, unit, request }) {
-  const workers = Number.isFinite(request?.workers)
-    ? String(request.workers)
-    : `${model.metrics.workers?.count ?? "–"} (suggested)`;
-  const rows = request
-    ? [
-        ["Working time per day", formatDuration(request.working_time_per_day, "min")],
-        ["Break and down time per day", formatDuration(request.break_time_per_day ?? 0, "min")],
-        ["Production per day", `${num(request.production_per_day)} units`],
-        ["Workers", workers],
-        ["Tasks and total work", `${model.taskCount} tasks, ${formatDuration(model.totalWork, unit)}`],
-      ]
-    : [
-        ["Cycle time", formatDuration(model.cycleTime, unit)],
-        ["Tasks", String(model.taskCount ?? "–")],
-        ["Total work", formatDuration(model.totalWork, unit)],
-      ];
+const Rows = ({ children }) => (
+  <div className="border-b border-rule [&>div]:min-h-[27px] [&>div]:px-0 [&>div]:text-[13px]">{children}</div>
+);
+
+// The line settings, from the run's saved input. They are always in minutes, as in the form; the other times are in the
+// run's unit.
+function Inputs({ model, unit, input }) {
+  const workers = Number.isFinite(input?.workers) ? input.workers : `${model.metrics.workers?.count ?? "–"} (suggested)`;
   return (
-    <div>
-      <div className="grid grid-cols-2 gap-x-7">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between border-b border-border py-[5px] text-[12.5px]">
-            <span className="text-text-2">{label}</span>
-            <span className={MONO}>{value}</span>
-          </div>
-        ))}
-      </div>
-      {!request && (
-        <p className="mt-1.5 text-[11.5px] text-text-2">Line settings are only available for runs started in this browser.</p>
-      )}
-    </div>
+    <Section title="Inputs" data-testid="report-inputs">
+      <Rows>
+        <ReceiptRow label="Working time per day">{formatDuration(input?.working_time_per_day, "min")}</ReceiptRow>
+        <ReceiptRow label="Breaks and stops">{formatDuration(input?.break_time_per_day ?? 0, "min")}</ReceiptRow>
+        <ReceiptRow label="Production per day">{num(input?.production_per_day)} {input?.production_per_day === 1 ? "unit" : "units"}</ReceiptRow>
+        <ReceiptRow label="Workers">{workers}</ReceiptRow>
+        <ReceiptRow label="Tasks">{model.taskCount}</ReceiptRow>
+        <ReceiptRow label="Total work">{formatDuration(model.totalWork, unit)}</ReceiptRow>
+      </Rows>
+    </Section>
   );
 }

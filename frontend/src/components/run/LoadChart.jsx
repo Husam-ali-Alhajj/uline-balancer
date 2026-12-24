@@ -71,7 +71,7 @@ export default function LoadChart({ model, unit, selection, onSelect, small }) {
     >
       {chart}
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[14px] empty:hidden" data-testid="load-legend">
-        <LoadLegend operators={operators} all />
+        <LoadLegend operators={operators} />
       </div>
     </Section>
   );

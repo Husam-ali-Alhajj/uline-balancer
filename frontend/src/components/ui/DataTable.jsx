@@ -1,14 +1,14 @@
 import { onActivateKey } from "../../lib/selection.js";
 
 // A table on the paper: a thick line under the names, thin lines between rows (.ui-table in src/index.css).
-// columns: [{ label, className }]. The rows are the children; SelectableRow is a row that can be selected.
+// columns: [{ label, className, style }]. The rows are the children; SelectableRow is a row that can be selected.
 export function DataTable({ columns, children, ...rest }) {
   return (
     <table className="ui-table" {...rest}>
       <thead>
         <tr>
-          {columns.map(({ label, className }, i) => (
-            <th key={i} scope="col" className={className}>
+          {columns.map(({ label, ...rest }, i) => (
+            <th key={i} scope="col" {...rest}>
               {label}
             </th>
           ))}

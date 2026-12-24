@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatDuration } from "../../lib/format.js";
+import { dotsPath, hatchPath } from "../../lib/hatch.js";
 import {
   BOX_ROWS, CARD, HATCH, INK, MUTED, PAPER, RED,
   bounds, boxHeight, boxWidth, buildScene, designWidth, isWide, placeBoxes, sceneMode,
@@ -16,7 +17,8 @@ import { onActivateKey, selectionText } from "../../lib/selection.js";
 // (W1, its stations, their tasks, then W2) take the keyboard and screen readers.
 // head, corner, foot: what the page puts in the upper left, upper right and lower left corners of a wide drawing.
 // readOnly: nothing to select, but as wide as its container, so text keeps its size (Dashboard).
-// fixedWidth: a still picture of this width (Method, the PDF): nothing to select, larger lines scaled down.
+// fixedWidth, fixedHeight: read-only and made to fit this space (the PDF report). It is drawn smaller first, with names
+// of the same size; only a line that has no room for its names is scaled down.
 const TIP_W = 230;
 const pctOf = (op) => Math.round((op.loadPct ?? 0) * 100);
 const shorten = (name, max) => (name.length <= max ? name : `${name.slice(0, max - 1)}…`);
@@ -25,14 +27,28 @@ const points = (pts) => pts.map((p) => p.join(",")).join(" ");
 const clamp = (x, low, high) => Math.min(Math.max(x, low), Math.max(low, high));
 const toRect = (b, dx, dy) => ({ x: b.x0 + dx, y: b.y0 + dy, w: b.x1 - b.x0, h: b.y1 - b.y0 });
 
-function makeDrawing(model, unit, width, cards) {
+// room: the width it is placed in, when that is more than the drawing's own.
+function makeDrawing(model, unit, width, cards, room = width) {
   // Around a small line there is room for "Parts in" and the boxes.
   const scene = buildScene(model, { width: sceneMode(model) === "small" ? width * 0.9124 : width, unit });
-  const full = Math.max(width, Math.ceil(scene.width));
+  const full = Math.max(room, Math.ceil(scene.width));
   return { scene, width: full, ...placeBoxes(scene, full, cards) };
 }
 
-export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, head, corner, foot, readOnly = false, fixedWidth = 0 }) {
+// -> the drawing and the scale it needs to fit.
+function fitDrawing(model, unit, room, height, cards) {
+  let width = Math.min(room, designWidth(model));
+  let drawing = makeDrawing(model, unit, width, cards, room);
+  while (drawing.height > height && width > room * 0.5) {
+    width -= 15;
+    const smaller = makeDrawing(model, unit, width, cards, room);
+    if (smaller.scene.width >= drawing.scene.width) break; // its names need this width
+    drawing = smaller;
+  }
+  return { drawing, zoom: Math.min(1, room / drawing.width, height / drawing.height) };
+}
+
+export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, head, corner, foot, readOnly = false, fixedWidth = 0, fixedHeight = Infinity }) {
   const frame = useRef(null);
   const headRef = useRef(null);
   const cornerRef = useRef(null);
@@ -40,10 +56,9 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
   const [size, setSize] = useState(null); // { width, head, corner, foot }, measured
 
   useLayoutEffect(() => {
-    if (fixedWidth) return undefined;
     const measure = () => {
       const of = (el) => (el ? { w: el.offsetWidth, h: el.offsetHeight } : undefined);
-      setSize({ width: Math.floor(frame.current.clientWidth), head: of(headRef.current), corner: of(cornerRef.current), foot: of(footRef.current) });
+      setSize({ width: fixedWidth || Math.floor(frame.current.clientWidth), head: of(headRef.current), corner: of(cornerRef.current), foot: of(footRef.current) });
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -53,26 +68,20 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
 
   const fixed = fixedWidth > 0;
   const still = fixed || readOnly;
-  const drawing = useMemo(() => {
-    if (fixed) return makeDrawing(model, unit, sceneMode(model) === "small" ? fixedWidth : designWidth(model));
-    return size && makeDrawing(model, unit, isWide(model) ? size.width : Math.min(size.width, designWidth(model)), size);
-  }, [model, unit, fixed, fixedWidth, size]);
+  const { drawing, zoom } = useMemo(() => {
+    if (!size) return {};
+    if (fixed) return fitDrawing(model, unit, fixedWidth, fixedHeight, size);
+    return { drawing: makeDrawing(model, unit, isWide(model) ? size.width : Math.min(size.width, designWidth(model)), size) };
+  }, [model, unit, fixed, fixedWidth, fixedHeight, size]);
 
   const picture = drawing && (
     <Drawing {...drawing} still={still} model={model} unit={unit} selection={selection} onSelect={onSelect} relations={relations} />
   );
-  if (fixed) {
-    return (
-      <div style={{ maxWidth: fixedWidth }} data-testid="line-scene">
-        {picture}
-      </div>
-    );
-  }
-  const scrolls = drawing && drawing.width > size.width;
+  const scrolls = !fixed && drawing && drawing.width > size.width;
   return (
     <section aria-label="Line layout" className="min-w-0" data-testid="line-scene">
       <div ref={frame} className={scrolls ? "overflow-x-auto" : ""}>
-        <div className="relative" style={drawing ? { width: drawing.width } : undefined}>
+        <div className="relative" style={drawing ? { width: drawing.width, zoom } : undefined}>
           {head && <div ref={headRef} className="absolute left-0 right-[394px] top-0">{head}</div>}
           {corner && <div ref={cornerRef} className="absolute right-0 top-0">{corner}</div>}
           {foot && <div ref={footRef} className="absolute bottom-0 left-0">{foot}</div>}
@@ -182,8 +191,6 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
         data-mode={scene.mode}
       >
         <defs>
-          <BeltPattern />
-          <OperatorPatterns />
           <marker id="line-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
             <path d="M0 0L10 5L0 10z" fill={RED} />
           </marker>
@@ -353,22 +360,21 @@ const PENCIL = { fill: "none", stroke: RED, strokeWidth: 3, strokeLinecap: "roun
 export function Entrances({ scene, dx = 0, dy = 0, width }) {
   const [inX, inY] = [scene.partsIn[0] + dx, scene.partsIn[1] + dy];
   const [outX, outY] = [scene.partsOut[0] + dx, scene.partsOut[1] + dy];
+  // "Parts in" goes above a stack that reaches into it.
+  const inLeft = Math.max(0, inX - 110);
+  const inside = scene.objects.filter((o) => o.kind === "stack").map((o) => toRect(bounds(o), dx, dy))
+    .filter((r) => r.x < inLeft + 96 && r.x + r.w > inLeft && r.y < inY - 34 && r.y + r.h > inY - 60);
+  const inTop = Math.min(inY - 38, ...inside.map((r) => r.y - 8));
   const hand = { fill: RED, className: "font-hand font-bold", fontSize: width < 860 ? 27 : 30 };
   return (
     <>
-      <text x={Math.max(0, inX - 110)} y={inY - 38} {...hand}>Parts in</text>
+      <text x={inLeft} y={inTop} {...hand}>Parts in</text>
       <path d={pencilArrow(Math.min(Math.max(37, inX - 55), inX - 30), inY - 22, inX + 13, inY + 12, -8)} {...PENCIL} />
       <text x={outX - 49} y={outY - 20} textAnchor="end" {...hand}>Parts out</text>
       <path d={pencilArrow(outX + 13, outY + 12, outX - 43, outY - 18, -8)} {...PENCIL} />
     </>
   );
 }
-
-export const BeltPattern = () => (
-  <pattern id="line-belt" width="7" height="7" patternUnits="userSpaceOnUse">
-    <path d="M0 3.5H7" stroke={HATCH} strokeWidth="2.2" />
-  </pattern>
-);
 
 // A hand-drawn arrow from a to b, bent to one side.
 function pencilArrow(ax, ay, bx, by, bend) {
@@ -391,28 +397,16 @@ function Leader({ line }) {
 }
 
 // Which operator a stack of a small line belongs to: W1 plain, W2 lines, W3 dots, W4 crossed lines.
-function OperatorPatterns() {
-  const line = { stroke: INK, strokeWidth: 1.2, opacity: 0.7 };
-  return (
-    <>
-      <pattern id="line-op-2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-50)">
-        <path d="M0 3.5H7" {...line} />
-      </pattern>
-      <pattern id="line-op-3" width="7" height="7" patternUnits="userSpaceOnUse">
-        <circle cx="1.75" cy="1.75" r="1" fill={INK} />
-        <circle cx="5.25" cy="5.25" r="1" fill={INK} />
-      </pattern>
-      <pattern id="line-op-4" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <path d="M0 4H8M4 0V8" {...line} />
-      </pattern>
-    </>
-  );
+export function OperatorHatch({ n, points: shape }) {
+  if (n === 3) return <path d={dotsPath(shape, 7)} stroke={INK} strokeWidth="2" strokeLinecap="round" />;
+  const d = n === 2 ? hatchPath(shape, 7, -50) : n === 4 ? hatchPath(shape, 8, 45) + hatchPath(shape, 8, 135) : null;
+  return d && <path d={d} stroke={INK} strokeWidth="1.2" opacity="0.7" />;
 }
 
 export function Shape({ shape }) {
   if (shape.type === "line") return <path d={`M${shape.a}L${shape.b}`} stroke={shape.stroke} strokeWidth={shape.sw} />;
-  const fill = shape.fill === "hatch" ? "url(#line-belt)" : shape.fill;
-  return <polygon points={points(shape.points)} fill={fill} stroke={shape.stroke} strokeWidth={shape.sw} strokeLinejoin="round" />;
+  if (shape.fill === "hatch") return <path d={hatchPath(shape.points, 7)} stroke={HATCH} strokeWidth="2.2" />;
+  return <polygon points={points(shape.points)} fill={shape.fill} stroke={shape.stroke} strokeWidth={shape.sw} strokeLinejoin="round" />;
 }
 
 // Small line: one task, its name on top.
@@ -424,7 +418,7 @@ function TaskStack({ stack }) {
       {stack.shapes.map((s, i) => (
         <g key={i}>
           <Shape shape={s} />
-          {s.face === "left" && stack.n > 1 && <polygon points={points(s.points)} fill={`url(#line-op-${stack.n})`} />}
+          {s.face === "left" && <OperatorHatch n={stack.n} points={s.points} />}
         </g>
       ))}
       <text

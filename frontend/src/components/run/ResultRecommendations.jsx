@@ -1,13 +1,12 @@
-import { groupRecommendations } from "../../lib/recommendations.js";
+import { groupRecommendations, recommendationSource, recommendationTitle } from "../../lib/recommendations.js";
 import { triggerText } from "../../lib/triggers.js";
-import { recommendationSource, recommendationTitle } from "../Recommendations.jsx";
 import { AlertIcon, CheckIcon, InfoIcon } from "../ui/Icons.jsx";
 import { Section } from "../ui/Section.jsx";
 
 // The result page's recommendations. Each item: { code, severity: info|warning, station: index|null, message,
 // triggered_by } (run_result.schema.json); its message is shown verbatim. Equal warnings are one item that lists every
 // operator or task they are about (src/lib/recommendations.js). W# selects that operator (selection: RunPage).
-// Hidden when there are no items.
+// Without onSelect (the PDF report) the names are plain labels. Hidden when there are no items.
 const GOOD = ["MIN_STATIONS_REACHED", "WELL_BALANCED", "MAIN_ISSUE_NONE"];
 
 export default function ResultRecommendations({ model, selection, onSelect, unit }) {
@@ -22,13 +21,13 @@ export default function ResultRecommendations({ model, selection, onSelect, unit
           const station = Number.isInteger(r.station) ? r.station : null;
           const basis = r.basis ?? triggerText(r.triggered_by, unit);
           const chip = (key, text, label, next, selected) => (
-            <Chip key={key} label={label} selected={selected} onClick={() => onSelect(next)}>{text}</Chip>
+            <Chip key={key} label={label} selected={selected} onClick={onSelect && (() => onSelect(next))}>{text}</Chip>
           );
           const operator = (n, share) =>
             chip(n, `W${n}${percent(share)}`, `Select operator W${n}`, { operator: n }, selection?.operator === n);
           return (
             // The position is part of the key: several recommendations can share a code with no station.
-            <li key={`${i}-${r.code}`} className="flex gap-3.5 border-b border-rule py-4" data-code={r.code} data-severity={r.severity}>
+            <li key={`${i}-${r.code}`} className="flex break-inside-avoid gap-3.5 border-b border-rule py-4" data-code={r.code} data-severity={r.severity}>
               {warning ? <AlertIcon /> : GOOD.includes(r.code) ? <CheckIcon /> : <InfoIcon />}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -57,16 +56,17 @@ export default function ResultRecommendations({ model, selection, onSelect, unit
 
 const percent = (share) => (Number.isFinite(share) ? ` ${Math.round(share * 100)}%` : "");
 
+const CHIP = "rounded-md border-[1.5px] border-ink px-[9px] py-[3px] font-mono text-[13.5px] font-semibold leading-5";
+
 function Chip({ label, selected, onClick, children }) {
+  if (!onClick) return <span className={CHIP}>{children}</span>;
   return (
     <button
       type="button"
       aria-pressed={selected}
       aria-label={label}
       onClick={onClick}
-      className={`rounded-md border-[1.5px] border-ink px-[9px] py-[3px] font-mono text-[13.5px] font-semibold leading-5 ${
-        selected ? "bg-ink text-paper" : "bg-card hover:bg-floor"
-      }`}
+      className={`${CHIP} ${selected ? "bg-ink text-paper" : "bg-card hover:bg-floor"}`}
     >
       {children}
     </button>
