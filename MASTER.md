@@ -229,7 +229,7 @@ frontend/            React app and mock API (see frontend/README.md)
 | scikit-learn | a small tabular model is enough; deep learning would be far too heavy |
 | React + Vite | decided; fast to start; no server-side rendering needed |
 | TanStack Query | built-in polling for the start-and-poll design |
-| Tailwind, Recharts, custom SVG | styling, standard charts, and a hand-made U diagram |
+| Tailwind, custom SVG | styling, and hand-made charts and U diagram |
 | MSW | frontend works against fake responses from day one |
 | pytest, Ruff, GitHub Actions | tests and lint run automatically on every pull request |
 

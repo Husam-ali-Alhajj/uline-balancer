@@ -10,8 +10,6 @@ export const toggle = (current, next) =>
     ? null
     : next;
 
-export const isOperatorSelected = (selection, n) => selection?.operator === n;
-
 // "Operator W3 selected: 57 min work, 3 min idle, 95% load", or the selected task; null when nothing is selected.
 export function selectionText(operators, selection, unit) {
   if (selection?.task !== undefined) return `Task ${selection.task} selected`;

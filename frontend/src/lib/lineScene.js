@@ -33,6 +33,8 @@ export function toStations(operators) {
   return { stations: out, endCount, rows: N - endCount };
 }
 
+const grid = (from, to, step) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
+
 // The empty floor with the conveyor, and the helpers to draw on it. c: pixels per unit; oy: where the back corner is.
 function ground({ c, oy, Bx, Ly, mx, my }) {
   const cy = c / 2, bz = 0.4 * c, ox = (Ly + my + 0.8) * c + 4;
@@ -154,10 +156,10 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
       st.reach = [[mid, st.side === 'front' ? Ly - 1.05 : small ? 1.1 : 2.15]];
     }
     st.anchor = P(anchor.x, anchor.y + 0.42, bz + (anchor.z - bz) / 2);
-    const [px, py] = P(...name); st.namePos = [px, py];
+    st.nameAt = name; st.namePos = P(...name);
   });
 
-  const scale = small ? c / 38 : rows <= 6 ? 0.9 * c / 37.2 : Math.max(0.6, (c / 38) * 0.8);   // of an operator
+  const scale = small ? c / 38 : rows <= 6 ? 0.9 * c / 37.2 : Math.max(c < 23 ? 0.55 : 0.6, (c / 38) * 0.8);   // of an operator
   // an operator steps aside when another one stands there or a stack in front hides the name
   {
     const k = scale, near = small ? [58, 64] : [38, 60], placed = [], fronts = objects.map((o) => ({ ...bounds(o), depth: o.depth }));
@@ -166,15 +168,17 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
     const along = small ? [0, -0.8, 0.8, -1.6, 1.6, -2.4, 2.4, -3.2, 3.2] : [0, -0.5, 0.5, -1, 1, -1.5, 1.5, -2, 2, -2.5, 2.5, -3, 3, -4, 4];
     const spots = along.flatMap((dy) => across.map((dx) => [dx, dy]))
       .sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    const moreSpots = grid(-6, 1.5, 0.25).flatMap((dx) => grid(-4, 4, 0.25).map((dy) => [dx, dy])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
     model.operators.forEach((op, row) => {
       const [x0, y0] = home[op.label], inRow = !small && row < rows;   // operators in the row only step back a little
       const free = ([x, y]) => placed.every((o) => { const p = P(x, y), q = P(...o); return Math.abs(p[0] - q[0]) >= near[0] * k || Math.abs(p[1] - q[1]) >= near[1] * k; });
       const clear = ([x, y]) => names.every((q) => { const p = P(x, y); return Math.abs(p[0] - q[0]) >= 20 * k + 12 || q[1] > p[1] + 14 || q[1] < p[1] - 74 * k - 6; });
       const seen = ([x, y]) => { const [px, py] = P(x, y); return fronts.every((f) => f.depth <= x + y || px + 15 < f.x0 || px - 15 > f.x1 || py - (small ? 14 : 20) * k < f.y0 || py - (small ? 28 : 48) * k > f.y1); };
       const shows = ([x, y]) => { const [px, py] = P(x, y); return fronts.every((f) => f.depth <= x + y || px + 10 < f.x0 || px - 10 > f.x1 || py - 14 * k < f.y0 + Math.max(0, Math.abs(px - (f.x0 + f.x1) / 2) - 10) / 2); };
-      const all = spots.map(([dx, dy]) => [x0 + dx, y0 + dy]).filter(([x, y]) => x >= 1 && x <= Bx - 0.9 && y >= 1.7 && y <= Ly - 1.8);
+      const onFloor = (list) => list.map(([dx, dy]) => [x0 + dx, y0 + dy]).filter(([x, y]) => x >= 1 && x <= Bx - 0.9 && y >= 1.7 && y <= Ly - 1.8);
+      const all = onFloor(spots), good = (p) => free(p) && clear(p) && seen(p);
       const back = inRow && [0, -0.15, -0.3, -0.45].map((dy) => [x0, y0 + dy]).find((p) => shows(p) && clear(p));
-      const spot = inRow ? back || [x0, y0] : all.find((p) => free(p) && seen(p) && clear(p)) ?? all.find((p) => free(p) && seen(p)) ?? all.find(free) ?? [x0, y0];
+      const spot = inRow ? back || [x0, y0] : all.find(good) ?? (small ? undefined : onFloor(moreSpots).find(good)) ?? all.find((p) => free(p) && seen(p)) ?? all.find(free) ?? [x0, y0];
       home[op.label] = spot; placed.push(spot);
     });
   }
@@ -183,6 +187,7 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
     const [x, y] = home[op.label], [px, py] = P(x, y);
     objects.push({ kind: 'operator', n: op.n, operator: op.label, depth: x + y, at: [px, py], scale, light: !small && op.isHighIdle });
   });
+  if (!small || named) clearNames(stations, objects, { P, size: small || rows <= 6 ? 13 : 12, small, Bx, Ly, mx, my });
   const reach = stations.flatMap((st) => st.reach.map((to) => ({ operator: st.operator, n: st.n, station: st.id, a: P(...home[st.operator]), b: P(...to) })));
   objects.sort((a, b) => a.depth - b.depth);
 
@@ -198,6 +203,50 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
   ];
   return { mode, blocks, nameSize: small || rows <= 6 ? 13 : 12, width: W, height: H, unit: c, floor, belt, arrows, corners, reach, objects, stations, partsIn: P(-0.45, Ly - 0.5, bz), partsOut: P(-0.45, 0.5, bz) };
 }
+
+/** Moves a station's name when an operator, a stack or another name would cover it: to the nearest free place on the floor
+ *  beside its station. */
+function clearNames(stations, objects, { P, size, small, Bx, Ly, mx, my }) {
+  const covers = objects.flatMap((o) => {
+    if (o.kind === 'stack') return o.shapes.filter((s) => s.points).map((s) => (x, y) => inside(s.points, x, y));
+    const [ox, oy] = o.at, k = o.scale;              // hat, body and base, as OperatorFigure draws them
+    return [(x, y) => Math.abs(x - ox) < 19 * k + 1 && y > oy - 75 * k && y < oy - 44 * k,
+      (x, y) => Math.abs(x - ox) < 20 * k + 1 && y > oy - 53 * k && y < oy + 9 * k,
+      (x, y) => ((x - ox) / (29 * k + 1)) ** 2 + ((y - oy) / (14 * k + 1)) ** 2 < 1];
+  });
+  const half = (st) => st.id.length * size * 0.3, h = size * 0.38;
+  const free = (st, [x, y]) => {
+    const w = half(st);
+    if (stations.some((o) => o !== st && Math.abs(o.namePos[0] - x) < half(o) + w && Math.abs(o.namePos[1] - y) < size * 0.85)) return false;
+    return ![-1, -0.5, 0, 0.5, 1].some((i) => [-1, 0, 1].some((j) => covers.some((hit) => hit(x + i * w, y + j * h))));
+  };
+  const steps = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8, 1, -1, 1.3, -1.3, 1.6, -1.6, 2, -2];
+  // On a large line never half a place or more to the left or right on screen, so the names keep their order.
+  const moves = steps.flatMap((x) => steps.map((y) => [x, y])).filter(([x, y]) => small || Math.abs(x - y) < 0.5).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  const first = stations.map((st) => st.namePos);
+  let order = stations, best = null;
+  for (let round = 0; round < 4; round++) {          // a name without a place chooses first in the next round; the best round counts
+    stations.forEach((st, i) => { st.namePos = first[i]; });
+    const stuck = order.filter((st) => {
+      if (free(st, st.namePos)) return false;
+      const [x0, y0] = st.nameAt;
+      const onFloor = ([x, y]) => (st.atEnd ? x > Bx + 1.4 && x < Bx + 0.7 + mx && y > 0 && y < Ly
+        : st.side === 'front' ? y > Ly + 0.4 && y < Ly + my - 0.3 && x > -0.3 : y > 1.35 && y < Ly - 1.4 && x > 0 && x < Bx - 0.4);
+      const spot = moves.map(([x, y]) => [x0 + x, y0 + y]).find((at) => onFloor(at) && free(st, P(...at)));
+      if (spot) st.namePos = P(...spot);
+      return !spot;
+    });
+    if (!best || stuck.length < best.stuck) best = { stuck: stuck.length, places: stations.map((st) => st.namePos) };
+    if (!stuck.length) break;
+    order = [...stuck, ...order.filter((st) => !stuck.includes(st))];
+  }
+  stations.forEach((st, i) => { st.namePos = best.places[i]; });
+}
+
+const inside = (pts, x, y) => pts.reduce((yes, [ax, ay], i) => {
+  const [bx, by] = pts[(i + 1) % pts.length];
+  return ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax) ? !yes : yes;
+}, false);
 
 /** The box around a stack, a task's part of it or an operator on screen: { x0, y0, x1, y1 }. */
 export function bounds(object) {

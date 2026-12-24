@@ -107,57 +107,6 @@
   .folder-tab-active {
     @apply relative z-[3] -mb-1 ml-2 mr-2 rounded-t-[14px] bg-paper px-[22px] pb-[18px] pt-[15px];
   }
-  .input {
-    @apply w-full rounded border border-[#A9B8BF] bg-white px-2.5 py-2;
-  }
-  .input-error {
-    @apply border-red-600 ring-1 ring-red-600;
-  }
-
-  /* From docs/design/Balance.dc.html: .f (a field), .c (a table cell), .t (a table). */
-  .field {
-    @apply box-border h-[38px] w-full rounded-[5px] border border-[#A9B8BF] bg-white px-2.5 text-sm text-text;
-  }
-  .cell {
-    @apply box-border h-[34px] rounded border border-[#A9B8BF] bg-white px-2 text-[14.5px] text-text;
-  }
-  /* Every field is visible at rest; hover and focus only add to that. */
-  .field:hover,
-  .cell:hover {
-    @apply border-[#7F929B];
-  }
-  .field:focus,
-  .cell:focus {
-    @apply border-teal-2 outline-none;
-    box-shadow: 0 0 0 2px rgba(21, 154, 145, 0.25);
-  }
-  .field-invalid,
-  .field-invalid:hover {
-    @apply border-[1.5px] border-bad bg-white;
-  }
-  .data-table {
-    @apply w-full border-separate border-spacing-0;
-  }
-  .data-table th,
-  .data-table td {
-    @apply box-border h-[42px] border-b border-border px-3.5 py-[5px] text-[14.5px];
-  }
-  .data-table thead th {
-    @apply h-9 bg-[#F7F9F9] text-[13px] font-medium text-text-2;
-  }
-  /* The first and last columns line up with the card's title. */
-  .data-table:not(.report-table) tr > :first-child {
-    @apply pl-5;
-  }
-  .data-table:not(.report-table) tr > :last-child {
-    @apply pr-5;
-  }
-  .data-table tbody tr:last-child > * {
-    @apply border-b-0;
-  }
-  .page-title {
-    @apply text-[28px] font-semibold leading-tight tracking-[-0.015em];
-  }
 
   /* Motion: 150 to 250 ms, ease-out. All of it is off under prefers-reduced-motion and in print (end of file). */
   .btn {
@@ -166,33 +115,11 @@
   .btn:hover:not(:disabled) {
     filter: brightness(0.94);
   }
-  .card {
-    transition: border-color 200ms ease-out, transform 200ms ease-out;
-  }
-  :where(.card:hover) {
-    border-color: #c3ced3;
-  }
-  .data-table tbody tr {
-    transition: background-color 160ms ease-out;
-  }
-  :where(.data-table:not(.report-table) tbody tr:hover) {
-    background-color: #f5f8f8;
-  }
   .app-page main {
     animation: page-in 220ms ease-out;
   }
-  .skeleton {
-    background: linear-gradient(90deg, #e9eff0 30%, #f5f8f8 50%, #e9eff0 70%) 0 0 / 300% 100%;
-    animation: shimmer 1.6s linear infinite;
-  }
   @media (prefers-reduced-motion: no-preference) {
     .btn:active:not(:disabled) {
-      transform: scale(0.98);
-    }
-    .card-link:hover:not(:disabled) {
-      transform: translateY(-2px);
-    }
-    .card-link:active:not(:disabled) {
       transform: scale(0.98);
     }
   }

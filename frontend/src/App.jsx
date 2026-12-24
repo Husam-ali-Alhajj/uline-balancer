@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import AppShell from "./components/AppShell.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
-// Each page is its own chunk, loaded on first visit; Recharts comes with the pages that draw charts.
+// Each page is its own chunk, loaded on first visit.
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
 const ExamplesPage = lazy(() => import("./pages/ExamplesPage.jsx"));
