@@ -1,4 +1,5 @@
 import { isOperatorSelected } from "../lib/selection.js";
+import { triggerText } from "../lib/triggers.js";
 
 // The Recommendations panel (docs/design/Result.dc.html), fed from the run model (src/lib/runModel.js).
 // Each item: { code, severity: info|warning, station: index|null, message, triggered_by } (run_result.schema.json).
@@ -54,6 +55,7 @@ export default function Recommendations({ items, modelVersion, selection, onSele
           {items.map((r, i) => {
             const warning = r.severity === "warning";
             const station = Number.isInteger(r.station) ? r.station : null;
+            const basis = triggerText(r.triggered_by);
             return (
               // The position is part of the key: several recommendations can share a code with no station.
               <li
@@ -76,16 +78,12 @@ export default function Recommendations({ items, modelVersion, selection, onSele
                         <OperatorChip n={station} selected={isOperatorSelected(selection, station)} onSelect={onSelect} />
                       ))}
                     {/* In the report the triggering metric sits on the title line, to save a line per item. */}
-                    {report && r.triggered_by && (
-                      <span className="ml-auto font-mono text-[11px] text-text-2/80">{r.triggered_by}</span>
+                    {report && basis && (
+                      <span className="num ml-auto text-[11px] text-text-2/80">{basis}</span>
                     )}
                   </div>
                   <p className={`mt-0.5 leading-normal text-text-2 ${report ? "text-[12px]" : "text-[13.5px]"}`}>{r.message}</p>
-                  {!report && r.triggered_by && (
-                    <p className="mt-0.5 font-mono text-[11.5px] text-text-2/80" title="The metric that triggered it">
-                      {r.triggered_by}
-                    </p>
-                  )}
+                  {!report && basis && <p className="num mt-0.5 text-[12px] text-text-2/80">{basis}</p>}
                 </div>
               </li>
             );

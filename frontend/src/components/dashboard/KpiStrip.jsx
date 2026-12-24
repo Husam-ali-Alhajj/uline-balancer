@@ -26,7 +26,7 @@ export default function KpiStrip({ runs, listLength, loading }) {
       <Kpi
         label="Optimal runs"
         value={wait ? null : `${optimalCount(runs)} of ${n}`}
-        note={n ? `Operators equal to N_min, last ${n} ${n === 1 ? "run" : "runs"}` : null}
+        note={n ? `Operators equal to the minimum, last ${n} ${n === 1 ? "run" : "runs"}` : null}
         testId="kpi-optimal"
       />
     </section>

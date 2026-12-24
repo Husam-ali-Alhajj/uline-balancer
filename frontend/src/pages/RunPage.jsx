@@ -10,7 +10,8 @@ import Recommendations from "../components/Recommendations.jsx";
 import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
 import DeleteRunButton from "../components/run/DeleteRunButton.jsx";
-import { min, runTitle } from "../lib/format.js";
+import { min, runTitle, shortId } from "../lib/format.js";
+import { GENERIC_ERROR, isMissingRun } from "../lib/messages.js";
 import { toRunModel } from "../lib/runModel.js";
 import { baselineLine, workersResultWarning } from "../lib/workers.js";
 import WarningIcon from "../components/balance/WarningIcon.jsx";
@@ -27,7 +28,7 @@ export default function RunPage() {
 
   if (isPending) return <Page><p className="text-text-2">Loading the run...</p></Page>;
 
-  if (isError && error?.status === 404) {
+  if (isError && isMissingRun(error)) {
     return (
       <Page>
         <ErrorBox title="Run not found">
@@ -43,8 +44,8 @@ export default function RunPage() {
       {run && <RunHeader run={run} model={model} />}
       {isError && (
         <ErrorBox title="Can't load the run">
-          {error?.message ?? "Unknown error"}
-          {!isDone(run) ? " Still trying every 1.5 seconds." : ""}
+          {error?.message ?? GENERIC_ERROR}
+          {!isDone(run) ? " Still trying." : ""}
         </ErrorBox>
       )}
       {run && <RunBody run={run} model={model} />}
@@ -80,7 +81,10 @@ function RunHeader({ run, model }) {
         {model ? (
           <p className="mt-1 text-sm text-text-2" data-testid="run-subtitle">
             {finished ? `Completed ${finished}. ` : ""}
-            {model.taskCount} tasks, cycle time {min(model.cycleTime)}.
+            {model.taskCount} tasks, cycle time {min(model.cycleTime)}.{" "}
+            <span className="text-[12.5px]">
+              Run <span className="font-mono">{shortId(model.runId)}</span>
+            </span>
           </p>
         ) : (
           <p className="mt-1 text-sm text-text-2">
@@ -132,7 +136,6 @@ function RunBody({ run, model }) {
 }
 
 function Result({ run, model }) {
-  const result = run?.result;
   // The one selection state of the page: null, { operator: n } or { task: name } (src/lib/selection.js).
   const [selection, setSelection] = useState(null);
   const onSelect = useCallback((next) => setSelection((current) => toggle(current, next)), []);
@@ -197,15 +200,11 @@ function Result({ run, model }) {
           <StationTable operators={model.operators} selection={selection} onSelect={onSelect} />
         </>
       )}
-      {/* The raw result, collapsed, for checking the numbers above. */}
-      <details className="rounded border border-border bg-white p-3" data-testid="result-json">
-        <summary className="cursor-pointer font-semibold">Result JSON</summary>
-        <pre className="mt-2 max-h-[32rem] overflow-auto text-xs">{JSON.stringify(result ?? null, null, 2)}</pre>
-      </details>
     </div>
   );
 }
 
+const STATUS_WORDS = { queued: "Queued", running: "Running", succeeded: "Completed", failed: "Failed" };
 const BADGE = {
   queued: "bg-slate-200 text-slate-800",
   running: "bg-blue-100 text-blue-800",
@@ -216,7 +215,7 @@ const BADGE = {
 function StatusBadge({ status }) {
   return (
     <span className={`rounded px-2 py-0.5 text-sm font-semibold ${BADGE[status] ?? "bg-slate-200"}`} data-testid="run-status">
-      {status}
+      {STATUS_WORDS[status] ?? "Unknown"}
     </span>
   );
 }

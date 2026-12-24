@@ -14,7 +14,7 @@ export default function LatestRunCard({ run }) {
         <div className="text-[13.5px] font-medium">{runTitle(summary)}</div>
         <div className="mb-2 mt-0.5 text-[12.5px] text-text-2">
           {listDate(summary.created_at)}. {n} {n === 1 ? "operator" : "operators"}, {model.workstations} workstations,
-          N_min {model.minStations}, efficiency {pct(model.metrics.efficiency)}.
+          Minimum {model.minStations}, efficiency {pct(model.metrics.efficiency)}.
         </div>
         <OperatorLoadChart model={model} height={200} bare />
         <Link

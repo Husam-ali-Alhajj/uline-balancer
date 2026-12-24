@@ -1,5 +1,6 @@
 // The ONLY place that calls fetch, and the only place that adds the sign-in token.
 // Everything else goes through src/api/runs.js and src/api/auth.js. The frontend never calls Supabase.
+import { GENERIC_ERROR, UNREACHABLE, detailText, errorText } from "../lib/messages.js";
 import { clearSession, getAccessToken, loadSession, refresh } from "./auth.js";
 
 // The API address comes only from VITE_API_URL; the local default is for `npm run dev` only (a production build
@@ -48,7 +49,7 @@ async function trackedFetch(url, options) {
     return await fetch(url, options);
   } catch (err) {
     if (options.signal?.aborted) throw err; // cancelled by the caller (AbortController): not a network failure
-    throw new ApiError(0, "network_error", "Backend not reachable. Is the server running?");
+    throw new ApiError(0, "network_error", UNREACHABLE);
   } finally {
     clearTimeout(timer);
     if (slow) setSlowCount(slowCount - 1);
@@ -107,14 +108,14 @@ export async function request(path, options = {}) {
     const e = body?.error;
     if (!e) {
       // Not our standard error format, for example an HTML error page from a proxy.
-      const reason = res.statusText ? ` ${res.statusText}` : "";
-      throw new ApiError(res.status, "unknown_error", `Unexpected server response (HTTP ${res.status}${reason}).`);
+      throw new ApiError(res.status, "unknown_error", GENERIC_ERROR);
     }
     if (e.code === "auth_unavailable") {
       // The user stays signed in; never retried without the token (the run would have no owner).
       throw new ApiError(res.status, e.code, AUTH_UNAVAILABLE_MESSAGE);
     }
-    const err = new ApiError(res.status, e.code ?? "unknown_error", e.message ?? res.statusText, e.details ?? []);
+    const details = (e.details ?? []).map((d) => ({ ...d, message: detailText(d?.message) }));
+    const err = new ApiError(res.status, e.code ?? "unknown_error", errorText(e), details);
     // Seconds to wait on a 429: the Retry-After header (exposed by the backend's CORS), else 60 s.
     if (res.status === 429) {
       const retryAfter = Number(res.headers.get("Retry-After"));

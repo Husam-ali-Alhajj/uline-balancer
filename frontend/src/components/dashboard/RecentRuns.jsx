@@ -25,7 +25,7 @@ export default function RecentRuns({ list, modelsById, loadingDetails }) {
             <th scope="col" className="w-[29%] text-left">Run</th>
             <th scope="col" className="w-[9%] text-right">Tasks</th>
             <th scope="col" className="w-[11%] text-right">Operators</th>
-            <th scope="col" className="w-[9%] text-right">N_min</th>
+            <th scope="col" className="w-[9%] text-right">Minimum</th>
             <th scope="col" className="w-[12%] text-right">Efficiency</th>
             <th scope="col" className="w-[16%] text-left">Date</th>
             <th scope="col" className="w-[14%] text-left">Status</th>

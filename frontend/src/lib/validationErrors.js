@@ -65,5 +65,5 @@ export function describePath(field, tasks) {
     const part = cell[3] ? `predecessor ${Number(cell[3].slice(1)) + 1}` : cell[2];
     return `Task ${i + 1}${name ? ` (${name})` : ""}, ${part}`;
   }
-  return FIELD_LABELS[field] ?? (field === "" ? "Request" : field);
+  return FIELD_LABELS[field] ?? FIELD_LABELS[field.split(".")[0]] ?? "Input"; // never a raw path
 }

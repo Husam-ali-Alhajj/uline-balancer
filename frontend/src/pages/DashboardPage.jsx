@@ -13,6 +13,7 @@ import Welcome from "../components/dashboard/Welcome.jsx";
 import { useDashboard } from "../hooks/useDashboard.js";
 import { useExampleRun } from "../hooks/useExampleRun.js";
 import { useHasHistory } from "../hooks/useRunList.js";
+import { GENERIC_ERROR } from "../lib/messages.js";
 
 // The Dashboard (docs/design/Main.dc.html): KPIs and charts over the newest 12 succeeded runs (their details read
 // through toRunModel), the latest run's operator load, and the 5 most recent runs. Guests see the welcome content.
@@ -42,7 +43,7 @@ function Activity({ example }) {
     return (
       <Box>
         <p role="alert" className="text-sm text-bad-text">
-          Can&apos;t load your runs: {listQuery.error?.message ?? "Unknown error"}
+          Can&apos;t load your runs: {listQuery.error?.message ?? GENERIC_ERROR}
         </p>
         <button
           type="button"

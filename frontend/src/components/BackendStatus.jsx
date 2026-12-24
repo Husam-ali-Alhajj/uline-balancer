@@ -32,7 +32,7 @@ export default function BackendStatus() {
         <path d="M3 9a13 13 0 0 1 18 0M6 13a8 8 0 0 1 12 0M9.5 16.5a3 3 0 0 1 5 0M12 20v.5" />
         <path d="M4 4l16 16" />
       </svg>
-      Backend not reachable
+      Can't connect
     </div>
   );
 }

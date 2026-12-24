@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { SLOW_AFTER_MS } from "../api/client.js";
 
-// "Waking up the server" from docs/design/States.dc.html, shown while a request has waited over 3 s.
+// The start-up banner (docs/design/States.dc.html, "Waking up the server"), shown while a request has waited over 3 s.
 // The counter is the wait so far: the banner appears after SLOW_AFTER_MS, so it starts at 3 s.
 export default function WakingBanner() {
   const [shownAt] = useState(() => Date.now());
@@ -21,9 +21,9 @@ export default function WakingBanner() {
           <path d="M12 3a9 9 0 0 1 9 9" stroke="#477DAB" strokeWidth="3" strokeLinecap="round" />
         </svg>
         <div className="flex-1">
-          <div className="text-sm font-semibold text-[#2F5F8A]">Waking up the server</div>
+          <div className="text-sm font-semibold text-[#2F5F8A]">Starting the balancing engine...</div>
           <div className="mt-0.5 text-[13px] text-text-2">
-            The free server sleeps when idle. This can take up to 30 seconds.
+            After a quiet period this can take 30 seconds or more.
           </div>
         </div>
         <span className="num font-mono text-[13px] text-text-2" data-testid="waking-seconds">

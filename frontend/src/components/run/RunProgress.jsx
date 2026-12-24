@@ -10,7 +10,7 @@ export default function RunProgress({ run }) {
   const hasStart = Number.isFinite(startedAt);
   const now = useNow(hasStart);
 
-  if (run?.status === "queued") return <p className="text-sm text-text-2">Waiting for a free worker...</p>;
+  if (run?.status === "queued") return <p className="text-sm text-text-2">Waiting to start...</p>;
 
   const known = max > 0;
   const percent = known ? Math.min(100, Math.max(0, (generation / max) * 100)) : 0;

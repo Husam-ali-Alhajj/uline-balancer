@@ -1,4 +1,5 @@
 import { describePath } from "../../lib/validationErrors.js";
+import { GENERIC_ERROR } from "../../lib/messages.js";
 import RateLimitPanel from "../RateLimitPanel.jsx";
 
 // Why Run is disabled (or that it is ready), always shown under the button.
@@ -53,7 +54,7 @@ function RunError({ error, tasks }) {
   const details = error?.details ?? [];
   return (
     <div className="mt-1.5 text-[12.5px] text-bad-text" role="alert" data-testid="run-start-error">
-      <p className="font-semibold">The run could not be started: {error?.message ?? "Unknown error"}</p>
+      <p className="font-semibold">The run could not be started: {error?.message ?? GENERIC_ERROR}</p>
       {details.length > 0 && (
         <ul className="list-disc pl-5">
           {details.map((d, k) => (

@@ -39,7 +39,7 @@ export default function OperatorsVsMinChart({ runs, numberOf }) {
               labelFormatter={(label, payload) => `${label} ${payload?.[0]?.payload?.title ?? ""}`}
               contentStyle={{ borderRadius: 6, borderColor: BORDER, fontSize: 12.5 }}
             />
-            <Bar dataKey="nMin" name="N_min" fill={NMIN} isAnimationActive={false} maxBarSize={18}>
+            <Bar dataKey="nMin" name="Minimum" fill={NMIN} isAnimationActive={false} maxBarSize={18}>
               <LabelList dataKey="nMin" position="top" style={{ fontFamily: MONO, fontSize: 11, fill: TEXT }} />
             </Bar>
             <Bar dataKey="operators" name="Operators" fill={TEAL} isAnimationActive={false} maxBarSize={18}>
@@ -57,7 +57,7 @@ function Legend() {
     <span className="inline-flex gap-3.5">
       <span className="inline-flex items-center gap-1.5">
         <span className="h-2.5 w-2.5" style={{ background: NMIN }} />
-        N_min
+        Minimum
       </span>
       <span className="inline-flex items-center gap-1.5">
         <span className="h-2.5 w-2.5" style={{ background: TEAL }} />

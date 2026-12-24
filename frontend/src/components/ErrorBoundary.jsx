@@ -24,9 +24,9 @@ export default class ErrorBoundary extends Component {
       <div className="max-w-2xl space-y-3 rounded border border-red-300 bg-red-50 p-4 text-red-800" role="alert">
         <p className="font-semibold">Something went wrong on this page.</p>
         <div className="flex items-center gap-4">
-          {/* Also clears the error when the error page is the form itself (the path does not change). */}
+          {/* Also clears the error when the error page is the Dashboard itself (the path does not change). */}
           <Link to="/" className="text-sm underline" onClick={() => this.setState({ error: null })}>
-            Back to the form
+            Back to the Dashboard
           </Link>
           <button
             className="rounded border border-red-400 px-3 py-1 text-sm"

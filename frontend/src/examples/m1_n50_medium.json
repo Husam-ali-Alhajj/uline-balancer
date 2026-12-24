@@ -1,8 +1,8 @@
 {
   "id": "m1_n50_medium",
-  "name": "M1_n50 medium",
+  "name": "50-task benchmark line",
   "description": "A 50-task line, the most the app accepts.",
-  "source": "IE benchmark workbook, sheet M1_n50, medium level. Origin not confirmed yet; the cycle time is a placeholder.",
+  "source": "IE benchmark workbook, sheet M1_n50 medium. Origin not confirmed yet; the cycle time is a placeholder.",
   "instance": {
     "task_count": 50,
     "total_work_content": 23067.0,
@@ -10,7 +10,7 @@
     "min_stations": 27
   },
   "input": {
-    "title": "M1_n50 medium",
+    "title": "50-task benchmark line",
     "tasks": [
       {"name": "1", "time": 442, "predecessors": []},
       {"name": "2", "time": 263, "predecessors": []},

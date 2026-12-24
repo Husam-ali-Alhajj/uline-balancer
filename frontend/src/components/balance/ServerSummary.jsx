@@ -1,4 +1,4 @@
-// "Calculated on the server as you type": cycle time, minimum operators and total work from POST /validate.
+// "Calculated as you type": cycle time, minimum operators and total work from POST /validate.
 // "–" while the input is invalid or being checked, and for any value that is not a finite number (the mock
 // /validate does not validate and can answer null).
 const minutes = (value) => (Number.isFinite(value) ? `${value.toFixed(2)} min` : "–");
@@ -13,7 +13,7 @@ export default function ServerSummary({ validation }) {
   ];
   return (
     <div className="mt-1 rounded bg-bg px-3 pb-0.5 pt-2" data-testid="instance-panel">
-      <div className="mb-0.5 text-xs text-text-2">Calculated on the server as you type</div>
+      <div className="mb-0.5 text-xs text-text-2">Calculated as you type</div>
       {rows.map(([label, value], k) => (
         <div
           key={label}

@@ -43,7 +43,7 @@ function ExampleCard({ example, run, onOpen }) {
         <dl className="grid grid-cols-3 rounded border border-border">
           <Fact label="Tasks" value={num(instance.task_count)} />
           <Fact label="Cycle time" value={min(instance.cycle_time)} />
-          <Fact label="N_min" value={num(instance.min_stations)} />
+          <Fact label="Minimum operators" value={num(instance.min_stations)} />
         </dl>
         <p className="text-[12.5px] text-text-2">Source: {source}</p>
         <div className="flex gap-2">

@@ -10,11 +10,11 @@ export const min = (value) => (Number.isFinite(value) ? `${num(value)} min` : DA
 // Fractions from the API (0.9583) shown as percentages (95.8%).
 export const pct = (fraction) => (Number.isFinite(fraction) ? `${(fraction * 100).toFixed(1)}%` : DASH);
 
-// The first 8 characters of a run id, for headers and fallback titles.
+// The first 8 characters of a run id, for the result header and the PDF.
 export const shortId = (runId) => String(runId ?? "").slice(0, 8);
 
-// A run's title, or "Run 1a2b3c4d" when it has none.
-export const runTitle = (run) => run?.title || `Run ${shortId(run?.run_id)}`;
+// A run's title. Ids are shown only in the result header and the PDF (shortId).
+export const runTitle = (run) => run?.title || "Untitled run";
 
 // A run's date in lists, in the user's time zone: "Today, 10:42", "Yesterday, 09:15", "Dec 14", "Dec 14, 2025".
 export function listDate(iso, now = new Date()) {

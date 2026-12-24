@@ -1,13 +1,14 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useCountdown } from "../../hooks/useCountdown.js";
 import { BUSY_PAUSE_S, useStartRun } from "../../hooks/useStartRun.js";
+import { errorText } from "../../lib/messages.js";
 import { formFromRequest } from "../../lib/taskForm.js";
 import { useBalanceStore } from "../../state/BalanceStore.jsx";
 import RateLimitPanel from "../RateLimitPanel.jsx";
 
 const button = "inline-flex h-9 items-center rounded border px-3.5 text-sm font-medium disabled:opacity-50";
 
-// "Run failed" from docs/design/States.dc.html: the server's message (and code), then Edit input and
+// "Run failed" from docs/design/States.dc.html: the reason in plain words, then Edit input and
 // Try again when this tab still holds the request that started the run; otherwise only a link back.
 export default function RunFailed({ run }) {
   const navigate = useNavigate();
@@ -45,9 +46,8 @@ export default function RunFailed({ run }) {
           <div className="min-w-0">
             <div className="text-sm font-semibold">The run did not finish</div>
             <div className="mt-0.5 text-[13px] leading-normal text-text-2">
-              {run?.error?.message ?? "No reason was given."}
+              {errorText(run?.error)}
             </div>
-            {run?.error?.code && <div className="mt-0.5 font-mono text-xs text-text-2">{run.error.code}</div>}
             <div className="mt-3 flex gap-2">
               {body ? (
                 <>

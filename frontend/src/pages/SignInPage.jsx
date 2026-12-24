@@ -14,7 +14,7 @@ function describeError(error) {
     case "network_error":
       return "Can't reach the sign-in service";
     case "sign_in_disabled":
-      return "Sign-in is not available on this server.";
+      return "Sign-in is not available right now.";
     case "validation_error":
       return "Enter a valid email address and a password of at most 128 characters.";
     default:

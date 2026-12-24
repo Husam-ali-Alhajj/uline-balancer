@@ -51,7 +51,7 @@ const PARAMETERS = [
   ["Elitism count", "2", "Best lists copied unchanged"],
   ["Tournament size", "3", "Lists drawn per tournament"],
   ["Stagnation limit", "30", "Generations without improvement before stopping"],
-  ["Time limit", "60 s", "Longest run time (a server setting)"],
+  ["Time limit", "60 s", "Longest run time"],
   ["Seed", "Random", "Drawn for each run when left empty"],
 ];
 
@@ -283,8 +283,8 @@ export default function MethodPage() {
           <div>
             <Sub>Main-issue model (optional)</Sub>
             <Text>
-              A small decision tree names one main issue, shown before the rule-based recommendations. It is off unless
-              the server turns it on. It was trained to copy these rules, where the first match wins:
+              A small decision tree names one main issue, shown before the rule-based recommendations. It is off by
+              default. It was trained to copy these rules, where the first match wins:
             </Text>
             <Definitions rows={ISSUES} />
             <p className="mt-2 text-[12.5px] leading-normal text-text-2">

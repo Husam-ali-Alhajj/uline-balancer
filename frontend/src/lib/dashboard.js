@@ -24,7 +24,7 @@ export const optimalCount = (runs) => runs.filter((run) => extraOperators(run) =
 export function distanceBuckets(runs) {
   const count = (test) => runs.filter((run) => test(extraOperators(run))).length;
   return [
-    { key: "optimal", label: "Optimal, N equals N_min", count: count((d) => d <= 0) },
+    { key: "optimal", label: "At the minimum", count: count((d) => d <= 0) },
     { key: "one", label: "One extra operator", count: count((d) => d === 1) },
     { key: "more", label: "Two or more extra operators", count: count((d) => d >= 2) },
   ];

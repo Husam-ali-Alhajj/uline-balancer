@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth.js";
 import RunRow from "../components/history/RunRow.jsx";
 import { useHasHistory, useRunList } from "../hooks/useRunList.js";
+import { GENERIC_ERROR } from "../lib/messages.js";
 
 // The History page (docs/design/History.dc.html): the signed-in user's runs from GET /runs, newest first.
 // The backend sends at most 50 runs and no total, so the pager is client-side and shows "50+" for a full list.
@@ -26,7 +27,7 @@ export default function HistoryPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">History</h1>
-          <p className="mt-1 text-sm text-text-2">Every run saved to your account. Guest runs are never stored.</p>
+          <p className="mt-1 text-sm text-text-2">Every run saved to your account. Guest runs are not saved to an account.</p>
         </div>
         <Link
           to="/balance"
@@ -57,7 +58,7 @@ function RunList() {
     return (
       <Box>
         <p role="alert" className="text-sm text-bad-text">
-          Can&apos;t load your runs: {error?.message ?? "Unknown error"}
+          Can&apos;t load your runs: {error?.message ?? GENERIC_ERROR}
         </p>
         <button
           type="button"
@@ -150,7 +151,7 @@ function GuestPrompt() {
     <Box>
       <p className="text-sm font-semibold">Sign in to see your saved runs</p>
       <p className="mt-1 text-sm text-text-2">
-        {enabled ? "Runs started as a guest are not saved." : "Sign-in is not available on this server, so runs are not saved."}
+        {enabled ? "Runs started as a guest are not saved." : "Sign-in is not available right now, so runs are not saved."}
       </p>
       {enabled && (
         <Link
