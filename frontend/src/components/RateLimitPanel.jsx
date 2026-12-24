@@ -23,7 +23,7 @@ export default function RateLimitPanel({ seconds }) {
           <div role="alert" className="text-sm font-semibold text-[#7A5410]">
             Too many runs
           </div>
-          <div className="mt-0.5 text-[13px] text-text-2">
+          <div className="mt-0.5 text-[14px] text-text-2">
             You can run again in <span className="num font-mono">{seconds}</span> s.
           </div>
         </div>

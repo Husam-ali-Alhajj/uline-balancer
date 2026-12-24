@@ -71,11 +71,11 @@ export default function InputPage() {
     <main className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">Balance a line</h1>
+          <h1 className="page-title">Balance a line</h1>
           <p className="mt-1 text-sm text-text-2">Enter the tasks and the line settings.</p>
         </div>
         <button
-          className="h-9 rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium disabled:opacity-50"
+          className="btn h-10 rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium disabled:opacity-50"
           disabled={exampleRun.isPending || waitSeconds > 0}
           onClick={() => exampleRun.mutate(exampleInput)}
         >
@@ -88,7 +88,7 @@ export default function InputPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-5">
+      <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5">
         <TasksPanel
           tasks={form.tasks}
           errors={errors}

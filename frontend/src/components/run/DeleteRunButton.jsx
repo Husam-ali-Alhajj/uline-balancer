@@ -37,7 +37,7 @@ export default function DeleteRunButton({ runId }) {
     <button
       type="button"
       onClick={() => setConfirming(true)}
-      className="inline-flex h-9 items-center rounded border border-transparent px-3.5 text-sm font-medium text-bad-text hover:border-[#E9C9C6]"
+      className="btn inline-flex h-10 items-center rounded border border-transparent px-3.5 text-sm font-medium text-bad-text hover:border-[#E9C9C6]"
     >
       Delete
     </button>

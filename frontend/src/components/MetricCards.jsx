@@ -1,4 +1,5 @@
 import { min, num, pct } from "../lib/format.js";
+import CountUp from "./CountUp.jsx";
 
 // The metrics strip from docs/design/Result.dc.html. Takes the run model (src/lib/runModel.js).
 // report: the PDF report's Summary (docs/design/Report.dc.html): smaller numbers and only the board's four rows
@@ -47,7 +48,7 @@ export default function MetricCards({ model, report = false }) {
       />
       <div
         className={`grid grid-cols-2 content-center border-l border-border ${
-          report ? "gap-x-[18px] px-3.5 py-2" : "gap-x-7 px-5 py-3"
+          report ? "gap-x-[18px] px-3.5 py-2" : "gap-x-7 px-6 py-4"
         }`}
       >
         {rows.map(({ label, value }) => (
@@ -56,8 +57,8 @@ export default function MetricCards({ model, report = false }) {
             className={`flex items-baseline justify-between border-b border-border ${report ? "py-1" : "py-1.5"}`}
             data-metric={label}
           >
-            <span className={`${report ? "text-[12.5px]" : "text-[13px]"} text-text-2`}>{label}</span>
-            <span className={`num font-mono font-semibold ${report ? "text-[12.5px]" : "text-sm"}`}>{value}</span>
+            <span className={`${report ? "text-[12.5px]" : "text-[14px]"} text-text-2`}>{label}</span>
+            <span className={`num font-mono font-semibold ${report ? "text-[12.5px]" : "text-sm"}`}>{report ? value : <CountUp value={value} />}</span>
           </div>
         ))}
       </div>
@@ -67,14 +68,14 @@ export default function MetricCards({ model, report = false }) {
 
 function BigMetric({ label, value, note, divider = false, report = false }) {
   return (
-    <div className={`${report ? "px-3.5 py-2.5" : "px-5 py-4"} ${divider ? "border-l border-border" : ""}`} data-metric={label}>
-      <div className={`${report ? "text-[11.5px]" : "text-[12.5px]"} text-text-2`}>{label}</div>
+    <div className={`${report ? "px-3.5 py-2.5" : "px-6 py-5"} ${divider ? "border-l border-border" : ""}`} data-metric={label}>
+      <div className={`${report ? "text-[11.5px]" : "text-[14px]"} text-text-2`}>{label}</div>
       <div
-        className={`num font-semibold leading-[1.1] ${report ? "text-[30px]" : "mt-1 text-[38px] tracking-[-0.02em]"}`}
+        className={`num font-semibold leading-[1.1] ${report ? "text-[30px]" : "mt-1 text-[46px] tracking-[-0.02em]"}`}
       >
-        {value}
+        {report ? value : <CountUp value={value} />}
       </div>
-      <div className={`${report ? "text-[11.5px]" : "mt-1 text-[12.5px]"} text-text-2`}>{note}</div>
+      <div className={`${report ? "text-[11.5px]" : "mt-1 text-[13.5px]"} text-text-2`}>{note}</div>
     </div>
   );
 }

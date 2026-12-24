@@ -116,14 +116,14 @@ export default function MethodPage() {
   return (
     <main className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">Method</h1>
+        <h1 className="page-title">Method</h1>
         <p className="mt-1 text-sm text-text-2">
           How a line is balanced and how to read the result. All times are in minutes.
         </p>
       </div>
 
       <Card title="1. The U-shaped line" note="Six-task example" testId="method-u-line">
-        <div className="grid grid-cols-[560px_minmax(0,1fr)] items-center gap-8 px-4 pb-4 pt-1">
+        <div className="grid grid-cols-[560px_minmax(0,1fr)] items-center gap-8 px-5 pb-4 pt-1">
           <UDiagram operators={model.operators} report fixedWidth={DIAGRAM_W} />
           <div className="flex max-w-[68ch] flex-col gap-3">
             <Text>
@@ -133,7 +133,7 @@ export default function MethodPage() {
             <div>
               <Sub>The U-line rule</Sub>
               <Text>A task can be given to the current operator when:</Text>
-              <ul className="mt-1 list-disc pl-5 text-[13.5px] leading-normal text-text-2">
+              <ul className="mt-1 list-disc pl-5 text-[14.5px] leading-normal text-text-2">
                 <li>all its predecessors are already assigned (front side), or</li>
                 <li>all its successors are already assigned (back side).</li>
               </ul>
@@ -176,14 +176,14 @@ export default function MethodPage() {
       </Card>
 
       <Card title="3. The genetic algorithm" testId="method-ga">
-        <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-8 px-4 pb-4 pt-1">
+        <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-8 px-5 pb-4 pt-1">
           <div>
             <Text>
               The algorithm keeps a group of candidate solutions and improves it generation by generation.
             </Text>
             <dl className="mt-2">
               {GA_STEPS.map(([term, text]) => (
-                <div key={term} className="grid grid-cols-[120px_minmax(0,1fr)] gap-3 border-t border-border py-2 text-[13.5px] leading-normal">
+                <div key={term} className="grid grid-cols-[120px_minmax(0,1fr)] gap-3 border-t border-border py-2 text-[14.5px] leading-normal">
                   <dt className="font-medium">{term}</dt>
                   <dd className="text-text-2">{text}</dd>
                 </div>
@@ -230,7 +230,7 @@ export default function MethodPage() {
       </Card>
 
       <Card title="4. Metrics" testId="method-metrics">
-        <p className="px-4 pb-3 text-[13.5px] leading-normal text-text-2">
+        <p className="px-5 pb-3 text-[14.5px] leading-normal text-text-2">
           N = operators used, C = cycle time, Σt = total work, {STj} = work of operator j, {STmax} = the largest {STj},{" "}
           {Ij} = idle time of operator j.
         </p>
@@ -257,7 +257,7 @@ export default function MethodPage() {
       </Card>
 
       <Card title="5. Baseline" testId="method-baseline">
-        <div className="flex max-w-[90ch] flex-col gap-2 px-4 pb-4">
+        <div className="flex max-w-[90ch] flex-col gap-2 px-5 pb-4">
           <Text>
             <b>Largest task first</b> is a simple method to compare with. Each operator takes the largest task that the
             U-line rule allows and that still fits. There is no search.
@@ -274,7 +274,7 @@ export default function MethodPage() {
       </Card>
 
       <Card title="6. Recommendations" testId="method-recommendations">
-        <div className="grid grid-cols-2 gap-8 px-4 pb-4 pt-1">
+        <div className="grid grid-cols-2 gap-8 px-5 pb-4 pt-1">
           <div>
             <Sub>Rule-based (default)</Sub>
             <Text>Fixed rules read the finished result. Each one that applies adds a recommendation.</Text>
@@ -287,13 +287,13 @@ export default function MethodPage() {
               default. It was trained to copy these rules, where the first match wins:
             </Text>
             <Definitions rows={ISSUES} />
-            <p className="mt-2 text-[12.5px] leading-normal text-text-2">
+            <p className="mt-2 text-[13.5px] leading-normal text-text-2">
               Except for the 20% limit, these limits are provisional and not yet confirmed by the industrial engineering
               team.
             </p>
           </div>
         </div>
-        <p className="border-t border-border px-4 py-3 text-[13.5px] text-text-2">
+        <p className="border-t border-border px-5 py-3 text-[14.5px] text-text-2">
           Both only read the result; neither changes the line.
         </p>
       </Card>
@@ -302,7 +302,7 @@ export default function MethodPage() {
 }
 
 function Text({ children }) {
-  return <p className="text-[13.5px] leading-normal text-text-2 [&_b]:font-semibold [&_b]:text-text">{children}</p>;
+  return <p className="text-[14.5px] leading-normal text-text-2 [&_b]:font-semibold [&_b]:text-text">{children}</p>;
 }
 
 function Sub({ children }) {
@@ -310,12 +310,12 @@ function Sub({ children }) {
 }
 
 function Formula({ children }) {
-  return <p className="my-2 rounded bg-surf2 px-3 py-2 font-mono text-[13.5px]">{children}</p>;
+  return <p className="my-2 rounded bg-surf2 px-3 py-2 font-mono text-[14.5px]">{children}</p>;
 }
 
 function Example({ children }) {
   return (
-    <p className="mt-2 text-[13.5px]">
+    <p className="mt-2 text-[14.5px]">
       <span className="text-text-2">Example: </span>
       <span className="num font-mono">{children}</span>
     </p>
@@ -324,7 +324,7 @@ function Example({ children }) {
 
 function Worked({ title, formula, example, children }) {
   return (
-    <div className="border-l border-border px-4 first:border-l-0">
+    <div className="border-l border-border px-5 first:border-l-0">
       <Sub>{title}</Sub>
       <Formula>{formula}</Formula>
       <Text>{children}</Text>
@@ -339,7 +339,7 @@ function Definitions({ rows, mono = false }) {
       {rows.map(([term, text]) => (
         <div
           key={term}
-          className={`grid gap-3 border-t border-border py-2 text-[13.5px] leading-normal ${
+          className={`grid gap-3 border-t border-border py-2 text-[14.5px] leading-normal ${
             mono ? "grid-cols-[210px_minmax(0,1fr)]" : "grid-cols-[120px_minmax(0,1fr)]"
           }`}
         >

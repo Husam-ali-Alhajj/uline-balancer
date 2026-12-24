@@ -9,7 +9,7 @@ import DeleteConfirm from "../DeleteConfirm.jsx";
 // Delete asks "Delete this run?" in a line under the row (no browser dialog); a refused delete (404, 409) shows the
 // server's message there.
 export const COLUMNS = 7;
-const right = "num text-right font-mono text-[13px]";
+const right = "num text-right font-mono text-[14px]";
 
 export default function RunRow({ run }) {
   const navigate = useNavigate();
@@ -42,7 +42,7 @@ export default function RunRow({ run }) {
         <td className={right}>{num(run.task_count)}</td>
         <td className={right}>{succeeded ? num(run.num_stations) : "–"}</td>
         <td className={right}>{succeeded ? pct(run.efficiency) : "–"}</td>
-        <td className="text-[13px] text-text-2">{listDate(run.created_at)}</td>
+        <td className="text-[14px] text-text-2">{listDate(run.created_at)}</td>
         <td>
           <Status status={run.status} />
         </td>
@@ -90,7 +90,7 @@ const STATUS = {
 export function Status({ status }) {
   const s = STATUS[status] ?? { ...STATUS.queued, word: status };
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[13px] ${s.text}`} data-status={status}>
+    <span className={`inline-flex items-center gap-1.5 text-[14px] ${s.text}`} data-status={status}>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={s.stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
         <path d={s.path} />
       </svg>

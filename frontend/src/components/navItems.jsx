@@ -1,8 +1,8 @@
 // Sidebar navigation, in display order. Items with ready: false are hidden until their page exists.
 // Icons are copied from docs/design/Main.dc.html (Examples and Method: drawn in the same style).
 const iconProps = {
-  width: 18,
-  height: 18,
+  width: 20,
+  height: 20,
   viewBox: "0 0 24 24",
   fill: "none",
   stroke: "currentColor",

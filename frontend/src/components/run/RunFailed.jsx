@@ -6,7 +6,7 @@ import { formFromRequest } from "../../lib/taskForm.js";
 import { useBalanceStore } from "../../state/BalanceStore.jsx";
 import RateLimitPanel from "../RateLimitPanel.jsx";
 
-const button = "inline-flex h-9 items-center rounded border px-3.5 text-sm font-medium disabled:opacity-50";
+const button = "btn inline-flex h-10 items-center rounded border px-3.5 text-sm font-medium disabled:opacity-50";
 
 // "Run failed" from docs/design/States.dc.html: the reason in plain words, then Edit input and
 // Try again when this tab still holds the request that started the run; otherwise only a link back.
@@ -45,7 +45,7 @@ export default function RunFailed({ run }) {
           </svg>
           <div className="min-w-0">
             <div className="text-sm font-semibold">The run did not finish</div>
-            <div className="mt-0.5 text-[13px] leading-normal text-text-2">
+            <div className="mt-0.5 text-[14px] leading-normal text-text-2">
               {errorText(run?.error)}
             </div>
             <div className="mt-3 flex gap-2">
@@ -68,7 +68,7 @@ export default function RunFailed({ run }) {
                 </Link>
               )}
             </div>
-            {retryError && <p className="mt-2 text-[13px] text-bad-text">{retryError.message}</p>}
+            {retryError && <p className="mt-2 text-[14px] text-bad-text">{retryError.message}</p>}
           </div>
         </div>
       </div>

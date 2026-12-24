@@ -20,7 +20,7 @@ export default function AdvancedSettings({ form, errors, onField }) {
 
   return (
     <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="group" data-testid="advanced-settings">
-      <summary className="cursor-pointer select-none text-[12.5px] font-medium text-text-2 hover:text-text">
+      <summary className="cursor-pointer select-none text-[13.5px] font-medium text-text-2 hover:text-text">
         Advanced settings
       </summary>
       <div className="mt-2.5 flex flex-col gap-3">

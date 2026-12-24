@@ -42,15 +42,15 @@ export default function Recommendations({ items, modelVersion, selection, onSele
 
   return (
     <section
-      className={report ? "min-w-0" : "min-w-0 rounded-lg border border-border bg-white"}
+      className={report ? "min-w-0" : "min-w-0 card rounded-lg border border-border bg-white"}
       data-testid="recommendations"
     >
       {!report && (
-        <div className="px-4 pb-2 pt-3.5">
+        <div className="px-5 pb-2.5 pt-4">
           <h2 className="text-sm font-semibold">Recommendations</h2>
         </div>
       )}
-      <div className={report ? "" : "px-4 pb-3.5"}>
+      <div className={report ? "" : "px-5 pb-4"}>
         <ul>
           {items.map((r, i) => {
             const warning = r.severity === "warning";
@@ -82,8 +82,8 @@ export default function Recommendations({ items, modelVersion, selection, onSele
                       <span className="num ml-auto text-[11px] text-text-2/80">{basis}</span>
                     )}
                   </div>
-                  <p className={`mt-0.5 leading-normal text-text-2 ${report ? "text-[12px]" : "text-[13.5px]"}`}>{r.message}</p>
-                  {!report && basis && <p className="num mt-0.5 text-[12px] text-text-2/80">{basis}</p>}
+                  <p className={`mt-0.5 leading-normal text-text-2 ${report ? "text-[12px]" : "text-[14.5px]"}`}>{r.message}</p>
+                  {!report && basis && <p className="num mt-1 text-[13px] text-text-2/80">{basis}</p>}
                 </div>
               </li>
             );

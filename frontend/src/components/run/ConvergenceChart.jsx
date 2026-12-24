@@ -14,10 +14,10 @@ const axisLabel = { fill: TEXT2, fontSize: 12 };
 export default function ConvergenceChart({ convergence }) {
   if (!convergence?.length) return null;
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-white" data-testid="convergence-chart">
-      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
-        <h2 className="text-sm font-semibold">GA convergence</h2>
-        <span className="text-[12.5px] text-text-2">Best and average fitness per generation</span>
+    <section className="min-w-0 card rounded-lg border border-border bg-white" data-testid="convergence-chart">
+      <div className="flex items-baseline justify-between gap-3 px-5 pb-2.5 pt-4">
+        <h2 className="whitespace-nowrap text-sm font-semibold">GA convergence</h2>
+        <span className="text-right text-[13.5px] text-text-2">Best and average fitness per generation</span>
       </div>
       <div className="px-3 pb-3" style={{ height: 280 }}>
         <ResponsiveContainer width="100%" height="100%">

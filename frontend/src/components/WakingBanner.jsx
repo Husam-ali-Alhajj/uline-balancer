@@ -22,11 +22,11 @@ export default function WakingBanner() {
         </svg>
         <div className="flex-1">
           <div className="text-sm font-semibold text-[#2F5F8A]">Starting the balancing engine...</div>
-          <div className="mt-0.5 text-[13px] text-text-2">
+          <div className="mt-0.5 text-[14px] text-text-2">
             After a quiet period this can take 30 seconds or more.
           </div>
         </div>
-        <span className="num font-mono text-[13px] text-text-2" data-testid="waking-seconds">
+        <span className="num font-mono text-[14px] text-text-2" data-testid="waking-seconds">
           {seconds} s
         </span>
       </div>

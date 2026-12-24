@@ -21,7 +21,7 @@ export default function ExamplesPage() {
   return (
     <main className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">Examples</h1>
+        <h1 className="page-title">Examples</h1>
         <p className="mt-1 text-sm text-text-2">Open an example in the form to change it, or run it as it is.</p>
       </div>
       <div className="grid grid-cols-2 gap-5">
@@ -38,21 +38,21 @@ function ExampleCard({ example, run, onOpen }) {
   const starting = run.pending && run.source === id;
   return (
     <Card title={name} testId={`example-${id}`}>
-      <div className="flex flex-col gap-3.5 px-4 pb-4">
-        <p className="text-[13.5px] text-text-2">{description}</p>
-        <dl className="grid grid-cols-3 rounded border border-border">
+      <div className="flex flex-col gap-3.5 px-5 pb-4">
+        <p className="text-[14.5px] text-text-2">{description}</p>
+        <dl className="grid grid-cols-[1fr_1.1fr_1.5fr] rounded border border-border">
           <Fact label="Tasks" value={num(instance.task_count)} />
           <Fact label="Cycle time" value={min(instance.cycle_time)} />
           <Fact label="Minimum operators" value={num(instance.min_stations)} />
         </dl>
-        <p className="text-[12.5px] text-text-2">Source: {source}</p>
+        <p className="text-[13.5px] text-text-2">Source: {source}</p>
         <div className="flex gap-2">
           <button
             type="button"
             aria-label={`Run ${name}`}
             disabled={run.disabled}
             onClick={() => run.start(id, input)}
-            className="inline-flex h-9 items-center rounded border border-teal bg-teal px-3.5 text-sm font-medium text-white disabled:opacity-60"
+            className="btn inline-flex h-10 items-center rounded border border-teal bg-teal px-3.5 text-sm font-medium text-white disabled:opacity-60"
           >
             {starting ? "Starting..." : "Run"}
           </button>
@@ -60,7 +60,7 @@ function ExampleCard({ example, run, onOpen }) {
             type="button"
             aria-label={`Open ${name} in the form`}
             onClick={onOpen}
-            className="inline-flex h-9 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
+            className="btn inline-flex h-10 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
           >
             Open in the form
           </button>
@@ -74,7 +74,7 @@ function ExampleCard({ example, run, onOpen }) {
 function Fact({ label, value }) {
   return (
     <div className="border-l border-border px-3.5 py-2.5 first:border-l-0">
-      <dt className="text-[12.5px] text-text-2">{label}</dt>
+      <dt className="text-[13.5px] text-text-2">{label}</dt>
       <dd className="num mt-0.5 text-lg font-semibold leading-tight">{value}</dd>
     </div>
   );

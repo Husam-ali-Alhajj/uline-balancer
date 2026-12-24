@@ -21,7 +21,7 @@
 
 @layer components {
   .input {
-    @apply w-full rounded border border-slate-300 bg-white px-2 py-1;
+    @apply w-full rounded border border-slate-300 bg-white px-2.5 py-2;
   }
   .input-error {
     @apply border-red-600 ring-1 ring-red-600;
@@ -29,7 +29,7 @@
 
   /* From docs/design/Balance.dc.html: .f (a field), .c (a table cell), .t (a table). */
   .field {
-    @apply box-border h-[34px] w-full rounded-[5px] border border-[#BFCBD1] bg-white px-2.5 text-sm text-text;
+    @apply box-border h-[38px] w-full rounded-[5px] border border-[#BFCBD1] bg-white px-2.5 text-sm text-text;
   }
   .field:focus,
   .cell:focus {
@@ -37,7 +37,7 @@
     box-shadow: 0 0 0 2px rgba(21, 154, 145, 0.25);
   }
   .cell {
-    @apply box-border h-[30px] rounded border border-transparent bg-transparent px-2 text-[13.5px] text-text;
+    @apply box-border h-[34px] rounded border border-transparent bg-transparent px-2 text-[14.5px] text-text;
   }
   .cell:hover {
     @apply border-[#BFCBD1];
@@ -54,14 +54,87 @@
   }
   .data-table th,
   .data-table td {
-    @apply box-border h-[34px] border-b border-border px-3.5 py-[5px] text-[13.5px];
+    @apply box-border h-[42px] border-b border-border px-3.5 py-[5px] text-[14.5px];
   }
   .data-table thead th {
-    @apply h-8 bg-[#F7F9F9] text-xs font-medium text-text-2;
+    @apply h-9 bg-[#F7F9F9] text-[13px] font-medium text-text-2;
+  }
+  /* The first and last columns line up with the card's title. */
+  .data-table:not(.report-table) tr > :first-child {
+    @apply pl-5;
+  }
+  .data-table:not(.report-table) tr > :last-child {
+    @apply pr-5;
   }
   .data-table tbody tr:last-child > * {
     @apply border-b-0;
   }
+  .page-title {
+    @apply text-[28px] font-semibold leading-tight tracking-[-0.015em];
+  }
+
+  /* Motion: 150 to 250 ms, ease-out. All of it is off under prefers-reduced-motion and in print (end of file). */
+  .btn {
+    transition: filter 160ms ease-out, transform 160ms ease-out;
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(0.94);
+  }
+  .card {
+    transition: border-color 200ms ease-out, transform 200ms ease-out;
+  }
+  :where(.card:hover) {
+    border-color: #c3ced3;
+  }
+  .nav-indicator {
+    @apply pointer-events-none absolute left-0 top-0 h-11 w-full rounded bg-white/10;
+    transition: transform 220ms ease-out, opacity 150ms ease-out;
+  }
+  .nav-indicator::before {
+    content: "";
+    @apply absolute left-0 top-2 h-7 w-1 rounded-sm bg-teal-2;
+  }
+  .data-table tbody tr {
+    transition: background-color 160ms ease-out;
+  }
+  :where(.data-table:not(.report-table) tbody tr:hover) {
+    background-color: #f5f8f8;
+  }
+  .app-page main {
+    animation: page-in 220ms ease-out;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, #e9eff0 30%, #f5f8f8 50%, #e9eff0 70%) 0 0 / 300% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+  /* The U diagram: only when it can be used (.u-focus), never in the report. */
+  .u-focus[data-hub] > circle,
+  .u-focus[data-station] > rect {
+    transition: filter 160ms ease-out;
+  }
+  .u-focus[data-hub]:hover > circle,
+  .u-focus[data-station]:hover > rect {
+    filter: brightness(1.25);
+  }
+  .u-focus[data-hub] > .u-ring,
+  .u-focus[data-station] > .u-ring {
+    transition: filter 160ms ease-out, stroke-opacity 200ms ease-out;
+  }
+  .u-fade {
+    animation: fade-in 200ms ease-out;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .card-link:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+    .card-link:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+  }
+
   /* Number inputs without the browser's spin buttons (they would cover the unit). */
   .no-spin::-webkit-outer-spin-button,
   .no-spin::-webkit-inner-spin-button {
@@ -102,6 +175,7 @@
   font-size: 12.5px;
 }
 .report-table thead th {
+  height: 32px;
   font-size: 11.5px;
 }
 .report {
@@ -126,5 +200,33 @@
   }
   .report-table thead {
     display: table-header-group;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media print, (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

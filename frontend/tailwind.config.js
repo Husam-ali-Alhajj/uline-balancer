@@ -23,6 +23,8 @@ export default {
         sans: ["'IBM Plex Sans'", "system-ui", "sans-serif"],
         mono: ["'IBM Plex Mono'", "ui-monospace", "Menlo", "monospace"],
       },
+      // Body text is 15 px. The PDF report sets its own sizes, so this does not reach it.
+      fontSize: { sm: ["15px", "22px"] },
       borderRadius: { DEFAULT: "6px" },
       backgroundImage: {
         hatch: "repeating-linear-gradient(45deg,#BCCBD1 0 3px,#E9EFF0 3px 6px)",

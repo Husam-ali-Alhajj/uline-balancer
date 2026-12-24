@@ -26,7 +26,7 @@ export default function DashboardPage() {
   return (
     <main className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">Dashboard</h1>
+        <h1 className="page-title">Dashboard</h1>
         <p className="mt-1 text-sm text-text-2">Your balancing activity and most recent results.</p>
       </div>
       <QuickActions example={example} />
@@ -49,7 +49,7 @@ function Activity({ example }) {
           type="button"
           disabled={listQuery.isFetching}
           onClick={() => listQuery.refetch()}
-          className="mt-3 h-[30px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[13px] font-medium disabled:opacity-50"
+          className="btn mt-3 h-[34px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[14px] font-medium disabled:opacity-50"
         >
           Try again
         </button>
@@ -112,7 +112,7 @@ function Activity({ example }) {
 function LoadingLayout() {
   return (
     <>
-      <section className="rounded-lg border border-border bg-white">
+      <section className="card rounded-lg border border-border bg-white">
         <SkeletonRows rows={2} className="p-5" />
       </section>
       <ChartSkeletons />
@@ -139,7 +139,7 @@ function GuestDashboard({ example }) {
   return (
     <main className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">Balance U-shaped assembly lines</h1>
+        <h1 className="page-title">Balance U-shaped assembly lines</h1>
         <p className="mt-1 text-sm text-text-2">
           A genetic algorithm assigns your tasks to operators on a U-line and shows the result.
         </p>
@@ -147,7 +147,7 @@ function GuestDashboard({ example }) {
       <QuickActions example={example} />
       <Welcome example={example} />
       {enabled && (
-        <p className="text-[13px] text-text-2" data-testid="sign-in-note">
+        <p className="text-[14px] text-text-2" data-testid="sign-in-note">
           <Link to="/sign-in" state={{ from: location.pathname }} className="font-medium text-teal underline">
             Sign in
           </Link>{" "}
@@ -159,5 +159,5 @@ function GuestDashboard({ example }) {
 }
 
 function Box({ children }) {
-  return <section className="rounded-lg border border-border bg-white px-4 py-4">{children}</section>;
+  return <section className="card rounded-lg border border-border bg-white px-5 py-4">{children}</section>;
 }

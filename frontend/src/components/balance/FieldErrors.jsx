@@ -7,7 +7,7 @@ export default function FieldErrors({ messages, tone = "bad" }) {
   return (
     <ul className="mt-[5px] space-y-0.5">
       {messages.map((message, k) => (
-        <li key={k} className={`flex items-start gap-1.5 text-[12.5px] leading-[1.4] ${tone === "warn" ? "text-warn-text" : "text-bad-text"}`}>
+        <li key={k} className={`flex items-start gap-1.5 text-[13.5px] leading-[1.4] ${tone === "warn" ? "text-warn-text" : "text-bad-text"}`}>
           <WarningIcon />
           <span>{message}</span>
         </li>

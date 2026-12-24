@@ -5,7 +5,7 @@ import FieldErrors from "./FieldErrors.jsx";
 export default function UnitInput({ id, label, unit, value, onChange, errors, step = "any", hint, warning, placeholder }) {
   return (
     <div className="flex flex-col gap-[5px]">
-      <label htmlFor={id} className="text-[12.5px] font-medium">
+      <label htmlFor={id} className="text-[13.5px] font-medium">
         {label}
       </label>
       <div className="relative">

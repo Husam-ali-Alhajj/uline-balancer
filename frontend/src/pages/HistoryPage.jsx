@@ -26,12 +26,12 @@ export default function HistoryPage() {
     <main className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">History</h1>
+          <h1 className="page-title">History</h1>
           <p className="mt-1 text-sm text-text-2">Every run saved to your account. Guest runs are not saved to an account.</p>
         </div>
         <Link
           to="/balance"
-          className="inline-flex h-9 items-center gap-2 rounded border border-teal bg-teal px-3.5 text-sm font-medium text-white"
+          className="btn inline-flex h-10 items-center gap-2 rounded border border-teal bg-teal px-3.5 text-sm font-medium text-white"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
@@ -64,7 +64,7 @@ function RunList() {
           type="button"
           disabled={isFetching}
           onClick={() => refetch()}
-          className="mt-3 h-[30px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[13px] font-medium disabled:opacity-50"
+          className="btn mt-3 h-[34px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[14px] font-medium disabled:opacity-50"
         >
           Try again
         </button>
@@ -93,7 +93,7 @@ function RunList() {
   const total = runs.length >= LIST_LIMIT ? `${LIST_LIMIT}+` : String(runs.length);
 
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-white" data-testid="history">
+    <section className="min-w-0 card rounded-lg border border-border bg-white" data-testid="history">
       <table className="data-table">
         <thead>
           <tr>
@@ -114,7 +114,7 @@ function RunList() {
           ))}
         </tbody>
       </table>
-      <div className="flex items-center justify-between border-t border-border px-4 py-2.5 text-[13px] text-text-2">
+      <div className="flex items-center justify-between border-t border-border px-5 py-2.5 text-[14px] text-text-2">
         <span className="font-mono" data-testid="pager-range">
           {first + 1} to {first + shown.length} of {total}
         </span>
@@ -137,7 +137,7 @@ function PagerButton({ disabled, onClick, children }) {
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="h-[30px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[13px] font-medium text-text disabled:border-[#CBD5DA] disabled:text-[#8A99A2]"
+      className="btn h-[34px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[14px] font-medium text-text disabled:border-[#CBD5DA] disabled:text-[#8A99A2]"
     >
       {children}
     </button>
@@ -157,7 +157,7 @@ function GuestPrompt() {
         <Link
           to="/sign-in"
           state={{ from: location.pathname }}
-          className="mt-3 inline-flex h-9 items-center rounded border border-teal bg-teal px-3.5 text-sm font-medium text-white"
+          className="btn mt-3 inline-flex h-10 items-center rounded border border-teal bg-teal px-3.5 text-sm font-medium text-white"
         >
           Sign in
         </Link>
@@ -167,5 +167,5 @@ function GuestPrompt() {
 }
 
 function Box({ children }) {
-  return <section className="rounded-lg border border-border bg-white px-4 py-4">{children}</section>;
+  return <section className="card rounded-lg border border-border bg-white px-5 py-4">{children}</section>;
 }

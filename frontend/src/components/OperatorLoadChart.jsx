@@ -127,12 +127,12 @@ export default function OperatorLoadChart({ model, selection, onSelect, height =
   );
   if (bare || report) return chart;
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-white" data-testid="load-chart">
-      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
-        <h2 className="text-sm font-semibold">Operator load</h2>
-        <span className="text-[12.5px] text-text-2">Minutes per operator, against the cycle time</span>
+    <section className="min-w-0 card rounded-lg border border-border bg-white" data-testid="load-chart">
+      <div className="flex items-baseline justify-between gap-3 px-5 pb-2.5 pt-4">
+        <h2 className="whitespace-nowrap text-sm font-semibold">Operator load</h2>
+        <span className="text-right text-[13.5px] text-text-2">Minutes per operator, against the cycle time</span>
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-1.5 text-[12.5px] text-text-2" data-testid="load-legend">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-1.5 text-[13.5px] text-text-2" data-testid="load-legend">
         <LoadLegend operators={model.operators} />
       </div>
       {chart}

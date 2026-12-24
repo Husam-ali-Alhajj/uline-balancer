@@ -15,7 +15,7 @@ export default function BackendStatus() {
 
   if (!health.isError) return null;
   return (
-    <div role="status" className="flex items-center gap-2 px-2.5 text-[13px] font-medium text-white">
+    <div role="status" className="flex items-center gap-2 px-2.5 text-[14px] font-medium text-white">
       {/* Icon from docs/design/States.dc.html, "Cannot reach the server". */}
       <svg
         width="18"

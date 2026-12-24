@@ -47,7 +47,6 @@ export default function EfficiencyChart({ runs }) {
               tickLine={false}
               axisLine={false}
               width={46}
-              allowDataOverflow
             />
             <XAxis dataKey="id" tickFormatter={(id) => data.find((d) => d.id === id)?.day ?? ""} tick={tick} tickLine={false} axisLine={{ stroke: BORDER }} minTickGap={18} />
             <Tooltip isAnimationActive={false} content={<PointTooltip />} cursor={{ stroke: BORDER }} />

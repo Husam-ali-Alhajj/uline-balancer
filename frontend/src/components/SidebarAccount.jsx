@@ -22,7 +22,7 @@ export default function SidebarAccount() {
             {initials(user.email)}
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="text-[13.5px] font-medium text-white">Account</span>
+            <span className="text-[14.5px] font-medium text-white">Account</span>
             <span className="truncate text-xs text-[#9DB0BD]">{user.email}</span>
           </span>
         </Link>
@@ -31,15 +31,15 @@ export default function SidebarAccount() {
   }
   return (
     <div className="flex flex-col gap-2 border-t border-[#26394A] pt-3.5">
-      <div className="text-[13px] font-semibold text-white">Guest mode</div>
-      <div className="text-[12.5px] leading-[1.45] text-[#9DB0BD]">
+      <div className="text-[14px] font-semibold text-white">Guest mode</div>
+      <div className="text-[13.5px] leading-[1.45] text-[#9DB0BD]">
         Runs are not saved and do not appear in History.
       </div>
       {enabled && (
         <Link
           to="/sign-in"
           state={{ from: location.pathname + location.search }}
-          className="flex h-8 items-center justify-center rounded-[5px] border border-[#3A5266] text-[13.5px] font-medium text-white hover:bg-navy-2"
+          className="btn flex h-8 items-center justify-center rounded-[5px] border border-[#3A5266] text-[14.5px] font-medium text-white hover:bg-navy-2"
         >
           Sign in
         </Link>

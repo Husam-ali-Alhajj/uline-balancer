@@ -5,18 +5,18 @@ import { isOperatorSelected, onActivateKey } from "../lib/selection.js";
 // The Operators table from docs/design/Result.dc.html: one row per operator (a backend station).
 // Takes the run model's operators (src/lib/runModel.js). A row selects its operator (selection: RunPage).
 const taskList = (tasks) => (tasks.length ? tasks.map((t) => `${t.name} ${num(t.time)} min`).join(", ") : "–");
-const mono = "font-mono text-[13px]";
+const mono = "font-mono text-[14px]";
 const right = `num text-right ${mono}`;
 
 // report: the PDF report's form (ReportPage): the table alone, with smaller flags and rows that cannot be selected.
 export default function StationTable({ operators, selection, onSelect, report = false }) {
   const side = report ? "w-[28%]" : "w-[26%]"; // the report keeps the task lists wide, so they wrap less
   return (
-    <section className={report ? "min-w-0" : "min-w-0 rounded-lg border border-border bg-white"}>
+    <section className={report ? "min-w-0" : "min-w-0 card rounded-lg border border-border bg-white"}>
       {!report && (
-        <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
+        <div className="flex items-baseline justify-between gap-3 px-5 pb-2.5 pt-4">
           <h2 className="text-sm font-semibold">Operators</h2>
-          <span className="text-[12.5px] text-text-2">Select a row to highlight its operator and workstations in the diagram</span>
+          <span className="text-[13.5px] text-text-2">Select a row to highlight its operator and workstations in the diagram</span>
         </div>
       )}
       <table className={`data-table ${report ? "report-table" : ""}`} data-testid="station-table">

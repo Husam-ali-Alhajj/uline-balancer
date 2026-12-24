@@ -77,12 +77,12 @@ function RunHeader({ run, model }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4" data-testid="run-header">
       <div>
-        <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">{model?.title ?? runTitle(run)}</h1>
+        <h1 className="page-title">{model?.title ?? runTitle(run)}</h1>
         {model ? (
           <p className="mt-1 text-sm text-text-2" data-testid="run-subtitle">
             {finished ? `Completed ${finished}. ` : ""}
             {model.taskCount} tasks, cycle time {min(model.cycleTime)}.{" "}
-            <span className="text-[12.5px]">
+            <span className="text-[13.5px]">
               Run <span className="font-mono">{shortId(model.runId)}</span>
             </span>
           </p>
@@ -100,7 +100,7 @@ function RunHeader({ run, model }) {
       <div className="flex flex-wrap items-center gap-2">
         {model && body && (
           <button
-            className="inline-flex h-9 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
+            className="btn inline-flex h-10 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
             onClick={editAndRunAgain}
           >
             Edit and run again
@@ -110,7 +110,7 @@ function RunHeader({ run, model }) {
             tab, so the report can show the line settings of a run started here. */}
         {model && (
           <button
-            className="inline-flex h-9 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
+            className="btn inline-flex h-10 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
             onClick={() => window.open(`/runs/${run.run_id}/report?print=1`, "_blank")}
           >
             Export PDF
@@ -177,16 +177,18 @@ function Result({ run, model }) {
               <span>{workersResultWarning(model.metrics.workers, model.numStations)}</span>
             </p>
           )}
-          {/* Up to 8 operators the diagram and the chart sit side by side; above 8 the diagram is full width. */}
+          {/* Up to 8 operators the diagram and the chart sit side by side, with the convergence chart full width below; above 8 the diagram is full width. */}
           {model.operators.length <= FULL_MAX_OPERATORS ? (
-            <div className="grid grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] items-start gap-5">
-              {diagram}
-              <div className="flex min-w-0 flex-col gap-5">
-                {loadChart}
-                {recommendations}
-                {convergence}
+            <>
+              <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-5">
+                {diagram}
+                <div className="flex min-w-0 flex-col gap-5">
+                  {loadChart}
+                  {recommendations}
+                </div>
               </div>
-            </div>
+              {convergence}
+            </>
           ) : (
             <>
               {diagram}
@@ -232,7 +234,7 @@ function ErrorBox({ title, children }) {
 function Page({ children }) {
   return (
     <main className="flex flex-col gap-5">
-      <Link to="/balance" className="text-[13px] text-text-2 hover:underline">
+      <Link to="/balance" className="text-[14px] text-text-2 hover:underline">
         ← Balance a line
       </Link>
       {children}

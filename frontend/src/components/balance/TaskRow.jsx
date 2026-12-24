@@ -17,7 +17,9 @@ export default function TaskRow({ index, task, cellErrors, onChange, onRemove, o
 
   return (
     <tr className={hasError ? "bg-[#FBF1F0]" : undefined}>
-      <td className="pt-[11px] text-right align-top font-mono text-xs text-text-2">{n}</td>
+      <td className="text-right align-top">
+        <span className="font-mono text-xs leading-[34px] text-text-2">{n}</span>
+      </td>
       <td className="align-top">
         <input
           className={cellClass(errorsOf("name"), "w-full font-semibold")}
@@ -32,7 +34,7 @@ export default function TaskRow({ index, task, cellErrors, onChange, onRemove, o
       </td>
       <td className="pr-[22px] text-right align-top">
         <input
-          className={cellClass(errorsOf("time"), "no-spin w-[72px] text-right")}
+          className={cellClass(errorsOf("time"), "no-spin w-[84px] text-right")}
           type="number"
           step="any"
           aria-label={`Task ${n} time`}
@@ -60,7 +62,7 @@ export default function TaskRow({ index, task, cellErrors, onChange, onRemove, o
       <td className="text-right align-top">
         <button
           aria-label={`Remove task ${n}`}
-          className="inline-flex h-7 w-7 items-center justify-center rounded text-text-2 hover:bg-surf2"
+          className="mt-[3px] inline-flex h-7 w-7 items-center justify-center rounded text-text-2 hover:bg-surf2"
           onClick={onRemove}
         >
           <svg

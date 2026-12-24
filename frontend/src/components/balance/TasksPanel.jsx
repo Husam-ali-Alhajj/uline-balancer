@@ -17,10 +17,10 @@ export default function TasksPanel({
 }) {
   const full = tasks.length >= MAX_TASKS;
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-white">
-      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
+    <section className="min-w-0 card rounded-lg border border-border bg-white">
+      <div className="flex items-baseline justify-between gap-3 px-5 pb-2.5 pt-4">
         <h2 className="text-sm font-semibold">Tasks</h2>
-        <span className="text-[12.5px] text-text-2">
+        <span className="text-[13.5px] text-text-2">
           {tasks.length} of {MAX_TASKS} tasks &nbsp;·&nbsp;{" "}
           <button className="font-medium text-teal underline" onClick={onLoadExample}>
             Load example
@@ -31,7 +31,7 @@ export default function TasksPanel({
       {importer}
 
       {errors.table.length > 0 && (
-        <div className="px-4 pb-2">
+        <div className="px-5 pb-2">
           <FieldErrors messages={errors.table} />
         </div>
       )}
@@ -72,9 +72,9 @@ export default function TasksPanel({
         </tbody>
       </table>
 
-      <div className="flex items-center justify-between border-t border-border px-4 py-2.5">
+      <div className="flex items-center justify-between border-t border-border px-5 py-2.5">
         <button
-          className="inline-flex h-8 items-center gap-1.5 text-[13.5px] font-medium text-teal disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 text-[14.5px] font-medium text-teal disabled:opacity-50"
           disabled={full}
           onClick={onAdd}
         >
@@ -93,7 +93,7 @@ export default function TasksPanel({
           </svg>
           Add task
         </button>
-        <span className="text-[12.5px] text-text-2">
+        <span className="text-[13.5px] text-text-2">
           {full ? `${MAX_TASKS} tasks is the maximum.` : "Tab moves between cells. Enter adds a row."}
         </span>
       </div>

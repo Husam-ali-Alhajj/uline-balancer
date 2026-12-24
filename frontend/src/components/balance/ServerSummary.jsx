@@ -19,7 +19,7 @@ export default function ServerSummary({ validation }) {
           key={label}
           className={`flex items-baseline justify-between py-[7px]${k < rows.length - 1 ? " border-b border-border" : ""}`}
         >
-          <span className="text-[13px] text-text-2">{label}</span>
+          <span className="text-[14px] text-text-2">{label}</span>
           <span className="num font-mono text-[15px] font-semibold">{value}</span>
         </div>
       ))}

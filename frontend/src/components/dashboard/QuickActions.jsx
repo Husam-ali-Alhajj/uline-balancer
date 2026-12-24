@@ -3,7 +3,7 @@ import ExampleRunStatus from "./ExampleRunStatus.jsx";
 
 // The three ways to start, in one row at the top of the Dashboard. example: useExampleRun().
 const card =
-  "flex min-w-0 items-start gap-3 rounded-lg border border-border bg-white px-4 py-3.5 text-left hover:border-teal disabled:opacity-60 disabled:hover:border-border";
+  "flex min-w-0 items-start gap-3 card card-link rounded-lg border border-border bg-white px-5 py-5 text-left hover:border-teal disabled:opacity-60 disabled:hover:border-border";
 
 export default function QuickActions({ example }) {
   return (
@@ -33,12 +33,12 @@ export default function QuickActions({ example }) {
 function Body({ icon, title, children }) {
   return (
     <>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none text-teal">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none text-teal">
         <path d={icon} />
       </svg>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold leading-5">{title}</span>
-        <span className="mt-0.5 block text-[13px] text-text-2">{children}</span>
+        <span className="block text-[16px] font-semibold leading-6">{title}</span>
+        <span className="mt-0.5 block text-[14px] text-text-2">{children}</span>
       </span>
     </>
   );

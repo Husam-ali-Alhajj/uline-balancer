@@ -4,7 +4,7 @@ import FieldErrors from "./FieldErrors.jsx";
 
 const TEMPLATE_URL = `${import.meta.env.BASE_URL}uline_template.xlsx`;
 const linkButton = "font-medium text-teal underline";
-const smallButton = "h-7 rounded border px-2.5 text-[12.5px] font-medium";
+const smallButton = "btn h-7 rounded border px-2.5 text-[13.5px] font-medium";
 
 // The drop zone at the top of the Tasks panel (docs/design/Balance.dc.html).
 // Flow: file -> (sheet picker when there are several task sheets) -> (ask before replacing) -> onImport.
@@ -77,9 +77,9 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
   };
 
   return (
-    <div className="mx-4 mb-3" data-testid="excel-import">
+    <div className="mx-5 mb-3" data-testid="excel-import">
       <div
-        className={`flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded border border-dashed px-3 py-1.5 text-[13px] text-text-2 ${
+        className={`flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded border border-dashed px-3 py-1.5 text-[14px] text-text-2 ${
           dragging || highlight ? "border-teal bg-[#EEF7F6]" : "border-[#A9B8BF]"
         }`}
         onDragOver={(e) => {
@@ -140,11 +140,11 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
       </div>
 
       {workbook && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px]" data-testid="sheet-picker">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[13.5px]" data-testid="sheet-picker">
           <label htmlFor="sheet-pick">This file has several task sheets. Sheet:</label>
           <select
             id="sheet-pick"
-            className="h-7 rounded border border-[#BFCBD1] bg-white px-2 font-mono text-[12.5px]"
+            className="h-7 rounded border border-[#BFCBD1] bg-white px-2 font-mono text-[13.5px]"
             value={sheetName}
             onChange={(e) => setSheetName(e.target.value)}
           >
@@ -165,7 +165,7 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
       )}
 
       {pending && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px]" role="alert" data-testid="replace-confirm">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[13.5px]" role="alert" data-testid="replace-confirm">
           <span className="font-medium">
             Replace the {taskCount} current {taskCount === 1 ? "task" : "tasks"}?
           </span>
@@ -182,7 +182,7 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
         <FieldErrors messages={problem ? [problem] : null} />
       </div>
       {notice && (
-        <p role="status" className="mt-1.5 text-[12.5px] text-text-2" data-testid="import-notice">
+        <p role="status" className="mt-1.5 text-[13.5px] text-text-2" data-testid="import-notice">
           {notice}
         </p>
       )}

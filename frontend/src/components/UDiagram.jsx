@@ -63,12 +63,12 @@ export default function UDiagram({ operators, selection, onSelect, relations, re
   }
 
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-white" data-testid="u-diagram">
-      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
+    <section className="min-w-0 card rounded-lg border border-border bg-white" data-testid="u-diagram">
+      <div className="flex items-baseline justify-between gap-3 px-5 pb-2.5 pt-4">
         <h2 className="text-sm font-semibold">Line layout</h2>
         <SelectionNote operators={operators} selection={selection} />
       </div>
-      <div className="px-4 pb-4 pt-1">
+      <div className="px-5 pb-5 pt-1">
         <div ref={ref} className="relative">
           {L && (
             <Diagram
@@ -106,6 +106,9 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip, interact
   const { full, R, cw, ch } = L;
   // Buttons, focus and handlers only when the diagram can be used (not in the report).
   const act = (props) => (interactive ? props : {});
+  // The ring is always there but transparent, so it can fade in and out (src/index.css, .u-ring).
+  const ringProps = (selected, strokeWidth) =>
+    act({ className: "u-ring", stroke: RING, strokeWidth, strokeOpacity: selected ? 1 : 0 });
   const selTask = selection?.task;
   const related = new Set(
     selTask !== undefined && relations
@@ -140,7 +143,7 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip, interact
       </defs>
 
       {selectedOp !== undefined && L.bands[selectedOp] && (
-        <rect {...pick(L.bands[selectedOp])} fill={SEL} data-testid="selection-band" />
+        <rect key={selectedOp} className="u-fade" {...pick(L.bands[selectedOp])} fill={SEL} data-testid="selection-band" />
       )}
 
       <path d={L.conveyor} fill="none" stroke={CONV} strokeWidth="16" strokeLinejoin="round" />
@@ -171,7 +174,7 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip, interact
                 onKeyDown: onActivateKey(selectOp),
               })}
             >
-              <circle cx={hub.cx} cy={hub.cy} r={R} fill={TEAL} {...(selected ? { stroke: RING, strokeWidth: 3 } : {})} />
+              <circle cx={hub.cx} cy={hub.cy} r={R} fill={TEAL} {...ringProps(selected, 3)} />
               <text
                 x={hub.cx}
                 y={hub.cy + (full ? 4.3 : 3.6)}
@@ -209,7 +212,7 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip, interact
                   height={b.h}
                   rx="6"
                   fill={NAVY2}
-                  {...(selected ? { stroke: RING, strokeWidth: 2.5 } : {})}
+                  {...ringProps(selected, 2.5)}
                 />
                 <text x={b.x + (full ? 10 : 8)} y={b.labelY} fontFamily={MONO} fontSize={full ? 13 : 11.5} fontWeight="600" fill="#fff">
                   {b.label}
@@ -267,6 +270,7 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip, interact
                       )}
                       {ring && (
                         <rect
+                          className="u-fade"
                           x={c.x - 3}
                           y={c.y - 3}
                           width={cw + 6}

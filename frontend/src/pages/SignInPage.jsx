@@ -53,7 +53,7 @@ export default function SignInPage() {
     return (
       <main className="space-y-2">
         <img src={logoFull} alt="U-Line Balancer" className="mb-4 h-14 w-auto" />
-        <h1 className="text-[22px] font-semibold">Sign in</h1>
+        <h1 className="page-title">Sign in</h1>
         <p className="text-sm text-text-2">Sign-in is not available here. You can use the app as a guest.</p>
       </main>
     );
@@ -75,15 +75,18 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="max-w-sm space-y-5">
+    <main className="max-w-md space-y-5">
       <img src={logoFull} alt="U-Line Balancer" className="h-14 w-auto" />
-      <h1 className="text-[22px] font-semibold">Sign in</h1>
+      <div>
+        <h1 className="page-title">Sign in</h1>
+        <p className="mt-1.5 text-sm text-text-2">Save your runs and see them in History.</p>
+      </div>
       {notice && (
         <p role="status" className="rounded border border-border bg-white px-3 py-2 text-sm">
           {notice}
         </p>
       )}
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="card space-y-4 rounded-lg border border-border bg-white p-6">
         <label className="block space-y-1 text-sm font-medium">
           <span>Email</span>
           <input
@@ -120,7 +123,7 @@ export default function SignInPage() {
         <button
           type="submit"
           disabled={busy || waitSeconds > 0}
-          className="h-9 rounded bg-teal px-3.5 text-sm font-medium text-white disabled:opacity-50"
+          className="btn h-10 rounded bg-teal px-3.5 text-sm font-medium text-white disabled:opacity-50"
         >
           {busy ? "Signing in..." : "Sign in"}
         </button>

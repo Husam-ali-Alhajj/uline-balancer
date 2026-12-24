@@ -38,11 +38,11 @@ export default function AccountPage() {
   return (
     <main className="flex flex-col gap-5">
       <Header />
-      <div className="flex max-w-[520px] flex-col gap-5">
+      <div className="grid grid-cols-2 items-start gap-5">
         <Card title="Profile">
-          <div className="px-4 pb-1.5">
+          <div className="px-5 pb-1.5">
             <Row label="Email">
-              <span className="font-mono text-[13px]">{user.email}</span>
+              <span className="font-mono text-[14px]">{user.email}</span>
             </Row>
             <Row label="Sign-in method">Email and password</Row>
             <Row label="Saved runs">
@@ -51,14 +51,14 @@ export default function AccountPage() {
           </div>
         </Card>
         <Card title="Session">
-          <div className="px-4 pb-4 pt-1">
-            <p className="mb-3 text-[13.5px] leading-normal text-text-2">
+          <div className="px-5 pb-4 pt-1">
+            <p className="mb-3 text-[14.5px] leading-normal text-text-2">
               Signing out returns you to guest mode. Saved runs stay in your account.
             </p>
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex h-9 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
+              className="btn inline-flex h-10 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
             >
               Sign out
             </button>
@@ -72,10 +72,10 @@ export default function AccountPage() {
 // GET /runs length, the same number as History's total ("50+" for a full list).
 function SavedRuns() {
   const { data, isPending, isError } = useRunList();
-  if (isPending) return <span className="inline-block h-3 w-6 rounded bg-surf2 align-middle" aria-hidden="true" />;
+  if (isPending) return <span className="inline-block skeleton h-3 w-6 rounded align-middle" aria-hidden="true" />;
   if (isError) return <span className="text-text-2">Can&apos;t load</span>;
   return (
-    <span className="num font-mono text-[13px]" data-testid="saved-runs">
+    <span className="num font-mono text-[14px]" data-testid="saved-runs">
       {savedRunsLabel(data.length)}
     </span>
   );
@@ -84,7 +84,7 @@ function SavedRuns() {
 function Header() {
   return (
     <div>
-      <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">Account</h1>
+      <h1 className="page-title">Account</h1>
       <p className="mt-1 text-sm text-text-2">Sign-in details and saved runs.</p>
     </div>
   );
@@ -92,8 +92,8 @@ function Header() {
 
 function Card({ title, children }) {
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-white">
-      <div className="px-4 pb-2 pt-3.5">
+    <section className="min-w-0 card rounded-lg border border-border bg-white">
+      <div className="px-5 pb-2.5 pt-4">
         <h2 className="text-sm font-semibold">{title}</h2>
       </div>
       {children}
@@ -103,7 +103,7 @@ function Card({ title, children }) {
 
 function Row({ label, children }) {
   return (
-    <div className="flex items-baseline justify-between border-t border-border py-[9px] text-[13.5px]">
+    <div className="flex items-baseline justify-between border-t border-border py-[9px] text-[14.5px]">
       <span className="text-text-2">{label}</span>
       {children}
     </div>

@@ -28,21 +28,21 @@ export default function RunBlock({ validation, touched, blocked, run, onRun, tas
         </div>
       )}
       <button
-        className="mt-3.5 h-10 w-full rounded border border-teal bg-teal text-sm font-medium text-white disabled:border-[#CBD5DA] disabled:bg-[#EDF1F2] disabled:text-[#6E7D86]"
+        className="btn mt-3.5 h-10 w-full rounded border border-teal bg-teal text-sm font-medium text-white disabled:border-[#CBD5DA] disabled:bg-[#EDF1F2] disabled:text-[#6E7D86]"
         disabled={blocked || run.isPending || waiting || busy}
         onClick={onRun}
       >
         {run.isPending ? "Starting..." : waiting ? `Run again in ${waitSeconds} s` : "Run balancer"}
       </button>
       {busyError ? (
-        <p role="alert" className="mt-1.5 text-center text-[12.5px] text-bad-text" data-testid="run-busy">
+        <p role="alert" className="mt-1.5 text-center text-[13.5px] text-bad-text" data-testid="run-busy">
           {busyError.message}
         </p>
       ) : runError ? (
         <RunError error={runError} tasks={tasks} />
       ) : (
         !waiting && (
-          <p className="mt-1.5 text-center text-[12.5px] text-text-2">{reason({ validation, touched, problemCount })}</p>
+          <p className="mt-1.5 text-center text-[13.5px] text-text-2">{reason({ validation, touched, problemCount })}</p>
         )
       )}
     </div>
@@ -53,7 +53,7 @@ export default function RunBlock({ validation, touched, blocked, run, onRun, tas
 function RunError({ error, tasks }) {
   const details = error?.details ?? [];
   return (
-    <div className="mt-1.5 text-[12.5px] text-bad-text" role="alert" data-testid="run-start-error">
+    <div className="mt-1.5 text-[13.5px] text-bad-text" role="alert" data-testid="run-start-error">
       <p className="font-semibold">The run could not be started: {error?.message ?? GENERIC_ERROR}</p>
       {details.length > 0 && (
         <ul className="list-disc pl-5">

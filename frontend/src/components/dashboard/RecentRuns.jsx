@@ -6,7 +6,7 @@ import Card, { SkeletonRows } from "./Card.jsx";
 // "Recent runs" (docs/design/Main.dc.html): the newest 5 of GET /runs, with N_min from the loaded details
 // ("–" when a run has no loaded result). Clicking a row opens the run.
 export const RECENT_ROWS = 5;
-const right = "num text-right font-mono text-[13px]";
+const right = "num text-right font-mono text-[14px]";
 
 export default function RecentRuns({ list, modelsById, loadingDetails }) {
   const navigate = useNavigate();
@@ -48,7 +48,7 @@ export default function RecentRuns({ list, modelsById, loadingDetails }) {
                   {model ? num(model.minStations) : succeeded && loadingDetails ? <Placeholder /> : "–"}
                 </td>
                 <td className={right}>{succeeded ? pct(run.efficiency) : "–"}</td>
-                <td className="text-[13px] text-text-2">{listDate(run.created_at)}</td>
+                <td className="text-[14px] text-text-2">{listDate(run.created_at)}</td>
                 <td>
                   <Status status={run.status} />
                 </td>
@@ -63,5 +63,5 @@ export default function RecentRuns({ list, modelsById, loadingDetails }) {
 }
 
 function Placeholder() {
-  return <span className="inline-block h-3 w-5 rounded bg-surf2 align-middle" aria-hidden="true" />;
+  return <span className="inline-block skeleton h-3 w-5 rounded align-middle" aria-hidden="true" />;
 }

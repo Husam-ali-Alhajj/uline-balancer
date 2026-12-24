@@ -13,11 +13,13 @@ export default function AppShell() {
   return (
     <div className="flex min-h-screen">
       <Sidebar />
-      <div className="min-w-0 flex-1 px-10 pb-12 pt-7">
-        {slow && <WakingBanner />}
-        <ErrorBoundary resetKey={pathname}>
-          <Outlet />
-        </ErrorBoundary>
+      <div className="min-w-0 flex-1 px-8 pb-14 pt-8">
+        <div className="app-page mx-auto max-w-[1320px]">
+          {slow && <WakingBanner />}
+          <ErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </ErrorBoundary>
+        </div>
       </div>
     </div>
   );

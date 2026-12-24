@@ -8,14 +8,14 @@ import { workersFormWarning } from "../../lib/workers.js";
 // knownMinOperators: the last N_min /validate gave, kept while a new check runs, for the workers warning.
 export default function LineSettingsPanel({ form, errors, cycleTimeHint, minOperators, knownMinOperators, onField, children }) {
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-white">
-      <div className="px-4 pb-2 pt-3.5">
+    <section className="min-w-0 card rounded-lg border border-border bg-white">
+      <div className="px-5 pb-2.5 pt-4">
         <h2 className="text-sm font-semibold">Line settings</h2>
       </div>
-      <div className="px-4 pb-4 pt-1">
+      <div className="px-5 pb-4 pt-1">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-[5px]">
-            <label htmlFor="title" className="text-[12.5px] font-medium">
+            <label htmlFor="title" className="text-[13.5px] font-medium">
               Title <span className="font-normal text-text-2">(optional)</span>
             </label>
             <input
