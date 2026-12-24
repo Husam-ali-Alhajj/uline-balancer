@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { loadSession, signOut } from "../api/auth.js";
 import { useAuth } from "../auth/useAuth.js";
 import { useHasHistory } from "../hooks/useRunList.js";
+import { raiseTab } from "../lib/motion.js";
 import logo from "../assets/logo/logo-header.svg";
 
 // The top of the folder (docs/design-v2/DESIGN.md, "Folder and page"): logo, tabs, account. It stays at the top; the page
@@ -23,13 +24,22 @@ export default function FolderHeader() {
   const tabs = TABS.filter((tab) => tab.to !== "/history" || showHistory);
   const active = useActiveTab(tabs);
 
+  // Changing the page moves only its tab.
+  const nav = useRef(null);
+  const last = useRef(active.to);
+  useLayoutEffect(() => {
+    if (last.current === active.to) return;
+    last.current = active.to;
+    raiseTab(nav.current.querySelector("[aria-current]"));
+  }, [active.to]);
+
   return (
     <header className="sticky top-0 z-20 -mx-3 flex items-end gap-8 rounded-t-folder bg-folder pl-[26px] pr-[22px] pt-3 print:static">
       <Link to="/dashboard" className="mb-2.5 flex flex-none items-center gap-3 rounded text-[25px] font-semibold leading-[30px]">
         <img src={logo} alt="" width="33" height="44" />
         U-Line Balancer
       </Link>
-      <nav aria-label="Main" className="flex flex-none items-end gap-1.5">
+      <nav ref={nav} aria-label="Main" className="flex flex-none items-end gap-1.5">
         {tabs.map((tab) => (
           <Tab key={tab.to} {...tab} current={tab.to === active.to ? active.current : undefined} />
         ))}

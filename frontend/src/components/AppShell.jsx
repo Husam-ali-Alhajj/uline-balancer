@@ -17,7 +17,7 @@ export default function AppShell() {
       <div className="folder mx-auto flex w-full max-w-[1412px] flex-1 flex-col rounded-t-folder bg-folder px-3">
         <FolderHeader />
         <div className="paper relative flex-1 rounded-t-paper bg-paper px-[34px] pb-10 pt-[30px]">
-          <div className="app-page">
+          <div>
             <BackendStatus />
             {slow && <WakingBanner />}
             <ErrorBoundary resetKey={pathname}>

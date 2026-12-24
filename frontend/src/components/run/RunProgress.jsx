@@ -48,7 +48,7 @@ export default function RunProgress({ run, floor }) {
   return (
     <WaitingLine
       title={<PageTitle sub={facts.join(", ")}>Balancing the line</PageTitle>}
-      line={<EmptyLine count={minimum ?? 0} shown={Math.floor(share * (minimum ?? 0))} floor={floor} />}
+      line={<EmptyLine count={minimum ?? 0} shown={Math.floor(share * (minimum ?? 0))} hurry={done} floor={floor} />}
     >
       <Receipt title={queued ? "Waiting" : done ? "Done" : "In progress"} data-testid="run-progress">
         <div className="px-[18px] pb-[22px] pt-5">

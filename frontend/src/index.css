@@ -40,7 +40,7 @@
   }
   /* The line drawing (components/line): what is not selected fades. */
   .line-part {
-    transition: opacity 220ms linear;
+    transition: opacity var(--t-select) linear;
   }
   .line-dim {
     opacity: 0.16;
@@ -123,8 +123,7 @@
     padding-right: 0;
   }
   .ui-skeleton {
-    background: linear-gradient(90deg, var(--tab) 30%, var(--folder) 50%, var(--tab) 70%) 0 0 / 300% 100%;
-    animation: shimmer 1.6s linear infinite;
+    background: linear-gradient(90deg, var(--tab) 30%, var(--folder) 50%, var(--tab) 70%);
   }
   .folder-tab {
     @apply whitespace-nowrap rounded-t-[12px] bg-tab px-[18px] pb-3.5 pt-[13px] font-mono text-[14.5px] font-semibold leading-[19px];
@@ -136,20 +135,28 @@
     @apply relative z-[3] -mb-1 ml-2 mr-2 rounded-t-[14px] bg-paper px-[22px] pb-[18px] pt-[15px];
   }
 
-  /* Motion: 150 to 250 ms, ease-out. All of it is off under prefers-reduced-motion and in print (end of file). */
+  /* Motion: only what the table in docs/design-v2/MOTION.md has (see also src/lib/motion.js). All of it is off under
+     prefers-reduced-motion and in print (end of file). */
+  button,
   .btn {
-    transition: filter 160ms ease-out, transform 160ms ease-out;
+    transition: transform var(--t-press) var(--ease-out);
+  }
+  button.line-part {
+    transition: opacity var(--t-select) linear, transform var(--t-press) var(--ease-out);
   }
   .btn:hover:not(:disabled) {
     filter: brightness(0.94);
   }
-  .app-page main {
-    animation: page-in 220ms ease-out;
-  }
   @media (prefers-reduced-motion: no-preference) {
+    button:active:not(:disabled),
     .btn:active:not(:disabled) {
-      transform: scale(0.98);
+      transform: translateY(1px);
     }
+  }
+  /* The progress of a run. */
+  .progress-fill {
+    transform-origin: left;
+    transition: transform 250ms ease-out;
   }
 
   /* Number inputs without the browser's spin buttons (they would cover the unit). */
@@ -226,20 +233,6 @@
   }
 }
 
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-@keyframes shimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0 0;
-  }
-}
 @media print, (prefers-reduced-motion: reduce) {
   *,
   *::before,

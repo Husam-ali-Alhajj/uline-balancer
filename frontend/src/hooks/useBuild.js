@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isFirstBuild, playBuild, reducedMotion } from "../lib/buildLine.js";
+import { markPlayed, playBuild, wasPlayed } from "../lib/buildLine.js";
 import { glideFloor } from "../lib/glideFloor.js";
+import { reducedMotion } from "../lib/motion.js";
 
 // "Build the line": once for a run the first time its result opens in this tab, and again with replay.
 // floor: a ref with the empty floor of the running page (rememberFloor), when the run ended on this page; the first build
@@ -22,7 +23,9 @@ export function useBuild(runId, floor) {
   const onDrawn = useCallback(() => {
     const from = floor.current;
     floor.current = null;
-    if (isFirstBuild(runId)) play(from);
+    if (wasPlayed(runId)) return;
+    markPlayed(runId);
+    play(from);
   }, [runId, play, floor]);
   useEffect(() => () => stop.current?.(), []);
   return { root, build, onDrawn, replay };

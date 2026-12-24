@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from "react";
-import { LANDED_MS } from "../lib/buildLine.js";
+import { BUILD_MS } from "../lib/buildLine.js";
 
 // Counts the leading number of a formatted value ("95.8%", "31") up from 0 while the line is built.
 // build: hooks/useBuild.js; it counts each time this grows. The final value keeps its place, so nothing moves.
@@ -11,11 +11,11 @@ export default function CountUp({ value, build = 0 }) {
     setProgress(0);
     const start = performance.now();
     let frame = requestAnimationFrame(function step(now) {
-      const t = Math.min(1, Math.max(0, (now - start) / LANDED_MS));
+      const t = Math.min(1, Math.max(0, (now - start) / BUILD_MS));
       setProgress(1 - (1 - t) ** 3); // ease-out
       if (t < 1) frame = requestAnimationFrame(step);
     });
-    const done = setTimeout(() => setProgress(1), LANDED_MS + 300); // no frames in a hidden tab: still ends right
+    const done = setTimeout(() => setProgress(1), BUILD_MS + 300); // no frames in a hidden tab: still ends right
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(done);

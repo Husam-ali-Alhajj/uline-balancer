@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { reducedMotion } from "../lib/buildLine.js";
+import { reducedMotion } from "../lib/motion.js";
 
 // A run that ends while its page is open: true for a moment, so the progress bar is seen full before the result comes.
 const FULL_BAR_MS = 280;

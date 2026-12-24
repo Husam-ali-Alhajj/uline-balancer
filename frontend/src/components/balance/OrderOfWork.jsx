@@ -3,6 +3,7 @@ import { buildRunRequest } from "../../lib/buildRunRequest.js";
 import { formatDuration } from "../../lib/format.js";
 import { R, buildWorkOrder, shortName } from "../../lib/workOrder.js";
 import Button from "../ui/Button.jsx";
+import Grow from "../ui/Grow.jsx";
 import { Section } from "../ui/Section.jsx";
 
 const SHOWN_UP_TO = 20; // more tasks than this: behind a button
@@ -27,7 +28,7 @@ export default function OrderOfWork({ form }) {
         )
       }
     >
-      <div id={id}>{shown && <Drawing form={form} />}</div>
+      <div id={id}>{shown && (many ? <Grow origin="100% 0"><Drawing form={form} /></Grow> : <Drawing form={form} />)}</div>
     </Section>
   );
 }

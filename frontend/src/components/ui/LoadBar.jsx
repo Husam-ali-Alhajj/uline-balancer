@@ -20,7 +20,7 @@ export function ProgressBar({ value, max, label }) {
       aria-valuemax={known ? max : undefined}
       aria-valuenow={known ? value : undefined}
     >
-      <div className="h-full bg-ink transition-[width]" style={{ width: `${known ? Math.min(100, Math.max(0, (value / max) * 100)) : 0}%` }} />
+      <div className="progress-fill h-full bg-ink" style={{ transform: `scaleX(${known ? Math.min(1, Math.max(0, value / max)) : 0})` }} />
     </div>
   );
 }

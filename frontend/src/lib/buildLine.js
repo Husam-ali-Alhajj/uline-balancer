@@ -2,8 +2,6 @@
 // them, operators step in, the load bars fill, the marker is drawn and the seal lands. BUILD_MS for a line of any size.
 // Parts name themselves with data-build; data-at is their place in the order (components/line/LineScene.jsx).
 // Animations end on the element's own style (no last keyframe for opacity), so a selection made meanwhile shows.
-export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 export const BUILD_MS = 2000;
 export const LANDED_MS = 1700; // the last stack stands; then the seal
 const DROP_MS = 420;
@@ -50,9 +48,10 @@ export function playBuild(root) {
   return () => running.forEach((animation) => animation.cancel());
 }
 
-// The runs whose line was already built in this tab. Without storage: until the page is reloaded.
+// What was already played in this tab: a run's id for its line, "chart <id>" for its convergence chart. Without storage:
+// until the page is reloaded.
 const KEY = "uline.builtRuns";
-const KEPT = 200;
+const KEPT = 400;
 let built = null;
 
 function builtRuns() {
@@ -66,14 +65,14 @@ function builtRuns() {
   return built;
 }
 
-// true the first time a run is asked for.
-export function isFirstBuild(runId) {
-  if (builtRuns().includes(runId)) return false;
-  built = [...built, runId].slice(-KEPT);
+export const wasPlayed = (key) => builtRuns().includes(key);
+
+export function markPlayed(key) {
+  if (wasPlayed(key)) return;
+  built = [...built, key].slice(-KEPT);
   try {
     sessionStorage.setItem(KEY, JSON.stringify(built));
   } catch {
     // Storage is blocked or full: remembered until a reload.
   }
-  return true;
 }

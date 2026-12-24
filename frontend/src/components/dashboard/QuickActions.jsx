@@ -3,7 +3,7 @@ import Button from "../ui/Button.jsx";
 import ExampleRunStatus from "./ExampleRunStatus.jsx";
 
 // The three ways to start. example: useExampleRun().
-const CARD = "card card-link block min-w-0 rounded-box border-[1.5px] border-ink bg-card px-5 py-[18px] text-left disabled:opacity-50";
+const CARD = "btn block min-w-0 rounded-box border-[1.5px] border-ink bg-card px-5 py-[18px] text-left disabled:opacity-50";
 
 // As cards, for a visitor without runs (docs/design-v2/screens/07-dashboard-guest).
 export default function QuickActions({ example }) {

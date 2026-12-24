@@ -6,6 +6,7 @@ import {
   bounds, boxHeight, boxWidth, buildScene, designWidth, isWide, placeBoxes, sceneMode, sharedScale,
 } from "../../lib/lineScene.js";
 import Button from "../ui/Button.jsx";
+import Grow from "../ui/Grow.jsx";
 import Switch from "../ui/Switch.jsx";
 import PartsFlow, { CYCLE_S } from "./PartsFlow.jsx";
 import { scrollBehavior } from "../../lib/reveal.js";
@@ -35,6 +36,7 @@ const shorten = (name, max) => (name.length <= max ? name : `${name.slice(0, max
 const listWords = (items) => (items?.length ? items.join(", ") : "none");
 const points = (pts) => pts.map((p) => p.join(",")).join(" ");
 const clamp = (x, low, high) => Math.min(Math.max(x, low), Math.max(low, high));
+const middleOf = (r) => `${r.x + r.w / 2}px ${r.y + r.h / 2}px`;
 const toRect = (b, dx, dy) => ({ x: b.x0 + dx, y: b.y0 + dy, w: b.x1 - b.x0, h: b.y1 - b.y0 });
 
 // room: the width it is placed in, when that is more than the drawing's own.
@@ -377,10 +379,10 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
         )}
 
         {open && (
-          <g aria-hidden="true" data-testid="open-station">
+          <Grow key={openId} as="g" origin={middleOf(stacks[openId])} from={0.3} aria-hidden="true" data-testid="open-station">
             {open.leader && <Leader line={open.leader} />}
             <StationBox {...open.box} blocks={scene.blocks} unit={unit} active={hint?.task} />
-          </g>
+          </Grow>
         )}
       </svg>
       {hint?.task !== undefined && (

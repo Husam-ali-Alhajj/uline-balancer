@@ -1,16 +1,20 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { markPlayed, wasPlayed } from "../../lib/buildLine.js";
 import { num } from "../../lib/format.js";
+import { drawLines } from "../../lib/motion.js";
 import { niceStep, niceTicks } from "../../lib/ticks.js";
 import { Section } from "../ui/Section.jsx";
 
 // GA convergence (docs/design-v2/screens/01 to 03): the best score per generation as a thick dark line, the average as a
 // thin grey one, their names at the end of the lines. Lower is better. Shown only when there are points.
 // Pointing at the chart shows one generation's values.
+// runId: the lines draw themselves the first time they are seen for this run (not in the PDF report, which has none).
 const AVERAGE = "#8791A6";
 const [LEFT, RIGHT, TOP, BOTTOM] = [50, 526, 14, 226];
 
-export default function ConvergenceChart({ convergence, ga }) {
+export default function ConvergenceChart({ convergence, ga, runId }) {
   const [hover, setHover] = useState(null); // an index of convergence
+  const chart = useDrawOnce(runId);
   if (!convergence?.length) return null;
 
   const scores = convergence.flatMap((p) => [p.best_fitness, p.avg_fitness]).filter(Number.isFinite);
@@ -36,6 +40,7 @@ export default function ConvergenceChart({ convergence, ga }) {
   return (
     <Section title="GA convergence" note={`Score per generation, lower is better. ${stopText(ga)}`} data-testid="convergence-chart">
       <svg
+        ref={chart}
         role="img"
         aria-label="Best and average score in each generation. Lower is better."
         viewBox="0 0 620 272"
@@ -52,8 +57,8 @@ export default function ConvergenceChart({ convergence, ga }) {
           </g>
         ))}
         {generations.map((g) => <text key={g} x={x(g)} y="248" textAnchor="middle">{g}</text>)}
-        <path d={path("avg_fitness")} fill="none" stroke={AVERAGE} strokeWidth="1.8" strokeLinejoin="round" />
-        <path d={path("best_fitness")} fill="none" stroke="var(--ink)" strokeWidth="3.2" strokeLinejoin="round" />
+        <path data-draw="" pathLength="1" d={path("avg_fitness")} fill="none" stroke={AVERAGE} strokeWidth="1.8" strokeLinejoin="round" />
+        <path data-draw="" pathLength="1" d={path("best_fitness")} fill="none" stroke="var(--ink)" strokeWidth="3.2" strokeLinejoin="round" />
         <path d={`M${LEFT} ${BOTTOM}H${RIGHT}`} stroke="var(--ink)" strokeWidth="1.6" />
         <text x={RIGHT + 10} y={averageY + 4.5} fontWeight="600">average</text>
         <text x={RIGHT + 10} y={bestY + 4.5} fontWeight="700" fill="var(--ink)">best</text>
@@ -72,6 +77,31 @@ export default function ConvergenceChart({ convergence, ga }) {
       </svg>
     </Section>
   );
+}
+
+// Before it is painted the lines are taken away; they draw when most of the chart is on the screen (or at once for a print).
+function useDrawOnce(runId) {
+  const chart = useRef(null);
+  useLayoutEffect(() => {
+    const key = `chart ${runId}`;
+    if (!runId || !chart.current || wasPlayed(key)) return undefined;
+    const lines = drawLines([...chart.current.querySelectorAll("[data-draw]")]);
+    const show = () => lines.forEach((line) => line.finish());
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.at(-1).isIntersecting) return;
+      observer.disconnect();
+      markPlayed(key);
+      lines.forEach((line) => line.play());
+    }, { threshold: 0.6 });
+    observer.observe(chart.current);
+    window.addEventListener("beforeprint", show);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("beforeprint", show);
+      lines.forEach((line) => line.cancel());
+    };
+  }, [runId]);
+  return chart;
 }
 
 // Why the run stopped (ga.stop_reason in run_result.schema.json).

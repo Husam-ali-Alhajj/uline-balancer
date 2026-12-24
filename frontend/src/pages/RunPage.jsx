@@ -200,7 +200,7 @@ function Result({ run, model, unit, floor }) {
       key="advice"
       items={[
         model.recommendations.length > 0 && <ResultRecommendations key="recommendations" {...line} onSelect={selectAndFind} />,
-        model.convergence.length > 0 && <ConvergenceChart key="convergence" convergence={model.convergence} ga={model.ga} />,
+        model.convergence.length > 0 && <ConvergenceChart key="convergence" convergence={model.convergence} ga={model.ga} runId={model.runId} />,
       ]}
     />
   );

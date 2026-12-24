@@ -1,4 +1,4 @@
-import { reducedMotion } from "./buildLine.js";
+import { reducedMotion } from "./motion.js";
 
 // Scrolling to what was selected in another part of the result page.
 export const scrollBehavior = () => (reducedMotion() ? "auto" : "smooth");

@@ -89,6 +89,7 @@ export default function RunRow({ run, ticked, full, onTick }) {
         <tr>
           <td colSpan={COLUMNS} className="!pb-3 !pr-0 !text-right">
             <DeleteConfirm
+              origin="100% 0"
               deleting={deleting}
               error={remove.isError ? remove.error : null}
               onDelete={() => remove.mutate(run.run_id)}
