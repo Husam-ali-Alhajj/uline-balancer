@@ -10,14 +10,3 @@ export default function Card({ title, note, children, testId }) {
     </section>
   );
 }
-
-// Light placeholder rows while the data loads (no spinners).
-export function SkeletonRows({ rows = 4, className = "px-5 pb-4" }) {
-  return (
-    <div className={`flex flex-col gap-2.5 ${className}`} aria-hidden="true" data-testid="skeleton">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="skeleton h-4 rounded" style={{ width: `${92 - (i % 3) * 14}%` }} />
-      ))}
-    </div>
-  );
-}

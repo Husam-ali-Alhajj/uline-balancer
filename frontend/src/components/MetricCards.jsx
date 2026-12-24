@@ -1,6 +1,6 @@
 import { formatDuration, pct } from "../lib/format.js";
 
-// The Summary strip of the PDF report (docs/design/Report.dc.html), also on the Dashboard's example. Takes the run
+// The Summary strip of the PDF report (docs/design/Report.dc.html). Takes the run
 // model (src/lib/runModel.js). The result page has its own: components/run/ResultReceipt.jsx.
 // unit: "min" or "s", how times are shown (the smoothness index is a time too).
 export default function MetricCards({ model, unit = "min" }) {

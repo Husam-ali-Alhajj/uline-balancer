@@ -1,114 +1,102 @@
 import { Link, useLocation } from "react-router-dom";
 import { loadSession } from "../api/auth.js";
 import { useAuth } from "../auth/useAuth.js";
-import Card, { SkeletonRows } from "../components/dashboard/Card.jsx";
-import DistanceFromMin from "../components/dashboard/DistanceFromMin.jsx";
 import EfficiencyChart from "../components/dashboard/EfficiencyChart.jsx";
-import KpiStrip from "../components/dashboard/KpiStrip.jsx";
-import LatestRunCard from "../components/dashboard/LatestRunCard.jsx";
-import OperatorsVsMinChart from "../components/dashboard/OperatorsVsMinChart.jsx";
-import QuickActions from "../components/dashboard/QuickActions.jsx";
+import { LatestDrawing, LatestReceipt, useLatestRun } from "../components/dashboard/LatestRun.jsx";
+import { ExampleProblem, QuickButtons } from "../components/dashboard/QuickActions.jsx";
 import RecentRuns from "../components/dashboard/RecentRuns.jsx";
 import Welcome from "../components/dashboard/Welcome.jsx";
-import { useDashboard } from "../hooks/useDashboard.js";
-import { useExampleRun } from "../hooks/useExampleRun.js";
-import { useHasHistory } from "../hooks/useRunList.js";
 import ListProblem from "../components/ListProblem.jsx";
 import Button from "../components/ui/Button.jsx";
-import Message from "../components/ui/Message.jsx";
-import { EmptyState } from "../components/ui/States.jsx";
+import { PageTitle } from "../components/ui/Section.jsx";
+import { EmptyState, Loading } from "../components/ui/States.jsx";
+import { useExampleRun } from "../hooks/useExampleRun.js";
+import { useHasHistory, useRunList } from "../hooks/useRunList.js";
+import { savedRunsLabel } from "../lib/dashboard.js";
 
-// The Dashboard (docs/design/Main.dc.html): KPIs and charts over the newest 12 succeeded runs (their details read
-// through toRunModel), the latest run's operator load, and the 5 most recent runs. Guests see the welcome content.
+// The Dashboard (docs/design-v2/screens/07 and 08). Guests: the ways to start and an example result. Signed in: the
+// efficiency line and the recent runs from GET /runs, and the latest completed run, the only one whose details are loaded.
 export default function DashboardPage() {
   const { ready } = useAuth();
   const hasHistory = useHasHistory();
   const example = useExampleRun();
   // Without a stored session the visitor is a guest: no need to wait for the server (it may be waking up).
   if (!hasHistory && (ready || !loadSession())) return <GuestDashboard example={example} />;
+  return <YourLines example={example} />;
+}
+
+function YourLines({ example }) {
+  const query = useRunList();
+  const list = query.data;
+  const summary = list?.find((run) => run.status === "succeeded");
+  const latest = useLatestRun(summary);
+  const count = list?.length ?? 0;
+
   return (
-    <main className="flex flex-col gap-5">
-      <div>
-        <h1 className="page-title">Dashboard</h1>
-        <p className="mt-1 text-sm text-text-2">Your balancing activity and most recent results.</p>
+    <main>
+      <div className="flex items-start justify-between gap-5">
+        <div className="min-w-0">
+          <PageTitle
+            sub={count > 0 && <span data-testid="saved-runs">{savedRunsLabel(count)} saved {count === 1 ? "run" : "runs"}</span>}
+          >
+            Your lines
+          </PageTitle>
+        </div>
+        {count > 0 && <QuickButtons example={example} />}
       </div>
-      <QuickActions example={example} />
-      {ready && <Activity example={example} />}
+      {count > 0 && <ExampleProblem example={example} />}
+      <div className="mt-[26px]">
+        {list ? (
+          count > 0 ? (
+            <Activity list={list} summary={summary} latest={latest} />
+          ) : (
+            <NoRuns example={example} />
+          )
+        ) : query.isError ? (
+          <ListProblem query={query} />
+        ) : (
+          <Loading>Loading your runs...</Loading>
+        )}
+      </div>
     </main>
   );
 }
 
-function Activity({ example }) {
-  const { list, listQuery, runs, loadingDetails, skipped } = useDashboard();
-
-  if (listQuery.isPending) return <LoadingLayout />;
-  if (listQuery.isError) return <ListProblem query={listQuery} />;
-  if (!list.length) {
+function Activity({ list, summary, latest }) {
+  if (!summary) {
     return (
-      <>
-        <EmptyState title="No runs yet" className="max-w-2xl" actions={<Button variant="primary" to="/balance">Balance a line</Button>}>
-          Runs you start while signed in are saved and summarised here.
+      <div className="flex flex-col gap-[30px]">
+        <EmptyState title="No completed runs yet" className="max-w-2xl">
+          Your latest result and the efficiency of your runs will show here.
         </EmptyState>
-        <Welcome example={example} />
-      </>
+        <RecentRuns list={list} />
+      </div>
     );
   }
-
-  // A run's number in the History list, counted from the oldest (#1), for the operators chart.
-  const numberOf = (run) => list.length - list.findIndex((r) => r.run_id === run.summary.run_id);
-  const modelsById = Object.fromEntries(runs.map((run) => [run.summary.run_id, run.model]));
-  const charts = runs.length > 0;
-
   return (
     <>
-      {skipped > 0 && (
-        <Message tone="warning" className="w-fit" data-testid="skipped-notice">
-          Some runs could not be loaded.
-        </Message>
-      )}
-      <KpiStrip runs={runs} listLength={list.length} loading={loadingDetails} />
-      {charts ? (
-        <>
-          <div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5">
-            <EfficiencyChart runs={runs} />
-            <LatestRunCard run={runs[0]} />
-          </div>
-          <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-5">
-            <OperatorsVsMinChart runs={runs} numberOf={numberOf} />
-            <DistanceFromMin runs={runs} />
-          </div>
-        </>
-      ) : loadingDetails ? (
-        <ChartSkeletons />
-      ) : (
-        <EmptyState className="w-fit">No completed runs yet, so there is nothing to chart.</EmptyState>
-      )}
-      <RecentRuns list={list} modelsById={modelsById} loadingDetails={loadingDetails} />
+      <div className="grid grid-cols-[minmax(0,1fr)_350px] items-start gap-11">
+        <div className="flex min-w-0 flex-col gap-[30px]">
+          <EfficiencyChart list={list} />
+          <RecentRuns list={list} />
+        </div>
+        <LatestReceipt summary={summary} latest={latest} />
+      </div>
+      <div className="mt-[34px]">
+        <LatestDrawing summary={summary} latest={latest} />
+      </div>
     </>
   );
 }
 
-function LoadingLayout() {
+function NoRuns({ example }) {
   return (
     <>
-      <section className="card rounded-lg border border-border bg-white">
-        <SkeletonRows rows={2} className="p-5" />
-      </section>
-      <ChartSkeletons />
+      <EmptyState title="No runs yet" className="mb-6 max-w-2xl" actions={<Button variant="primary" to="/balance">Balance a line</Button>}>
+        Runs you start while signed in are saved and summarised here.
+      </EmptyState>
+      <Welcome example={example} />
     </>
-  );
-}
-
-function ChartSkeletons() {
-  return (
-    <div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5">
-      <Card title="Efficiency per run">
-        <SkeletonRows rows={6} />
-      </Card>
-      <Card title="Latest run">
-        <SkeletonRows rows={6} />
-      </Card>
-    </div>
   );
 }
 
@@ -116,18 +104,16 @@ function GuestDashboard({ example }) {
   const { enabled } = useAuth();
   const location = useLocation();
   return (
-    <main className="flex flex-col gap-5">
-      <div>
-        <h1 className="page-title">Balance U-shaped assembly lines</h1>
-        <p className="mt-1 text-sm text-text-2">
-          A genetic algorithm assigns your tasks to operators on a U-line and shows the result.
-        </p>
+    <main>
+      <PageTitle sub="A genetic algorithm assigns your tasks to operators and shows the result.">
+        Balance U-shaped assembly lines
+      </PageTitle>
+      <div className="mt-6">
+        <Welcome example={example} />
       </div>
-      <QuickActions example={example} />
-      <Welcome example={example} />
       {enabled && (
-        <p className="text-[14px] text-text-2" data-testid="sign-in-note">
-          <Link to="/sign-in" state={{ from: location.pathname }} className="font-medium text-teal underline">
+        <p className="mt-6 text-[18px] leading-[26px] text-ink-muted" data-testid="sign-in-note">
+          <Link to="/sign-in" state={{ from: location.pathname }} className="text-ink underline decoration-1 underline-offset-4">
             Sign in
           </Link>{" "}
           to save your runs.

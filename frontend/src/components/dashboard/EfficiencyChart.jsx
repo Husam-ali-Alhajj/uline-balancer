@@ -1,82 +1,67 @@
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { efficiencyAxisStart } from "../../lib/dashboard.js";
-import { pct, runTitle } from "../../lib/format.js";
-import Card from "./Card.jsx";
+import { useState } from "react";
+import { chartRuns, efficiencyTicks } from "../../lib/dashboard.js";
+import { listDate, pct, runTitle } from "../../lib/format.js";
+import { useWidth } from "../../hooks/useWidth.js";
+import { Section } from "../ui/Section.jsx";
 
-// "Efficiency per run" (docs/design/Main.dc.html): the loaded runs, oldest on the left, the newest point larger.
-// The axis starts at 80% unless a value is lower; the subtitle states the real start.
-const TEAL = "#087E78";
-const TEXT2 = "#5C6B74";
-const BORDER = "#DCE3E5";
-const MONO = "'IBM Plex Mono',ui-monospace,Menlo,monospace";
-const tick = { fontFamily: MONO, fontSize: 11.5, fill: TEXT2 };
+// "Efficiency of your runs" (docs/design-v2/screens/08-dashboard-signed-in): the newest 12 completed runs of GET /runs,
+// oldest on the left, the latest point filled. Pointing at the chart names the nearest run.
+const [LEFT, TOP, BOTTOM, HEIGHT] = [58, 52, 262, 296];
 
-// "Today" or "Dec 14" under each point.
-function shortDay(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const today = new Date();
-  if (date.toDateString() === today.toDateString()) return "Today";
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
+export default function EfficiencyChart({ list }) {
+  const [box, width] = useWidth();
+  const [hover, setHover] = useState(null); // an index of runs
+  const runs = chartRuns(list);
+  const n = runs.length;
+  if (!n) return null;
 
-export default function EfficiencyChart({ runs }) {
-  const data = [...runs].reverse().map((run) => ({
-    id: run.summary.run_id,
-    day: shortDay(run.summary.created_at),
-    title: runTitle(run.summary),
-    value: run.model.metrics.efficiency * 100,
-  }));
-  const start = efficiencyAxisStart(data.map((d) => d.value / 100));
-  const step = 100 - start <= 30 ? 5 : 10; // round ticks: 80, 85, ... 100
-  const ticks = [];
-  for (let t = start; t <= 100; t += step) ticks.push(t);
-  const n = data.length;
-
+  const ticks = efficiencyTicks(runs);
+  const right = width - 60;
+  const last = n - 1;
+  const x = (i) => (last ? LEFT + (i / last) * (right - 24 - LEFT) : (LEFT + right) / 2);
+  const y = (percent) => BOTTOM - ((percent - ticks[0]) / (ticks.at(-1) - ticks[0])) * (BOTTOM - TOP);
+  const points = runs.map((run, i) => [x(i), y(run.efficiency * 100)]);
+  const point = (event) => {
+    const at = event.clientX - event.currentTarget.getBoundingClientRect().left;
+    setHover(last ? Math.min(last, Math.max(0, Math.round(((at - LEFT) / (right - 24 - LEFT)) * last))) : 0);
+  };
+  const shown = hover === null ? null : runs[Math.min(hover, last)];
+  const latest = pct(runs[last].efficiency);
   return (
-    <Card title="Efficiency per run" note={`Last ${n} ${n === 1 ? "run" : "runs"}. Axis starts at ${start}%.`} testId="efficiency-chart">
-      <div className="px-3 pb-3" style={{ height: 240 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 10, right: 14, bottom: 0, left: 0 }}>
-            <CartesianGrid stroke={BORDER} vertical={false} />
-            <YAxis
-              domain={[start, 100]}
-              ticks={ticks}
-              tickFormatter={(v) => `${v}%`}
-              tick={tick}
-              tickLine={false}
-              axisLine={false}
-              width={46}
-            />
-            <XAxis dataKey="id" tickFormatter={(id) => data.find((d) => d.id === id)?.day ?? ""} tick={tick} tickLine={false} axisLine={{ stroke: BORDER }} minTickGap={18} />
-            <Tooltip isAnimationActive={false} content={<PointTooltip />} cursor={{ stroke: BORDER }} />
-            <Line
-              dataKey="value"
-              stroke={TEAL}
-              strokeWidth={2}
-              isAnimationActive={false}
-              dot={({ key, ...props }) => <Dot key={key ?? props.index} {...props} last={props.index === n - 1} />}
-              activeDot={{ r: 5, fill: TEAL, stroke: TEAL }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+    <Section title="Efficiency of your runs" data-testid="efficiency-chart">
+      <div ref={box} className="relative" style={{ height: HEIGHT }} onMouseMove={point} onMouseLeave={() => setHover(null)}>
+        {width > 0 && (
+          <svg
+            role="img"
+            aria-label={`Efficiency of the last ${n} completed ${n === 1 ? "run" : "runs"}. The latest is ${latest}.`}
+            width={width}
+            height={HEIGHT}
+            className="block font-mono text-[14.5px] font-medium"
+            fill="var(--ink-muted)"
+          >
+            {ticks.map((t, i) => (
+              <g key={t}>
+                <path d={`M${LEFT} ${y(t)}H${right}`} stroke={i ? "var(--rule)" : "var(--ink)"} strokeWidth={i ? 1 : 1.8} />
+                <text x={LEFT - 12} y={y(t) + 5} textAnchor="end">{t}%</text>
+              </g>
+            ))}
+            {last > 0 && <text x={LEFT} y={BOTTOM + 28}>oldest</text>}
+            <text x={last ? right : x(0)} y={BOTTOM + 28} textAnchor={last ? "end" : "middle"}>latest</text>
+            <path d={`M${points.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L")}`} fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round" />
+            {points.map(([cx, cy], i) => (
+              <circle key={runs[i].run_id} cx={cx} cy={cy} r={i === hover ? 8 : 6} fill={i === last ? "var(--ink)" : "var(--paper)"} stroke="var(--ink)" strokeWidth="2.4" />
+            ))}
+          </svg>
+        )}
+        {shown && (
+          <p
+            className="pointer-events-none absolute right-[60px] top-0 max-w-[80%] truncate rounded-md border-[1.5px] border-ink bg-card px-3 py-1 font-mono text-[13.5px] font-medium"
+            data-testid="efficiency-point"
+          >
+            <b>{pct(shown.efficiency)}</b> {runTitle(shown)}, {listDate(shown.created_at)}
+          </p>
+        )}
       </div>
-    </Card>
-  );
-}
-
-function Dot({ cx, cy, last }) {
-  if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
-  return <circle cx={cx} cy={cy} r={last ? 5 : 3.5} fill={last ? TEAL : "#fff"} stroke={TEAL} strokeWidth={1.75} />;
-}
-
-function PointTooltip({ active, payload }) {
-  const d = active ? payload?.[0]?.payload : null;
-  if (!d) return null;
-  return (
-    <div className="rounded bg-navy px-3 py-2 shadow-popover" data-testid="efficiency-tooltip">
-      <div className="font-mono text-sm font-semibold text-white">{pct(d.value / 100)}</div>
-      <div className="text-xs text-[#B7C4CE]">{d.title}</div>
-    </div>
+    </Section>
   );
 }

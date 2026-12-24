@@ -15,7 +15,8 @@ import { onActivateKey, selectionText } from "../../lib/selection.js";
 // Two layers: the drawing, painted back to front, takes the mouse; above it, invisible buttons in reading order
 // (W1, its stations, their tasks, then W2) take the keyboard and screen readers.
 // head, corner, foot: what the page puts in the upper left, upper right and lower left corners of a wide drawing.
-// fixedWidth: a still picture of this width (Dashboard, Method, the PDF): nothing to select, larger lines scaled down.
+// readOnly: nothing to select, but as wide as its container, so text keeps its size (Dashboard).
+// fixedWidth: a still picture of this width (Method, the PDF): nothing to select, larger lines scaled down.
 const TIP_W = 230;
 const pctOf = (op) => Math.round((op.loadPct ?? 0) * 100);
 const shorten = (name, max) => (name.length <= max ? name : `${name.slice(0, max - 1)}…`);
@@ -31,7 +32,7 @@ function makeDrawing(model, unit, width, cards) {
   return { scene, width: full, ...placeBoxes(scene, full, cards) };
 }
 
-export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, head, corner, foot, fixedWidth = 0 }) {
+export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, head, corner, foot, readOnly = false, fixedWidth = 0 }) {
   const frame = useRef(null);
   const headRef = useRef(null);
   const cornerRef = useRef(null);
@@ -50,16 +51,17 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
     return () => observer.disconnect();
   }, [fixedWidth]);
 
-  const still = fixedWidth > 0;
+  const fixed = fixedWidth > 0;
+  const still = fixed || readOnly;
   const drawing = useMemo(() => {
-    if (still) return makeDrawing(model, unit, sceneMode(model) === "small" ? fixedWidth : designWidth(model));
+    if (fixed) return makeDrawing(model, unit, sceneMode(model) === "small" ? fixedWidth : designWidth(model));
     return size && makeDrawing(model, unit, isWide(model) ? size.width : Math.min(size.width, designWidth(model)), size);
-  }, [model, unit, still, fixedWidth, size]);
+  }, [model, unit, fixed, fixedWidth, size]);
 
   const picture = drawing && (
     <Drawing {...drawing} still={still} model={model} unit={unit} selection={selection} onSelect={onSelect} relations={relations} />
   );
-  if (still) {
+  if (fixed) {
     return (
       <div style={{ maxWidth: fixedWidth }} data-testid="line-scene">
         {picture}

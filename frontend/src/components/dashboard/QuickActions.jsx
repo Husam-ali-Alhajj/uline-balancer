@@ -1,45 +1,53 @@
 import { Link } from "react-router-dom";
+import Button from "../ui/Button.jsx";
 import ExampleRunStatus from "./ExampleRunStatus.jsx";
 
-// The three ways to start, in one row at the top of the Dashboard. example: useExampleRun().
-const card =
-  "flex min-w-0 items-start gap-3 card card-link rounded-lg border border-border bg-white px-5 py-5 text-left hover:border-teal disabled:opacity-60 disabled:hover:border-border";
+// The three ways to start. example: useExampleRun().
+const CARD = "card card-link block min-w-0 rounded-box border-[1.5px] border-ink bg-card px-5 py-[18px] text-left disabled:opacity-50";
 
+// As cards, for a visitor without runs (docs/design-v2/screens/07-dashboard-guest).
 export default function QuickActions({ example }) {
   return (
-    <div className="flex flex-col gap-3" data-testid="quick-actions">
-      <div className="grid grid-cols-3 gap-5">
-        <button type="button" className={card} disabled={example.disabled} onClick={() => example.start("actions")}>
-          <Body icon="M7 5l11 7-11 7z" title={example.pending ? "Starting..." : "Try the example"}>
-            Run a six-task line and see the result.
-          </Body>
+    <div data-testid="quick-actions">
+      <div className="grid grid-cols-3 gap-[18px]">
+        <button type="button" className={CARD} disabled={example.disabled} onClick={() => example.start("actions")}>
+          <Body title={example.pending ? "Starting..." : "Try the example"}>Run a six-task line and see the result.</Body>
         </button>
-        <Link to="/balance" className={card}>
-          <Body icon="M6 4v9a6 6 0 0 0 12 0V4" title="Balance a line">
-            Enter your own tasks and line settings.
-          </Body>
+        <Link to="/balance" className={CARD}>
+          <Body title="Balance a line">Enter your own tasks and settings.</Body>
         </Link>
-        <Link to="/balance#import" className={card}>
-          <Body icon="M12 16V4M7 9l5-5 5 5M4 20h16" title="Import from Excel">
-            Load the tasks from an .xlsx file.
-          </Body>
+        <Link to="/balance#import" className={CARD}>
+          <Body title="Import from Excel">Load the tasks from an .xlsx file.</Body>
         </Link>
       </div>
-      <ExampleRunStatus example={example} source="actions" />
+      <ExampleProblem example={example} />
     </div>
   );
 }
 
-function Body({ icon, title, children }) {
+// As buttons next to the page title, for a user with runs (docs/design-v2/screens/08-dashboard-signed-in).
+export function QuickButtons({ example }) {
   return (
-    <>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none text-teal">
-        <path d={icon} />
-      </svg>
-      <span className="min-w-0">
-        <span className="block text-[16px] font-semibold leading-6">{title}</span>
-        <span className="mt-0.5 block text-[14px] text-text-2">{children}</span>
-      </span>
-    </>
+    <div className="flex flex-none gap-3" data-testid="quick-actions">
+      <Button disabled={example.disabled} onClick={() => example.start("actions")}>
+        {example.pending ? "Starting..." : "Try the example"}
+      </Button>
+      <Button to="/balance#import">Import from Excel</Button>
+      <Button variant="primary" to="/balance">Balance a line</Button>
+    </div>
   );
 }
+
+// Why the example did not start.
+export const ExampleProblem = ({ example }) => (
+  <div className="mt-4 max-w-xl empty:hidden">
+    <ExampleRunStatus example={example} source="actions" />
+  </div>
+);
+
+const Body = ({ title, children }) => (
+  <>
+    <span className="block text-[22px] font-semibold leading-[26px]">{title}</span>
+    <span className="block text-[17.5px] leading-6 text-ink-muted">{children}</span>
+  </>
+);
