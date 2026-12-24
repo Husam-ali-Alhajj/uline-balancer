@@ -94,12 +94,11 @@
 .report-diagram svg[role="group"] {
   max-height: var(--diagram-max-h, none);
 }
-/* The report's Operators table: shorter rows than on the run page, so long tables fit fewer pages. */
+/* The report's Operators table: shorter rows and narrower gaps than on the run page, so long tables fit fewer pages. */
 .report-table th,
 .report-table td {
   height: 26px;
-  padding-top: 2px;
-  padding-bottom: 2px;
+  padding: 2px 8px;
   font-size: 12.5px;
 }
 .report-table thead th {

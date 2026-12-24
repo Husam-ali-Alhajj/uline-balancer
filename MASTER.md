@@ -119,6 +119,9 @@ STⱼ = station time of station j (sum of its task times), STmax = the largest S
 | Suggested workers (PROVISIONAL, D3) | N (one per station); the user may override |
 | Workload per worker | Σt / worker count |
 
+The API reports every station at STmax as a bottleneck; the UI shows a station whose load equals C as "Full"
+(no slack) and keeps "Bottleneck" for STmax < C.
+
 E, d, Gap and Uⱼ are stored as fractions (0.975) in the API and shown as percentages (97.5%) in the UI.
 Lower SI and LV mean a smoother balance. SI <= sqrt(N - 1) x C, so the fitness tie-breaker is always
 below 1 and one extra station is always worse than any smoothing gain.

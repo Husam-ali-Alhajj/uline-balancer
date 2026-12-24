@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import MetricCards from "../components/MetricCards.jsx";
+import { LoadLegend } from "../components/OperatorFlags.jsx";
 import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
 import StationTable from "../components/StationTable.jsx";
@@ -110,10 +111,11 @@ export default function ReportPage() {
               </span>
             </div>
             <Section title="Operator load against cycle time" avoid>
-              <div className="mb-1.5 flex gap-4 text-[11.5px] text-text-2">
+              <div className="mb-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[11.5px] text-text-2">
                 <span>Work</span>
                 <span>Idle (hatched)</span>
                 <span>Dashed line: cycle time</span>
+                <LoadLegend operators={model.operators} small />
               </div>
               <OperatorLoadChart model={model} reportWidth={CONTENT_W} height={CHART_H} />
             </Section>

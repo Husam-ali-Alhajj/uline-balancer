@@ -1,6 +1,7 @@
 import { cloneElement } from "react";
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { num } from "../lib/format.js";
+import { LoadLegend } from "./OperatorFlags.jsx";
 
 // "Operator load" from docs/design/Result.dc.html, fed from the run model (src/lib/runModel.js).
 // One bar per operator: work solid, idle hatched on top up to the cycle time. Joined to the page selection:
@@ -130,6 +131,9 @@ export default function OperatorLoadChart({ model, selection, onSelect, height =
       <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
         <h2 className="text-sm font-semibold">Operator load</h2>
         <span className="text-[12.5px] text-text-2">Minutes per operator, against the cycle time</span>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-1.5 text-[12.5px] text-text-2" data-testid="load-legend">
+        <LoadLegend operators={model.operators} />
       </div>
       {chart}
     </section>

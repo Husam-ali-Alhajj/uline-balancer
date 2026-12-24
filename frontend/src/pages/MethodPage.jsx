@@ -80,14 +80,14 @@ const METRICS = [
   [
     "Full operator",
     <>{Ij} = C − {STj} = 0</>,
-    names(model.operators.filter((op) => Math.abs(op.idle) < 1e-6)),
-    "No idle time left: any extra work would exceed the cycle time.",
+    names(model.operators.filter((op) => op.isFull)),
+    "Works the whole cycle time, no slack.",
   ],
   [
     "Bottleneck operator",
-    <>{STj} = {STmax}</>,
+    <>{STj} = {STmax} &lt; C</>,
     names(model.operators.filter((op) => op.isBottleneck)),
-    "The busiest operator, or several when they tie. It is also full when its work equals C.",
+    "The busiest operator, or several when they tie, when no operator is full.",
   ],
   [
     "High-idle operator",

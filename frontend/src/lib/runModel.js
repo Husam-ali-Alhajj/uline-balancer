@@ -5,6 +5,7 @@ import { runTitle } from "./format.js";
 // Every time is in minutes, as the backend sends it.
 
 const OPTIONAL_METRICS = ["idle_time_variation", "gap_to_minimum"];
+const FULL_EPS = 1e-6; // idle comes rounded to 4 decimals, so a full operator has 0
 const present = (value) => value !== null && value !== undefined;
 
 // A succeeded run as the result screens need it, or null when the run has no result yet.
@@ -19,6 +20,7 @@ export function toRunModel(run) {
   const operators = (solution?.stations ?? []).map((station) => {
     const tasks = station?.tasks ?? [];
     const side = (name) => tasks.filter((t) => t?.side === name).map((t) => ({ name: t.name, time: t.time }));
+    const isFull = Number.isFinite(station.idle) && station.idle <= FULL_EPS;
     return {
       n: station.index,
       label: `W${station.index}`,
@@ -27,7 +29,10 @@ export function toRunModel(run) {
       work: station.load,
       idle: station.idle,
       loadPct: station.utilization,
-      isBottleneck: bottlenecks.includes(station.index),
+      // The backend's bottleneck is the busiest station (or several). One with no idle time is shown as Full, so
+      // Bottleneck is left for a busiest operator below the cycle time.
+      isFull,
+      isBottleneck: bottlenecks.includes(station.index) && !isFull,
       isHighIdle: highIdle.includes(station.index),
     };
   });
