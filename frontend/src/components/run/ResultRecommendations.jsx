@@ -1,15 +1,17 @@
 import { groupRecommendations, recommendationSource, recommendationTitle } from "../../lib/recommendations.js";
+import { isOperator } from "../../lib/selection.js";
 import { triggerText } from "../../lib/triggers.js";
 import { AlertIcon, CheckIcon, InfoIcon } from "../ui/Icons.jsx";
 import { Section } from "../ui/Section.jsx";
 
 // The result page's recommendations. Each item: { code, severity: info|warning, station: index|null, message,
 // triggered_by } (run_result.schema.json); its message is shown verbatim. Equal warnings are one item that lists every
-// operator or task they are about (src/lib/recommendations.js). W# selects that operator (selection: RunPage).
+// operator or task they are about (src/lib/recommendations.js). W# selects that operator; what is not about the
+// selection fades (selection, kept: RunPage).
 // Without onSelect (the PDF report) the names are plain labels. Hidden when there are no items.
 const GOOD = ["MIN_STATIONS_REACHED", "WELL_BALANCED", "MAIN_ISSUE_NONE"];
 
-export default function ResultRecommendations({ model, selection, onSelect, unit }) {
+export default function ResultRecommendations({ model, selection, kept, onSelect, unit }) {
   const items = groupRecommendations(model.recommendations, model);
   if (!items.length) return null;
   const source = recommendationSource(model.modelVersion);
@@ -20,14 +22,16 @@ export default function ResultRecommendations({ model, selection, onSelect, unit
           const warning = r.severity === "warning";
           const station = Number.isInteger(r.station) ? r.station : null;
           const basis = r.basis ?? triggerText(r.triggered_by, unit);
-          const chip = (key, text, label, next, selected) => (
-            <Chip key={key} label={label} selected={selected} onClick={onSelect && (() => onSelect(next))}>{text}</Chip>
+          const mine = (n) => n === kept?.operator;
+          const about = (station !== null && mine(station)) || r.operators?.some(({ n }) => mine(n)) || r.tasks?.some(({ name }) => kept?.tasks.has(name));
+          const chip = (key, text, label, next, selected, stays) => (
+            <Chip key={key} label={label} selected={selected} faded={Boolean(kept) && about && !stays} onClick={onSelect && (() => onSelect(next))}>{text}</Chip>
           );
           const operator = (n, share) =>
-            chip(n, `W${n}${percent(share)}`, `Select operator W${n}`, { operator: n }, selection?.operator === n);
+            chip(n, `W${n}${percent(share)}`, `Select operator W${n}`, { operator: n }, isOperator(selection, n), mine(n));
           return (
             // The position is part of the key: several recommendations can share a code with no station.
-            <li key={`${i}-${r.code}`} className="flex break-inside-avoid gap-3.5 border-b border-rule py-4" data-code={r.code} data-severity={r.severity}>
+            <li key={`${i}-${r.code}`} className={`line-part flex break-inside-avoid gap-3.5 border-b border-rule py-4 ${kept && !about ? "line-dim" : ""}`} data-code={r.code} data-severity={r.severity}>
               {warning ? <AlertIcon /> : GOOD.includes(r.code) ? <CheckIcon /> : <InfoIcon />}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -40,7 +44,7 @@ export default function ResultRecommendations({ model, selection, onSelect, unit
                   <div className="mt-2.5 flex flex-wrap gap-[7px]">
                     {r.operators?.map(({ n, share }) => operator(n, share))}
                     {r.tasks?.map(({ name, share }) =>
-                      chip(name, `${name}${percent(share)}`, `Select task ${name}`, { task: name }, selection?.task === name),
+                      chip(name, `${name}${percent(share)}`, `Select task ${name}`, { task: name }, selection?.task === name, kept?.tasks.has(name)),
                     )}
                   </div>
                 )}
@@ -58,7 +62,7 @@ const percent = (share) => (Number.isFinite(share) ? ` ${Math.round(share * 100)
 
 const CHIP = "rounded-md border-[1.5px] border-ink px-[9px] py-[3px] font-mono text-[13.5px] font-semibold leading-5";
 
-function Chip({ label, selected, onClick, children }) {
+function Chip({ label, selected, faded, onClick, children }) {
   if (!onClick) return <span className={CHIP}>{children}</span>;
   return (
     <button
@@ -66,7 +70,7 @@ function Chip({ label, selected, onClick, children }) {
       aria-pressed={selected}
       aria-label={label}
       onClick={onClick}
-      className={`${CHIP} ${selected ? "bg-ink text-paper" : "bg-card hover:bg-floor"}`}
+      className={`line-part ${faded ? "line-dim" : ""} ${CHIP} ${selected ? "bg-ink text-paper" : "bg-card hover:bg-floor"}`}
     >
       {children}
     </button>

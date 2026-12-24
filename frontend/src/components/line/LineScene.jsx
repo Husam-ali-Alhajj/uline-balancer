@@ -1,18 +1,20 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatDuration } from "../../lib/format.js";
 import { dotsPath, hatchPath } from "../../lib/hatch.js";
 import {
   BOX_ROWS, CARD, HATCH, INK, MUTED, PAPER, RED,
   bounds, boxHeight, boxWidth, buildScene, designWidth, isWide, placeBoxes, sceneMode,
 } from "../../lib/lineScene.js";
-import { onActivateKey, selectionText } from "../../lib/selection.js";
+import { scrollBehavior } from "../../lib/reveal.js";
+import { keptBy, onActivateKey, selectionText, isOperator } from "../../lib/selection.js";
 
 // The 3D drawing of a line (docs/design-v2/screens/01 to 03), from the run model. Geometry: src/lib/lineScene.js; the
 // width is the measured width of the container, so text keeps its size.
 // Small lines have one stack per task and a box for each station. Large lines have one stack per station; its box opens
 // when the station is pointed at or has the focus, and operators marked High idle are white.
-// Selection (RunPage): an operator or a station selects the operator, a task on a stack or in a box selects the task;
-// everything else fades, and red lines go to the tasks before and after a selected task.
+// Selection (RunPage): an operator, a station (its box stays open) or a task on a stack or in a box; everything else
+// fades, and red lines go to the tasks before and after a selected task. The floor clears it. Pointing at a part shows
+// the same lightly while nothing is selected.
 // Two layers: the drawing, painted back to front, takes the mouse; above it, invisible buttons in reading order
 // (W1, its stations, their tasks, then W2) take the keyboard and screen readers.
 // head, corner, foot: what the page puts in the upper left, upper right and lower left corners of a wide drawing.
@@ -74,10 +76,20 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
     return { drawing: makeDrawing(model, unit, isWide(model) ? size.width : Math.min(size.width, designWidth(model)), size) };
   }, [model, unit, fixed, fixedWidth, fixedHeight, size]);
 
+  // A drawing wider than the page scrolls sideways to a selected part.
+  const scrolls = !fixed && drawing && drawing.width > size.width;
+  useEffect(() => {
+    if (!scrolls || !selection) return;
+    const box = frame.current.getBoundingClientRect();
+    const rects = [...frame.current.querySelectorAll("[aria-pressed=true]")].map((el) => el.getBoundingClientRect());
+    if (!rects.length || rects.every((r) => r.left >= box.left && r.right <= box.right)) return;
+    const middle = (Math.min(...rects.map((r) => r.left)) + Math.max(...rects.map((r) => r.right))) / 2;
+    frame.current.scrollBy({ left: middle - (box.left + box.right) / 2, behavior: scrollBehavior() });
+  }, [scrolls, selection]);
+
   const picture = drawing && (
     <Drawing {...drawing} still={still} model={model} unit={unit} selection={selection} onSelect={onSelect} relations={relations} />
   );
-  const scrolls = !fixed && drawing && drawing.width > size.width;
   return (
     <section aria-label="Line layout" className="min-w-0" data-testid="line-scene">
       <div ref={frame} className={scrolls ? "overflow-x-auto" : ""}>
@@ -89,7 +101,7 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
         </div>
       </div>
       <p className="mt-2.5 min-h-6 text-[17px] italic leading-6 text-ink-muted" aria-live="polite" data-testid="selection-note">
-        {selectionText(model.operators, selection, unit) ?? sceneNote(model, drawing?.scene)}
+        {selectionText(model.operators, selection, unit, relations) ?? sceneNote(model, drawing?.scene)}
       </p>
     </section>
   );
@@ -105,19 +117,22 @@ function sceneNote(model, scene) {
 
 function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, selection, onSelect, relations }) {
   const [hint, setHint] = useState(null); // under the pointer or focus: { station } or { station, task }
+  const [over, setOver] = useState(null); // under the pointer, written like a selection
   const buttons = useRef({}); // the invisible button of each part, by name
+  useEffect(() => {
+    if (!selection) setHint(null); // Esc also closes the box or tooltip
+  }, [selection]);
 
   const stationOf = (id) => scene.stations.find((s) => s.id === id);
   const taskStation = (name) => scene.stations.find((s) => s.tasks.some((t) => t.name === name));
   const task = selection?.task;
   const before = relations?.predecessors[task] ?? [];
   const after = relations?.successors[task] ?? [];
-  const activeOperator = selection?.operator ?? (task !== undefined ? taskStation(task)?.n : undefined);
-  const keptTasks = task !== undefined ? new Set([task, ...before, ...after]) : null;
-  const keepsOperator = (n) => !selection || n === activeOperator;
-  const keepsTasks = (names, n) => (keptTasks ? names.some((name) => keptTasks.has(name)) : keepsOperator(n));
-  const keepsStation = (st) => keepsTasks(st.tasks.map((t) => t.name), st.n);
-  const fade = (kept) => `line-part${kept ? "" : " line-dim"}`;
+  const kept = keptBy(selection ?? over, model, relations);
+  const keepsOperator = (n) => !kept || n === kept.operator;
+  const keepsTasks = (names) => !kept || names.some((name) => kept.tasks.has(name));
+  const keepsStation = (st) => keepsTasks(st.tasks.map((t) => t.name));
+  const fade = (stays) => `line-part${stays ? "" : selection ? " line-dim" : " line-soft"}`;
 
   // Where things are in the drawing: the stacks of a station together, and each task's part.
   const { parts, stacks } = useMemo(() => {
@@ -138,6 +153,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
   const showStation = (id) => setHint(hasBoxes ? null : { station: id });
   // Leaving a part with the mouse: a station's box stays open while its button has the focus.
   const leave = () => {
+    setOver(null);
     const focused = scene.stations.find((s) => buttons.current[s.id] === document.activeElement);
     setHint(focused && !hasBoxes ? { station: focused.id } : null);
   };
@@ -149,9 +165,18 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
   };
   const mouse = (props) => (still ? {} : props);
   const mouseTask = (name, y) =>
-    mouse({ onClick: click(`task ${name}`, { task: name }), onMouseEnter: () => showTask(name, y), onMouseLeave: leave });
+    mouse({ onClick: click(`task ${name}`, { task: name }), onMouseEnter: () => { setOver({ task: name }); showTask(name, y); }, onMouseLeave: leave });
   const mouseStation = (st) =>
-    mouse({ onClick: click(st.id, { operator: st.n }), onMouseEnter: () => showStation(st.id), onMouseLeave: leave });
+    mouse({
+      onClick: click(st.id, { operator: st.n, station: st.id }),
+      onMouseEnter: () => {
+        setOver({ operator: st.n, station: st.id });
+        showStation(st.id);
+      },
+      onMouseLeave: leave,
+    });
+  const mouseOperator = (o) =>
+    mouse({ onClick: click(o.operator, { operator: o.n }), onMouseEnter: () => setOver({ operator: o.n }), onMouseLeave: () => setOver(null) });
   const hand = still ? "" : " cursor-pointer";
 
   // The invisible buttons. rect: the part's place, which also gives the focus ring its size.
@@ -176,7 +201,8 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
     </g>
   );
 
-  const open = hint && !hasBoxes ? openPlace(stationOf(hint.station), stacks[hint.station], scene, dx, dy, width, height) : null;
+  const openId = hint?.station ?? selection?.station;
+  const open = openId && !hasBoxes ? openPlace(stationOf(openId), stacks[openId], scene, dx, dy, width, height) : null;
   const label = `U-shaped line: ${model.operators.length} operators, each serving two opposite workstations on a conveyor`;
 
   return (
@@ -196,13 +222,13 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
           </marker>
         </defs>
 
-        <g aria-hidden="true" className={still ? "" : "pointer-events-auto"}>
+        <g aria-hidden="true" className={still ? "" : "pointer-events-auto"} {...mouse({ onClick: () => selection && onSelect(null) })}>
           <g transform={`translate(${dx} ${dy})`}>
             {scene.floor.map((s, i) => <Shape key={i} shape={s} />)}
             {scene.reach.map((r) => (
               <path
                 key={r.station}
-                className={fade(keptTasks ? keepsStation(stationOf(r.station)) && r.n === activeOperator : keepsOperator(r.n))}
+                className={fade(keepsOperator(r.n) && keepsStation(stationOf(r.station)))}
                 d={`M${r.a}L${r.b}`}
                 stroke={INK}
                 strokeWidth={scene.mode === "small" ? 2.2 : 1.7}
@@ -229,7 +255,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
             {scene.objects.map((o) => {
               if (o.kind === "operator") {
                 return (
-                  <g key={o.operator} className={fade(keepsOperator(o.n)) + hand} {...mouse({ onClick: click(o.operator, { operator: o.n }) })}>
+                  <g key={o.operator} className={fade(keepsOperator(o.n)) + hand} {...mouseOperator(o)}>
                     <OperatorFigure operator={o} />
                   </g>
                 );
@@ -237,13 +263,13 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
               const names = o.parts.map((p) => p.task);
               if (scene.mode === "small") {
                 return (
-                  <g key={names[0]} className={fade(keepsTasks(names, o.n)) + hand} {...mouseTask(names[0])}>
+                  <g key={names[0]} className={fade(keepsTasks(names)) + hand} {...mouseTask(names[0])}>
                     <TaskStack stack={o} />
                   </g>
                 );
               }
               return (
-                <g key={o.station} className={fade(keepsTasks(names, o.n)) + hand} {...mouseStation(stationOf(o.station))}>
+                <g key={o.station} className={fade(keepsTasks(names)) + hand} {...mouseStation(stationOf(o.station))}>
                   <StationStack stack={o} selected={task} mouseTask={mouseTask} />
                 </g>
               );
@@ -253,7 +279,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
           <Entrances scene={scene} dx={dx} dy={dy} width={width} />
 
           {boxes.map((b) => (
-            <g key={b.station.id} className={fade(keepsStation(b.station)) + hand} {...mouse({ onClick: click(b.station.id, { operator: b.station.n }) })}>
+            <g key={b.station.id} className={fade(keepsStation(b.station)) + hand} {...mouseStation(b.station)}>
               <Leader line={b.leader} />
               <StationBox {...b} blocks={scene.blocks} unit={unit} onTask={mouseTask} />
             </g>
@@ -261,8 +287,8 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
 
           {task !== undefined && parts[task] && (
             <g pointerEvents="none" data-testid="task-lines">
-              {before.map((name) => <DependencyLine key={`before ${name}`} from={parts[name]} to={parts[task]} />)}
-              {after.map((name) => <DependencyLine key={`after ${name}`} from={parts[task]} to={parts[name]} />)}
+              {before.map((name) => <DependencyLine key={`${name} > ${task}`} from={parts[name]} to={parts[task]} />)}
+              {after.map((name) => <DependencyLine key={`${task} > ${name}`} from={parts[task]} to={parts[name]} />)}
             </g>
           )}
         </g>
@@ -277,7 +303,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
                 <g key={op.n} data-operator-group={op.label}>
                   {button(op.label, toRect(bounds(figure), dx, dy), {
                     label: `Operator ${op.label}, ${ids.length === 1 ? "workstation" : "workstations"} ${ids.join(" and ")}, load ${pctOf(op)} percent`,
-                    pressed: selection?.operator === op.n,
+                    pressed: isOperator(selection, op.n),
                     next: { operator: op.n },
                     "data-hub": op.label,
                   })}
@@ -287,8 +313,8 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
                       <g key={st.id}>
                         {button(st.id, box ?? { x: st.namePos[0] + dx - 14, y: st.namePos[1] + dy - 10, w: 28, h: 20 }, {
                           label: `Workstation ${st.id}, operator ${op.label}, ${st.side} side, tasks ${st.tasks.map((t) => t.name).join(", ")}`,
-                          pressed: selection?.operator === op.n,
-                          next: { operator: op.n },
+                          pressed: selection?.station === st.id,
+                          next: { operator: op.n, station: st.id },
                           onFocus: () => showStation(st.id),
                           "data-station": st.id,
                           "data-side": st.side,
@@ -314,7 +340,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
         {open && (
           <g aria-hidden="true" data-testid="open-station">
             {open.leader && <Leader line={open.leader} />}
-            <StationBox {...open.box} blocks={scene.blocks} unit={unit} active={hint.task} />
+            <StationBox {...open.box} blocks={scene.blocks} unit={unit} active={hint?.task} />
           </g>
         )}
       </svg>
@@ -523,8 +549,12 @@ function StationBox({ station, x, y, w, h, blocks, unit, onTask, active }) {
 function DependencyLine({ from, to }) {
   if (!from || !to) return null;
   const [[ax, ay], [bx, by]] = [from.at, to.at];
+  const d = `M${ax} ${ay}Q${(ax + bx) / 2} ${Math.min(ay, by) - 60} ${bx} ${by}`;
   return (
-    <path d={`M${ax} ${ay}Q${(ax + bx) / 2} ${Math.min(ay, by) - 60} ${bx} ${by}`} fill="none" stroke={RED} strokeWidth="3" strokeLinecap="round" markerEnd="url(#line-arrow)" />
+    <>
+      <path className="pencil-line" pathLength="1" d={d} fill="none" stroke={RED} strokeWidth="3" strokeLinecap="round" />
+      <path className="pencil-head" d={d} fill="none" strokeWidth="3" markerEnd="url(#line-arrow)" />
+    </>
   );
 }
 

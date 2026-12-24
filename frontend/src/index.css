@@ -44,6 +44,33 @@
   .line-dim {
     opacity: 0.16;
   }
+  .line-soft {
+    opacity: 0.5; /* the same under the pointer, before anything is selected */
+  }
+  /* A faded bar, row or name is readable again while it has the keyboard focus. */
+  .line-dim:focus-visible,
+  .line-dim:has(:focus-visible) {
+    opacity: 1;
+  }
+  /* The lines to the tasks before and after a selected task: the pencil draws the line, then the arrowhead. */
+  .pencil-line {
+    stroke-dasharray: 1;
+    animation: pencil-line 420ms ease-out;
+  }
+  .pencil-head {
+    animation: pencil-head 420ms linear;
+  }
+  @keyframes pencil-line {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes pencil-head {
+    from,
+    80% {
+      opacity: 0;
+    }
+  }
   /* Shared parts (components/ui). */
   .section-rule {
     border-top: 1.5px solid rgba(29, 43, 74, 0.4);

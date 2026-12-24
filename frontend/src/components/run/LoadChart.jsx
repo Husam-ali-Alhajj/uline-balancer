@@ -1,4 +1,5 @@
 import { formatDuration, inUnit, num } from "../../lib/format.js";
+import { isOperator } from "../../lib/selection.js";
 import { niceTicks } from "../../lib/ticks.js";
 import { LoadLegend } from "../OperatorFlags.jsx";
 import Handwriting from "../ui/Handwriting.jsx";
@@ -6,11 +7,11 @@ import LoadBar from "../ui/LoadBar.jsx";
 import { Section } from "../ui/Section.jsx";
 
 // "Operator load" (docs/design-v2/screens/01 to 03), from the run model: one bar per operator, dark is work, hatched is
-// idle, the dashed red line is the cycle time. A bar selects its operator (selection: RunPage).
+// idle, the dashed red line is the cycle time. A bar selects its operator; the others fade (selection, kept: RunPage).
 // Above 12 operators: three columns, with the load only.
 export const LOAD_COLUMNS_FROM = 13;
 
-export default function LoadChart({ model, unit, selection, onSelect, small }) {
+export default function LoadChart({ model, unit, selection, kept, onSelect, small }) {
   const { operators, cycleTime } = model;
   const wide = operators.length >= LOAD_COLUMNS_FROM;
   const words = unit === "s" ? "Seconds" : "Minutes";
@@ -20,8 +21,8 @@ export default function LoadChart({ model, unit, selection, onSelect, small }) {
       op={op}
       unit={unit}
       text={text}
-      faded={selection?.operator !== undefined && selection.operator !== op.n}
-      selected={selection?.operator === op.n}
+      faded={Boolean(kept) && kept.operator !== op.n}
+      selected={isOperator(selection, op.n)}
       onSelect={onSelect}
       className={className}
       style={style}
@@ -88,7 +89,7 @@ function Bar({ op, unit, text, faded, selected, onSelect, className, style }) {
       aria-label={`Operator ${op.label}, ${words}`}
       title={words}
       onClick={() => onSelect({ operator: op.n })}
-      className={`line-part grid w-full grid-cols-[var(--name)_minmax(0,1fr)_var(--text)] items-center rounded text-left font-mono text-[14px] font-medium ${faded ? "opacity-40" : ""} ${className}`}
+      className={`line-part grid w-full grid-cols-[var(--name)_minmax(0,1fr)_var(--text)] items-center rounded text-left font-mono text-[14px] font-medium ${faded ? "line-dim" : ""} ${className}`}
       style={style}
       data-bar={op.label}
     >

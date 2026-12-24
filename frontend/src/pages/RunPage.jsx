@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useRun } from "../hooks/useRun.js";
 import { useRunInput } from "../hooks/useRunInput.js";
+import { useSelection } from "../hooks/useSelection.js";
 import LineScene from "../components/line/LineScene.jsx";
 import ConvergenceChart from "../components/run/ConvergenceChart.jsx";
 import LoadChart, { LOAD_COLUMNS_FROM } from "../components/run/LoadChart.jsx";
@@ -20,7 +21,8 @@ import Message from "../components/ui/Message.jsx";
 import { PageTitle } from "../components/ui/Section.jsx";
 import { Loading } from "../components/ui/States.jsx";
 import Tag from "../components/ui/Tag.jsx";
-import { taskRelations, toggle } from "../lib/selection.js";
+import { revealSelection } from "../lib/reveal.js";
+import { keptBy, taskRelations } from "../lib/selection.js";
 import { isWide, sceneMode } from "../lib/lineScene.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
@@ -30,6 +32,7 @@ export default function RunPage() {
   const { runId } = useParams();
   const { data: run, isPending, isError, error } = useRun(runId);
   const { runUnit } = useBalanceStore();
+  const model = useMemo(() => (run?.status === "succeeded" ? toRunModel(run) : null), [run]);
 
   if (isPending) return <Page><Loading>Loading the run...</Loading></Page>;
 
@@ -49,7 +52,6 @@ export default function RunPage() {
     );
   }
 
-  const model = run?.status === "succeeded" ? toRunModel(run) : null;
   const unit = resolveUnit(runUnit(runId), model?.cycleTime); // how this run's times are shown
   const inProgress = run?.status === "queued" || run?.status === "running";
   return (
@@ -153,26 +155,29 @@ function RunBody({ run, model, unit }) {
 
       {status === "failed" && <RunFailed run={run} />}
 
-      {status === "succeeded" && <Result key={run.run_id} run={run} model={model} unit={unit} />}
+      {status === "succeeded" && model && <Result key={run.run_id} run={run} model={model} unit={unit} />}
     </div>
   );
 }
 
 function Result({ run, model, unit }) {
-  // The one selection state of the page: null, { operator: n } or { task: name } (src/lib/selection.js).
-  const [selection, setSelection] = useState(null);
-  const onSelect = useCallback((next) => setSelection((current) => toggle(current, next)), []);
-  useEffect(() => {
-    if (!selection) return undefined;
-    const onKey = (e) => e.key === "Escape" && setSelection(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selection]);
+  const { selection, onSelect } = useSelection(model); // the one selection of the page (src/lib/selection.js)
   const inputTasks = run?.input?.tasks;
   const relations = useMemo(() => taskRelations(inputTasks), [inputTasks]);
-  if (!model) return null;
+  const kept = useMemo(() => keptBy(selection, model, relations), [selection, model, relations]);
 
-  const line = { model, unit, selection, onSelect, relations };
+  // A name in the recommendations also scrolls to its operator or task, once the selection is on the page.
+  const find = useRef(false);
+  const selectAndFind = (next) => {
+    find.current = true;
+    onSelect(next);
+  };
+  useEffect(() => {
+    if (find.current && kept) revealSelection(kept, selection.task);
+    find.current = false;
+  }, [kept, selection]);
+
+  const line = { model, unit, selection, onSelect, relations, kept };
   const small = sceneMode(model) === "small";
   const columns = model.operators.length >= LOAD_COLUMNS_FROM; // the load chart and the tasks take the full width
   const title = <ResultTitle model={model} unit={unit} />;
@@ -183,7 +188,7 @@ function Result({ run, model, unit }) {
     <Row
       key="advice"
       items={[
-        model.recommendations.length > 0 && <ResultRecommendations key="recommendations" {...line} />,
+        model.recommendations.length > 0 && <ResultRecommendations key="recommendations" {...line} onSelect={selectAndFind} />,
         model.convergence.length > 0 && <ConvergenceChart key="convergence" convergence={model.convergence} ga={model.ga} />,
       ]}
     />

@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { formatDuration } from "../../lib/format.js";
 import { sceneMode, toStations } from "../../lib/lineScene.js";
+import { isOperator } from "../../lib/selection.js";
 import { OperatorHatch } from "../line/LineScene.jsx";
 import Button from "../ui/Button.jsx";
 import { DataTable, SelectableRow } from "../ui/DataTable.jsx";
 import { Section } from "../ui/Section.jsx";
 
 // Every task, in the order it was entered: its time, station (S#), operator (W#) and predecessors
-// (docs/design-v2/screens/01 to 03). A row selects its task, the W# its operator (selection: RunPage).
+// (docs/design-v2/screens/01 to 03). A row selects its task, the W# its operator; the other rows fade (selection, kept: RunPage).
 // wide: two tables next to each other. Long lists start short, with a button for the rest.
 const COLUMNS = ["Task", "Time", "At", "By", "After"].map((label, i) => ({ label, className: ["w-[22%]", "w-[24%]", "w-[13%]", "w-[17%]", ""][i] }));
 
-export default function TasksTable({ model, unit, relations, selection, onSelect, wide }) {
+export default function TasksTable({ model, unit, relations, selection, kept, onSelect, wide }) {
   const [open, setOpen] = useState(false);
   const rows = taskRows(model, relations);
   const small = sceneMode(model) === "small";
@@ -19,8 +20,8 @@ export default function TasksTable({ model, unit, relations, selection, onSelect
   const long = !small && rows.length > first;
   const shown = long && !open ? rows.slice(0, first) : rows;
   const half = Math.ceil(shown.length / 2);
-  // A selected row that is folded away is added at the end, so the visible rows never move.
-  const picked = rows.slice(shown.length).filter((row) => row.n === selection?.operator || row.name === selection?.task);
+  // Rows of the selection that are folded away are added at the end, so the visible rows never move.
+  const picked = rows.slice(shown.length).filter((row) => kept?.tasks.has(row.name));
   const parts = wide ? [shown.slice(0, half), [...shown.slice(half), ...picked]] : [[...shown, ...picked]];
 
   return (
@@ -31,14 +32,20 @@ export default function TasksTable({ model, unit, relations, selection, onSelect
             {part.map((row) => {
               const mine = selection?.operator === row.n;
               return (
-                <SelectableRow key={row.name} data-task-row={row.name} selected={mine || selection?.task === row.name} onSelect={() => onSelect({ task: row.name })}>
+                <SelectableRow
+                  key={row.name}
+                  data-task-row={row.name}
+                  className={`line-part ${kept && !kept.tasks.has(row.name) ? "line-dim" : ""}`}
+                  selected={mine || selection?.task === row.name}
+                  onSelect={() => onSelect({ task: row.name })}
+                >
                   <th scope="row" className="break-words font-serif text-[17px] font-semibold">{row.name}</th>
                   <td>{formatDuration(row.time, unit)}</td>
                   <td>{row.station}</td>
                   <td>
                     <button
                       type="button"
-                      aria-pressed={mine}
+                      aria-pressed={isOperator(selection, row.n)}
                       aria-label={`Select operator W${row.n}`}
                       className="inline-flex items-center gap-2 rounded underline-offset-4 hover:underline"
                       onClick={(e) => {
