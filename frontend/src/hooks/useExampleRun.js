@@ -15,7 +15,7 @@ export function useExampleRun() {
   return {
     start: (from, input = exampleInput) => {
       setSource(from);
-      run.mutate(input);
+      run.mutate({ body: input });
     },
     source,
     pending: run.isPending,

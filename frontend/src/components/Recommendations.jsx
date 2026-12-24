@@ -36,7 +36,7 @@ function footerText(modelVersion) {
 }
 
 // report: the PDF report's form (ReportPage): the list alone, the W# as plain text (nothing to select).
-export default function Recommendations({ items, modelVersion, selection, onSelect, report = false }) {
+export default function Recommendations({ items, modelVersion, selection, onSelect, unit = "min", report = false }) {
   if (!items?.length) return null;
   const footer = footerText(modelVersion);
 
@@ -55,7 +55,7 @@ export default function Recommendations({ items, modelVersion, selection, onSele
           {items.map((r, i) => {
             const warning = r.severity === "warning";
             const station = Number.isInteger(r.station) ? r.station : null;
-            const basis = triggerText(r.triggered_by);
+            const basis = triggerText(r.triggered_by, unit);
             return (
               // The position is part of the key: several recommendations can share a code with no station.
               <li

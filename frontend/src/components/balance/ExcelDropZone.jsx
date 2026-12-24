@@ -8,7 +8,7 @@ const smallButton = "btn h-7 rounded border px-2.5 text-[13.5px] font-medium";
 
 // The drop zone at the top of the Tasks panel (docs/design/Balance.dc.html).
 // Flow: file -> (sheet picker when there are several task sheets) -> (ask before replacing) -> onImport.
-// taskCount: tasks with something typed in them now. onImport({ tasks, line, sheet }) changes the form.
+// taskCount: tasks with something typed in them now. onImport({ tasks, unit, line, sheet }) changes the form.
 // highlight: the visitor came here to import, so the zone is scrolled into view, focused and outlined.
 export default function ExcelDropZone({ taskCount, onImport, highlight = false }) {
   const inputRef = useRef(null);
@@ -38,14 +38,15 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
     const n = imported.tasks.length;
     setNotice(
       `Imported ${n} ${n === 1 ? "task" : "tasks"} from "${imported.sheet}"` +
-        (imported.line ? " and the line settings." : "."),
+        (imported.line ? " and the line settings." : ".") +
+        (imported.unit === "s" ? " The task times are in seconds." : ""),
     );
   };
 
   const importSheet = (book, sheet) => {
     reset();
     try {
-      const imported = { tasks: readTasks(sheet), line: book.line, sheet: sheet.sheet };
+      const imported = { ...readTasks(sheet), line: book.line, sheet: sheet.sheet };
       if (taskCount > 0) setPending(imported);
       else apply(imported);
     } catch (err) {

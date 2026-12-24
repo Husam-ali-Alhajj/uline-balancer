@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { num } from "../lib/format.js";
+import { formatDuration } from "../lib/format.js";
 import { isOperatorSelected, onActivateKey } from "../lib/selection.js";
 import { layoutU } from "../lib/uLayout.js";
 
@@ -27,9 +27,10 @@ const pctOf = (op) => Math.round((op.loadPct ?? 0) * 100);
 const sideWord = (side) => (side === "front" ? "front side" : "back side");
 const listWords = (items) => (items.length ? items.join(", ") : "none");
 
+// unit: "min" or "s", how times are shown.
 // report: the PDF report's form (ReportPage): drawn at fixedWidth (no measuring, so it is complete on the first
 // render), without the panel, the selection note and the tooltip, and nothing in it can be selected or hovered.
-export default function UDiagram({ operators, selection, onSelect, relations, report = false, fixedWidth = 0 }) {
+export default function UDiagram({ operators, selection, onSelect, relations, unit = "min", report = false, fixedWidth = 0 }) {
   const ref = useRef(null);
   const [measuredWidth, setWidth] = useState(0);
   const width = fixedWidth || measuredWidth;
@@ -56,7 +57,7 @@ export default function UDiagram({ operators, selection, onSelect, relations, re
   if (report) {
     return (
       <div data-testid="u-diagram">
-        {L && <Diagram L={L} operators={operators} interactive={false} />}
+        {L && <Diagram L={L} operators={operators} unit={unit} interactive={false} />}
         <Legend />
       </div>
     );
@@ -66,7 +67,7 @@ export default function UDiagram({ operators, selection, onSelect, relations, re
     <section className="min-w-0 card rounded-lg border border-border bg-white" data-testid="u-diagram">
       <div className="flex items-baseline justify-between gap-3 px-5 pb-2.5 pt-4">
         <h2 className="text-sm font-semibold">Line layout</h2>
-        <SelectionNote operators={operators} selection={selection} />
+        <SelectionNote operators={operators} selection={selection} unit={unit} />
       </div>
       <div className="px-5 pb-5 pt-1">
         <div ref={ref} className="relative">
@@ -74,13 +75,14 @@ export default function UDiagram({ operators, selection, onSelect, relations, re
             <Diagram
               L={L}
               operators={operators}
+              unit={unit}
               selection={selection}
               onSelect={onSelect}
               relations={relations}
               onTip={setTip}
             />
           )}
-          {L && tip && <Tooltip L={L} tip={tip} width={width} relations={relations} />}
+          {L && tip && <Tooltip L={L} tip={tip} width={width} relations={relations} unit={unit} />}
         </div>
         <Legend />
       </div>
@@ -89,10 +91,10 @@ export default function UDiagram({ operators, selection, onSelect, relations, re
 }
 
 // "Operator W3 selected: 57 min work, 3 min idle, 95% load" (Result board), or the selected task.
-function SelectionNote({ operators, selection }) {
+function SelectionNote({ operators, selection, unit }) {
   const op = operators.find((o) => o.n === selection?.operator);
   let text = null;
-  if (op) text = `Operator ${op.label} selected: ${num(op.work)} min work, ${num(op.idle)} min idle, ${pctOf(op)}% load`;
+  if (op) text = `Operator ${op.label} selected: ${formatDuration(op.work, unit)} work, ${formatDuration(op.idle, unit)} idle, ${pctOf(op)}% load`;
   if (selection?.task !== undefined) text = `Task ${selection.task} selected`;
   // Always rendered (one line, fixed height), so selecting never moves the diagram.
   return (
@@ -102,7 +104,7 @@ function SelectionNote({ operators, selection }) {
   );
 }
 
-function Diagram({ L, operators, selection, onSelect, relations, onTip, interactive = true }) {
+function Diagram({ L, operators, unit, selection, onSelect, relations, onTip, interactive = true }) {
   const { full, R, cw, ch } = L;
   // Buttons, focus and handlers only when the diagram can be used (not in the report).
   const act = (props) => (interactive ? props : {});
@@ -186,7 +188,7 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip, interact
               >
                 {op.label}
               </text>
-              <Caption op={op} cx={hub.cx} cy={hub.cy} R={R} full={full} right={hub.caption === "right"} halo={hub.halo} />
+              <Caption op={op} unit={unit} cx={hub.cx} cy={hub.cy} R={R} full={full} right={hub.caption === "right"} halo={hub.halo} />
             </g>
 
             {boxes.map((b) => (
@@ -230,7 +232,7 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip, interact
                         role: "button",
                         tabIndex: 0,
                         "aria-pressed": c.name === selTask,
-                        "aria-label": `Task ${c.name}, ${num(c.time)} min, ${sideWord(b.side)}, workstation ${b.label}, operator ${op.label}`,
+                        "aria-label": `Task ${c.name}, ${formatDuration(c.time, unit)}, ${sideWord(b.side)}, workstation ${b.label}, operator ${op.label}`,
                         "aria-describedby": relations ? "u-tooltip" : undefined,
                         className: "u-focus cursor-pointer",
                         onClick: (e) => {
@@ -265,7 +267,7 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip, interact
                       </text>
                       {full && (
                         <text x={c.x + cw + 10} y={c.y + ch - 4.5} fontFamily={MONO} fontSize="12" fill="#C3D0DA">
-                          {num(c.time)} min
+                          {formatDuration(c.time, unit)}
                         </text>
                       )}
                       {ring && (
@@ -319,12 +321,12 @@ function Diagram({ L, operators, selection, onSelect, relations, onTip, interact
 const pick = ({ x, y, w, h, rx }) => ({ x, y, width: w, height: h, rx });
 
 // The task popover (the only element with a shadow, tokens.txt). Placed under the chip, inside the panel width.
-function Tooltip({ L, tip, width, relations }) {
+function Tooltip({ L, tip, width, relations, unit }) {
   const scale = width / L.W; // the svg is drawn at the container width
   const left = Math.min(Math.max(0, (tip.x + L.cw / 2) * scale - TIP_W / 2), Math.max(0, width - TIP_W));
   const top = (tip.y + L.ch) * scale + 8;
   const rows = [
-    ["Time", `${num(tip.time)} min`],
+    ["Time", formatDuration(tip.time, unit)],
     ["Side", tip.side === "front" ? "Front" : "Back"],
     ["Workstation", tip.station],
     ["Operator", tip.operator],
@@ -352,7 +354,7 @@ function Tooltip({ L, tip, width, relations }) {
   );
 }
 
-function Caption({ op, cx, cy, R, full, right, halo }) {
+function Caption({ op, unit, cx, cy, R, full, right, halo }) {
   const pct = pctOf(op);
   const haloProps = halo ? { stroke: "#fff", strokeWidth: 5, strokeLinejoin: "round", paintOrder: "stroke" } : {};
   if (!full) {
@@ -362,7 +364,7 @@ function Caption({ op, cx, cy, R, full, right, halo }) {
       </text>
     );
   }
-  const text = `${num(op.work)} min · ${pct}%`;
+  const text = `${formatDuration(op.work, unit)} · ${pct}%`;
   if (right) {
     return (
       <text x={cx + R + 10} y={cy + 4} fontFamily={MONO} fontSize="12" fill={TEXT2} {...haloProps}>

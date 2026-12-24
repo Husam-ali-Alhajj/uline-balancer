@@ -12,15 +12,16 @@ const button = "btn inline-flex h-10 items-center rounded border px-3.5 text-sm 
 // Try again when this tab still holds the request that started the run; otherwise only a link back.
 export default function RunFailed({ run }) {
   const navigate = useNavigate();
-  const { runInputs, setForm } = useBalanceStore();
+  const { runInputs, runUnit, setForm } = useBalanceStore();
   const body = runInputs[run?.run_id];
+  const unit = runUnit(run?.run_id);
   const [waitSeconds, startWait] = useCountdown();
   const [busySeconds, startBusy] = useCountdown(); // 429 too_many_active_runs: a short pause, no panel
   const retry = useStartRun({ onRateLimited: startWait, onBusy: () => startBusy(BUSY_PAUSE_S) });
   const retryError = retry.isError && retry.error?.code !== "rate_limited" ? retry.error : null;
 
   const editInput = () => {
-    setForm(formFromRequest(body));
+    setForm(formFromRequest(body, unit));
     navigate("/balance");
   };
 
@@ -57,7 +58,7 @@ export default function RunFailed({ run }) {
                   <button
                     className={`${button} border-teal bg-teal text-white`}
                     disabled={retry.isPending || waitSeconds > 0 || busySeconds > 0}
-                    onClick={() => retry.mutate(body)}
+                    onClick={() => retry.mutate({ body, unit })}
                   >
                     {retry.isPending ? "Starting..." : "Try again"}
                   </button>

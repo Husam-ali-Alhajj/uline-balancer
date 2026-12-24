@@ -17,7 +17,7 @@ import { useBalanceStore } from "../state/BalanceStore.jsx";
 // The Balance page (docs/design/Balance.dc.html). The form lives in the BalanceStore, so it is still
 // there after a visit to a run; errors stay hidden until the first change ("Load example" counts).
 export default function InputPage() {
-  const { form, touched, setForm: storeForm } = useBalanceStore();
+  const { form, touched, setForm: storeForm, setTimeUnit } = useBalanceStore();
   const { hash } = useLocation(); // "#import": from the Dashboard's "Import from Excel"
   const [focusId, setFocusId] = useState(null); // the row added with Enter or Add task gets the focus
   const [importCount, setImportCount] = useState(0); // each import replaces the form: see useValidation
@@ -37,7 +37,7 @@ export default function InputPage() {
   };
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const setTask = (id, key, value) =>
-    setForm((f) => ({ ...f, tasks: f.tasks.map((t) => (t.id === id ? { ...t, [key]: value } : t)) }));
+    setForm((f) => ({ ...f, tasks: f.tasks.map((t) => (t.id === id ? { ...t, [key]: value, ...(key === "time" && { minutes: undefined }) } : t)) }));
   // The cap is checked here too: clicks that arrive before the button re-renders as disabled still stop at 50.
   const addTask = () => {
     if (form.tasks.length >= MAX_TASKS) return;
@@ -48,11 +48,18 @@ export default function InputPage() {
   const removeTask = (id) => setForm((f) => ({ ...f, tasks: f.tasks.filter((t) => t.id !== id) }));
   // Excel import: replaces the task rows, and the line settings when the file has a "Line" sheet. It is a change
   // like typing, so /validate checks the result.
+  // The unit toggle follows the sheet's Time column.
   // The imported sheet's name replaces the old title (for example "M1_n50").
-  const importTasks = ({ tasks, line, sheet }) => {
+  const importTasks = ({ tasks, unit, line, sheet }) => {
     setFocusId(null);
     setImportCount((n) => n + 1);
-    setForm((f) => ({ ...f, ...line, title: sheet ?? f.title, tasks: tasks.map((t) => ({ ...emptyTask(), ...t })) }));
+    setForm((f) => ({
+      ...f,
+      ...line,
+      title: sheet ?? f.title,
+      tasks: tasks.map((t) => ({ ...emptyTask(), ...t })),
+      time_unit: unit,
+    }));
   };
   const filledTasks = form.tasks.filter((t) => t.name.trim() || String(t.time).trim() || t.predecessors.trim()).length;
 
@@ -77,7 +84,7 @@ export default function InputPage() {
         <button
           className="btn h-10 rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium disabled:opacity-50"
           disabled={exampleRun.isPending || waitSeconds > 0}
-          onClick={() => exampleRun.mutate(exampleInput)}
+          onClick={() => exampleRun.mutate({ body: exampleInput })}
         >
           {exampleRun.isPending ? "Starting..." : "Load example and run"}
         </button>
@@ -91,6 +98,8 @@ export default function InputPage() {
       <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5">
         <TasksPanel
           tasks={form.tasks}
+          unit={form.time_unit}
+          onUnit={setTimeUnit}
           errors={errors}
           cellErrors={cellErrors}
           focusId={focusId}
@@ -108,17 +117,18 @@ export default function InputPage() {
           knownMinOperators={knownMinOperators.current}
           onField={setField}
         >
-          <ServerSummary validation={validation} />
+          <ServerSummary validation={validation} unit={form.time_unit} />
           <ProblemsList errors={shownErrors} tasks={form.tasks} />
           <RunBlock
             validation={validation}
             touched={touched}
             blocked={runBlocked}
             run={run}
-            onRun={() => run.mutate(buildRunRequest(form))}
+            onRun={() => run.mutate({ body: buildRunRequest(form), unit: form.time_unit })}
             tasks={form.tasks}
             waitSeconds={waitSeconds}
             busy={busySeconds > 0}
+            unit={form.time_unit}
           />
         </LineSettingsPanel>
       </div>

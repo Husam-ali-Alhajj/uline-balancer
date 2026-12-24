@@ -10,7 +10,7 @@ import Recommendations from "../components/Recommendations.jsx";
 import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
 import DeleteRunButton from "../components/run/DeleteRunButton.jsx";
-import { min, runTitle, shortId } from "../lib/format.js";
+import { formatDuration, resolveUnit, runTitle, shortId } from "../lib/format.js";
 import { GENERIC_ERROR, isMissingRun } from "../lib/messages.js";
 import { toRunModel } from "../lib/runModel.js";
 import { baselineLine, workersResultWarning } from "../lib/workers.js";
@@ -25,6 +25,7 @@ import { useBalanceStore } from "../state/BalanceStore.jsx";
 export default function RunPage() {
   const { runId } = useParams();
   const { data: run, isPending, isError, error } = useRun(runId);
+  const { runUnit } = useBalanceStore();
 
   if (isPending) return <Page><p className="text-text-2">Loading the run...</p></Page>;
 
@@ -39,16 +40,17 @@ export default function RunPage() {
   }
 
   const model = run?.status === "succeeded" ? toRunModel(run) : null;
+  const unit = resolveUnit(runUnit(runId), model?.cycleTime); // how this run's times are shown
   return (
     <Page>
-      {run && <RunHeader run={run} model={model} />}
+      {run && <RunHeader run={run} model={model} unit={unit} />}
       {isError && (
         <ErrorBox title="Can't load the run">
           {error?.message ?? GENERIC_ERROR}
           {!isDone(run) ? " Still trying." : ""}
         </ErrorBox>
       )}
-      {run && <RunBody run={run} model={model} />}
+      {run && <RunBody run={run} model={model} unit={unit} />}
     </Page>
   );
 }
@@ -63,14 +65,14 @@ function formatTime(iso) {
 
 // Title and subtitle from the Result board; "Edit and run again" only when this tab holds the run's request;
 // Delete when signed in.
-function RunHeader({ run, model }) {
+function RunHeader({ run, model, unit }) {
   const navigate = useNavigate();
   const { runInputs, setForm } = useBalanceStore();
   const body = runInputs[run?.run_id];
   const finished = formatTime(model?.finishedAt);
 
   const editAndRunAgain = () => {
-    setForm(formFromRequest(body));
+    setForm(formFromRequest(body, unit));
     navigate("/balance");
   };
 
@@ -81,7 +83,7 @@ function RunHeader({ run, model }) {
         {model ? (
           <p className="mt-1 text-sm text-text-2" data-testid="run-subtitle">
             {finished ? `Completed ${finished}. ` : ""}
-            {model.taskCount} tasks, cycle time {min(model.cycleTime)}.{" "}
+            {model.taskCount} tasks, cycle time {formatDuration(model.cycleTime, unit)}.{" "}
             <span className="text-[13.5px]">
               Run <span className="font-mono">{shortId(model.runId)}</span>
             </span>
@@ -122,7 +124,7 @@ function RunHeader({ run, model }) {
   );
 }
 
-function RunBody({ run, model }) {
+function RunBody({ run, model, unit }) {
   const status = run?.status ?? "unknown";
   return (
     <div className="space-y-4">
@@ -130,12 +132,12 @@ function RunBody({ run, model }) {
 
       {status === "failed" && <RunFailed run={run} />}
 
-      {status === "succeeded" && <Result key={run.run_id} run={run} model={model} />}
+      {status === "succeeded" && <Result key={run.run_id} run={run} model={model} unit={unit} />}
     </div>
   );
 }
 
-function Result({ run, model }) {
+function Result({ run, model, unit }) {
   // The one selection state of the page: null, { operator: n } or { task: name } (src/lib/selection.js).
   const [selection, setSelection] = useState(null);
   const onSelect = useCallback((next) => setSelection((current) => toggle(current, next)), []);
@@ -150,13 +152,14 @@ function Result({ run, model }) {
   const requestTasks = runInputs[run?.run_id]?.tasks;
   const relations = useMemo(() => taskRelations(requestTasks), [requestTasks]);
   const diagram = model && (
-    <UDiagram operators={model.operators} selection={selection} onSelect={onSelect} relations={relations} />
+    <UDiagram operators={model.operators} unit={unit} selection={selection} onSelect={onSelect} relations={relations} />
   );
-  const loadChart = model && <OperatorLoadChart model={model} selection={selection} onSelect={onSelect} />;
+  const loadChart = model && <OperatorLoadChart model={model} unit={unit} selection={selection} onSelect={onSelect} />;
   const recommendations = (
     <Recommendations
       items={model?.recommendations ?? []}
       modelVersion={model?.modelVersion}
+      unit={unit}
       selection={selection}
       onSelect={onSelect}
     />
@@ -166,7 +169,7 @@ function Result({ run, model }) {
     <div className="flex flex-col gap-5">
       {model && (
         <>
-          <MetricCards model={model} />
+          <MetricCards model={model} unit={unit} />
           {workersResultWarning(model.metrics.workers, model.numStations) && (
             <p
               role="status"
@@ -199,7 +202,7 @@ function Result({ run, model }) {
               </div>
             </>
           )}
-          <StationTable operators={model.operators} selection={selection} onSelect={onSelect} />
+          <StationTable operators={model.operators} unit={unit} selection={selection} onSelect={onSelect} />
         </>
       )}
     </div>

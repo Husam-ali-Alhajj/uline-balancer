@@ -3,7 +3,7 @@ import Card from "../components/dashboard/Card.jsx";
 import ExampleRunStatus from "../components/dashboard/ExampleRunStatus.jsx";
 import { examples } from "../examples/index.js";
 import { useExampleRun } from "../hooks/useExampleRun.js";
-import { min, num } from "../lib/format.js";
+import { formatDuration, num, resolveUnit } from "../lib/format.js";
 import { formFromRequest } from "../lib/taskForm.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
@@ -42,7 +42,7 @@ function ExampleCard({ example, run, onOpen }) {
         <p className="text-[14.5px] text-text-2">{description}</p>
         <dl className="grid grid-cols-[1fr_1.1fr_1.5fr] rounded border border-border">
           <Fact label="Tasks" value={num(instance.task_count)} />
-          <Fact label="Cycle time" value={min(instance.cycle_time)} />
+          <Fact label="Cycle time" value={formatDuration(instance.cycle_time, resolveUnit("auto", instance.cycle_time))} />
           <Fact label="Minimum operators" value={num(instance.min_stations)} />
         </dl>
         <p className="text-[13.5px] text-text-2">Source: {source}</p>

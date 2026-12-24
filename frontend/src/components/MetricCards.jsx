@@ -1,19 +1,20 @@
-import { min, num, pct } from "../lib/format.js";
+import { formatDuration, pct } from "../lib/format.js";
 import CountUp from "./CountUp.jsx";
 
 // The metrics strip from docs/design/Result.dc.html. Takes the run model (src/lib/runModel.js).
+// unit: "min" or "s", how times are shown (the smoothness index and idle-time variation are times too).
 // report: the PDF report's Summary (docs/design/Report.dc.html): smaller numbers and only the board's four rows
 // (balance delay, cycle time, total idle time, smoothness), so the diagram has room on page 1.
-export default function MetricCards({ model, report = false }) {
+export default function MetricCards({ model, unit = "min", report = false }) {
   const { metrics } = model;
   const rows = [
     { label: "Balance delay", value: pct(metrics.balance_delay) },
-    ...(report ? [{ label: "Cycle time", value: min(model.cycleTime) }] : []),
-    { label: "Total idle time", value: min(metrics.total_idle_time) },
-    { label: "Smoothness index", value: num(metrics.smoothness_index) },
+    ...(report ? [{ label: "Cycle time", value: formatDuration(model.cycleTime, unit) }] : []),
+    { label: "Total idle time", value: formatDuration(metrics.total_idle_time, unit) },
+    { label: "Smoothness index", value: formatDuration(metrics.smoothness_index, unit) },
   ];
   // Optional in the contract: in the model only when the result has them.
-  if (!report && "idle_time_variation" in metrics) rows.push({ label: "Idle-time variation", value: num(metrics.idle_time_variation) });
+  if (!report && "idle_time_variation" in metrics) rows.push({ label: "Idle-time variation", value: formatDuration(metrics.idle_time_variation, unit) });
   if (!report && "gap_to_minimum" in metrics) rows.push({ label: "Gap to minimum", value: pct(metrics.gap_to_minimum) });
   // metrics.workers: the count used (the user's Workers value, or the suggestion) and the suggestion (one per operator).
   const workers = metrics.workers;
@@ -28,8 +29,8 @@ export default function MetricCards({ model, report = false }) {
 
   return (
     <section
-      className={`grid grid-cols-[1fr_1fr_2.2fr] bg-white ${
-        report ? "rounded border border-[#BFCBD1]" : "rounded-lg border border-border"
+      className={`grid bg-white ${
+        report ? "grid-cols-[1fr_1fr_2.4fr] rounded border border-[#BFCBD1]" : "grid-cols-[1fr_1fr_2.2fr] rounded-lg border border-border"
       }`}
       data-testid="metric-cards"
     >
@@ -42,13 +43,13 @@ export default function MetricCards({ model, report = false }) {
       <BigMetric
         label="Efficiency"
         value={pct(metrics.efficiency)}
-        note={`${min(model.totalWork)} of ${min(model.operators.length * model.cycleTime)}`}
+        note={`${formatDuration(model.totalWork, unit)} of ${formatDuration(model.operators.length * model.cycleTime, unit)}`}
         divider
         report={report}
       />
       <div
-        className={`grid grid-cols-2 content-center border-l border-border ${
-          report ? "gap-x-[18px] px-3.5 py-2" : "gap-x-7 px-6 py-4"
+        className={`grid content-center border-l border-border ${
+          report ? "grid-cols-[1fr_1.15fr] gap-x-3 px-3 py-2" : "grid-cols-2 gap-x-4 px-6 py-4"
         }`}
       >
         {rows.map(({ label, value }) => (

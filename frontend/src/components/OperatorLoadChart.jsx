@@ -1,6 +1,6 @@
 import { cloneElement } from "react";
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { num } from "../lib/format.js";
+import { formatDuration, inUnit, num } from "../lib/format.js";
 import { LoadLegend } from "./OperatorFlags.jsx";
 
 // "Operator load" from docs/design/Result.dc.html, fed from the run model (src/lib/runModel.js).
@@ -28,17 +28,21 @@ function ticksUpTo(max) {
   return ticks;
 }
 
+// unit: "min" or "s", how times are shown.
 // height: the chart's height in px. bare: the chart alone, without the card and its title (the Dashboard's
 // Latest run card uses it small). reportWidth: the PDF report's form (ReportPage): the chart alone at this fixed
 // width (the same on screen and on paper), with full labels, no tooltip and nothing to click.
-export default function OperatorLoadChart({ model, selection, onSelect, height = 300, bare = false, reportWidth = 0 }) {
+export default function OperatorLoadChart({ model, selection, onSelect, unit = "min", height = 300, bare = false, reportWidth = 0 }) {
   const report = reportWidth > 0;
-  const cycleTime = model.cycleTime;
+  // Drawn in the unit it is shown in, so the axis has round ticks in seconds too.
+  const cycleTime = inUnit(model.cycleTime, unit);
   const data = model.operators.map((op) => ({
     n: op.n,
     label: op.label,
-    work: op.work,
-    idle: Math.max(0, op.idle),
+    work: inUnit(op.work, unit),
+    idle: inUnit(Math.max(0, op.idle), unit),
+    workText: formatDuration(op.work, unit),
+    idleText: formatDuration(Math.max(0, op.idle), unit),
     loadPct: op.loadPct,
   }));
   const selected = selection?.operator;
@@ -112,7 +116,7 @@ export default function OperatorLoadChart({ model, selection, onSelect, height =
               strokeDasharray="5 4"
               ifOverflow="extendDomain"
               label={{
-                value: `Cycle time ${num(cycleTime)} min`,
+                value: `Cycle time ${formatDuration(model.cycleTime, unit)}`,
                 position: "insideTopRight",
                 offset: 6,
                 fill: STEEL,
@@ -130,7 +134,7 @@ export default function OperatorLoadChart({ model, selection, onSelect, height =
     <section className="min-w-0 card rounded-lg border border-border bg-white" data-testid="load-chart">
       <div className="flex items-baseline justify-between gap-3 px-5 pb-2.5 pt-4">
         <h2 className="whitespace-nowrap text-sm font-semibold">Operator load</h2>
-        <span className="text-right text-[13.5px] text-text-2">Minutes per operator, against the cycle time</span>
+        <span className="text-right text-[13.5px] text-text-2">{unit === "s" ? "Seconds" : "Minutes"} per operator, against the cycle time</span>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-1.5 text-[13.5px] text-text-2" data-testid="load-legend">
         <LoadLegend operators={model.operators} />
@@ -162,8 +166,8 @@ function LoadTooltip({ active, payload }) {
   const d = active ? payload?.[0]?.payload : null;
   if (!d) return null;
   const rows = [
-    ["Work", `${num(d.work)} min`],
-    ["Idle", `${num(d.idle)} min`],
+    ["Work", d.workText],
+    ["Idle", d.idleText],
     ["Load", `${pctOf(d.loadPct)}%`],
   ];
   return (

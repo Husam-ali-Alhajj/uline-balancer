@@ -1,6 +1,6 @@
 import Card from "../components/dashboard/Card.jsx";
 import UDiagram from "../components/UDiagram.jsx";
-import { min, num, pct } from "../lib/format.js";
+import { formatDuration, num, pct } from "../lib/format.js";
 import { toRunModel } from "../lib/runModel.js";
 import exampleRun from "../mocks/fixtures/six_task.json"; // a saved real run, bundled as data (no mock API)
 
@@ -58,17 +58,17 @@ const PARAMETERS = [
 const METRICS = [
   ["Efficiency", <>E = Σt / (N × C)</>, pct(m.efficiency), "Share of the operators' time spent on work. Higher is better."],
   ["Balance delay", <>d = 1 − E</>, pct(m.balance_delay), "Share of the operators' time that is idle. Lower is better."],
-  ["Total idle time", <>TIT = N × C − Σt</>, min(m.total_idle_time), "Idle minutes of all operators together in one cycle."],
+  ["Total idle time", <>TIT = N × C − Σt</>, formatDuration(m.total_idle_time, "min"), "Idle minutes of all operators together in one cycle."],
   [
     "Smoothness index",
     <>SI = √( {sumJ} ({STmax} − {STj})² )</>,
-    num(m.smoothness_index),
+    formatDuration(m.smoothness_index, "min"),
     "Differences from the busiest operator. Lower is smoother; 0 means equal workloads.",
   ],
   [
     "Idle-time variation",
     <>LV = √( {sumJ} (C − {STj})² / N )</>,
-    num(m.idle_time_variation),
+    formatDuration(m.idle_time_variation, "min"),
     "Typical idle time per operator, with long idle times counting more. Lower is better.",
   ],
   [
@@ -152,7 +152,7 @@ export default function MethodPage() {
           <Worked
             title="Cycle time"
             formula="C = (working time − break time) / production"
-            example={`(480 − 0) / 60 = ${min(model.cycleTime)}`}
+            example={`(480 − 0) / 60 = ${formatDuration(model.cycleTime, "min")}`}
           >
             The most work one operator can do on each unit. Working time and break time are per day, and so is
             production.
@@ -173,6 +173,9 @@ export default function MethodPage() {
             task sizes can make this number unreachable.
           </Worked>
         </div>
+        <p className="border-t border-border px-5 py-3 text-sm text-text-2">
+          Task times can be entered in minutes or seconds; the balancer works in minutes.
+        </p>
       </Card>
 
       <Card title="3. The genetic algorithm" testId="method-ga">
@@ -232,7 +235,8 @@ export default function MethodPage() {
       <Card title="4. Metrics" testId="method-metrics">
         <p className="px-5 pb-3 text-[14.5px] leading-normal text-text-2">
           N = operators used, C = cycle time, Σt = total work, {STj} = work of operator j, {STmax} = the largest {STj},{" "}
-          {Ij} = idle time of operator j.
+          {Ij} = idle time of operator j. Total idle time, smoothness index and idle-time
+          variation are times: they are shown in seconds (× 60) when the run is shown in seconds.
         </p>
         <table className="data-table border-t border-border" data-testid="method-metrics-table">
           <thead>

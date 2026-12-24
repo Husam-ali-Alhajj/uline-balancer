@@ -4,7 +4,7 @@ const cellClass = (errors, extra = "") => `cell font-mono ${extra}${errors?.leng
 
 // One task: name, time and predecessors, each with its own messages under it.
 // Enter in any cell adds a row (onEnter); the new row's name cell takes the focus (autoFocus).
-export default function TaskRow({ index, task, cellErrors, onChange, onRemove, onEnter, autoFocus }) {
+export default function TaskRow({ index, task, unit, cellErrors, onChange, onRemove, onEnter, autoFocus }) {
   const errorsOf = (key) => cellErrors(index, key);
   const hasError = ["name", "time", "predecessors"].some((key) => errorsOf(key)?.length);
   const onKeyDown = (e) => {
@@ -37,7 +37,8 @@ export default function TaskRow({ index, task, cellErrors, onChange, onRemove, o
           className={cellClass(errorsOf("time"), "no-spin w-[84px] text-right")}
           type="number"
           step="any"
-          aria-label={`Task ${n} time`}
+          aria-label={`Task ${n} time in ${unit === "s" ? "seconds" : "minutes"}`}
+          placeholder={unit}
           aria-invalid={errorsOf("time")?.length ? true : undefined}
           value={task.time}
           onChange={(e) => onChange("time", e.target.value)}

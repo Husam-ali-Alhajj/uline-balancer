@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { listDate, pct, runTitle } from "../../lib/format.js";
+import { listDate, pct, resolveUnit, runTitle } from "../../lib/format.js";
 import OperatorLoadChart from "../OperatorLoadChart.jsx";
 import Card from "./Card.jsx";
 
@@ -16,7 +16,7 @@ export default function LatestRunCard({ run }) {
           {listDate(summary.created_at)}. {n} {n === 1 ? "operator" : "operators"}, {model.workstations} workstations,
           Minimum {model.minStations}, efficiency {pct(model.metrics.efficiency)}.
         </div>
-        <OperatorLoadChart model={model} height={200} bare />
+        <OperatorLoadChart model={model} unit={resolveUnit("auto", model.cycleTime)} height={200} bare />
         <Link
           to={`/runs/${summary.run_id}`}
           className="mt-3 inline-flex items-center gap-1 text-[14.5px] font-medium text-teal hover:underline"

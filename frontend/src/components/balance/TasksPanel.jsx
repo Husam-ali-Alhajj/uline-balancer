@@ -2,10 +2,12 @@ import { MAX_TASKS } from "../../lib/taskForm.js";
 import FieldErrors from "./FieldErrors.jsx";
 import TaskRow from "./TaskRow.jsx";
 
-// The Tasks card of the board: header with the count and Load example, the Excel drop zone (importer), the table,
+// The Tasks card of the board: header with the unit of the task times, the count and Load example, the Excel drop zone (importer), the table,
 // and Add task.
 export default function TasksPanel({
   tasks,
+  unit,
+  onUnit,
   errors,
   cellErrors,
   focusId,
@@ -20,6 +22,7 @@ export default function TasksPanel({
     <section className="min-w-0 card rounded-lg border border-border bg-white">
       <div className="flex items-baseline justify-between gap-3 px-5 pb-2.5 pt-4">
         <h2 className="text-sm font-semibold">Tasks</h2>
+        <UnitToggle unit={unit} onUnit={onUnit} />
         <span className="text-[13.5px] text-text-2">
           {tasks.length} of {MAX_TASKS} tasks &nbsp;·&nbsp;{" "}
           <button className="font-medium text-teal underline" onClick={onLoadExample}>
@@ -46,7 +49,7 @@ export default function TasksPanel({
               Task
             </th>
             <th scope="col" className="w-[15%] pr-[22px] text-right">
-              Time (min)
+              Time ({unit})
             </th>
             <th scope="col" className="text-left">
               Predecessors
@@ -62,6 +65,7 @@ export default function TasksPanel({
               key={task.id}
               index={i}
               task={task}
+              unit={unit}
               cellErrors={cellErrors}
               autoFocus={task.id === focusId}
               onChange={(key, value) => onChange(task.id, key, value)}
@@ -98,5 +102,30 @@ export default function TasksPanel({
         </span>
       </div>
     </section>
+  );
+}
+
+// The unit the task times are typed in. Switching converts what is already typed (withTimeUnit in taskForm.js).
+function UnitToggle({ unit, onUnit }) {
+  return (
+    <div className="ml-auto mr-2 flex items-center gap-2 text-[13.5px] text-text-2" role="group" aria-label="Task times in">
+      <span aria-hidden="true">Task times in:</span>
+      <span className="inline-flex rounded border border-[#BFCBD1] p-px">
+        {[
+          ["min", "Minutes"],
+          ["s", "Seconds"],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={unit === value}
+            onClick={() => onUnit(value)}
+            className={`btn h-6 rounded-[3px] px-2 text-[13px] font-medium ${unit === value ? "bg-sel text-teal" : "bg-white text-text-2"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </span>
+    </div>
   );
 }

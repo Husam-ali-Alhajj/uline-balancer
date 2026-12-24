@@ -2,6 +2,7 @@
 // Format (as the task sheets of UALBP_benchmark_instances_with_parameters.xlsx):
 // - a task sheet whose first row names the columns Task, Time, Immediate predecessors (any case, extra columns
 //   ignored); predecessors are "none", empty, or task names separated by commas;
+//   The times are minutes, unless the Time column is named with "(s)" or "sec", such as "Time (s)": then seconds;
 // - an optional "Line" sheet with two columns (name, value): Working time, Break time, Production per day.
 // Values are taken as text, as if typed into the form: the backend's /validate checks them, not this file.
 import { MAX_TASKS } from "./taskForm.js";
@@ -59,14 +60,17 @@ function readLine(rows) {
   return Object.keys(line).length ? line : null;
 }
 
-// One task sheet as form rows: [{ name, time, predecessors }] (text).
+const isTime = (h) => /^time\b/.test(h) && (h === "time" || /\(s\)|sec|\bmin/.test(h));
+const isSeconds = (h) => /\(s\)|sec/.test(h);
+
+// One task sheet as form rows: { tasks: [{ name, time, predecessors }] (text), unit: "min" | "s" }.
 export function readTasks({ sheet, data }) {
   const rows = (data ?? []).filter((row) => row?.some((cell) => text(cell) !== ""));
   if (!rows.length) throw new ImportProblem(`The sheet "${sheet}" is empty.`);
 
   const header = rows[0].map(key);
   const taskCol = header.indexOf("task");
-  const timeCol = header.indexOf("time");
+  const timeCol = header.findIndex(isTime);
   const predCol = header.findIndex((h) => h === "immediate predecessors" || h === "predecessors");
   const missing = [taskCol < 0 && "Task", timeCol < 0 && "Time"].filter(Boolean);
   if (missing.length) {
@@ -81,7 +85,7 @@ export function readTasks({ sheet, data }) {
   if (body.length > MAX_TASKS) {
     throw new ImportProblem(`This sheet has ${body.length} tasks; the app allows at most ${MAX_TASKS}.`);
   }
-  return body.map((row) => {
+  const tasks = body.map((row) => {
     const predecessors = predCol < 0 ? "" : text(row[predCol]);
     return {
       name: text(row[taskCol]),
@@ -89,4 +93,5 @@ export function readTasks({ sheet, data }) {
       predecessors: predecessors.toLowerCase() === "none" ? "" : predecessors,
     };
   });
+  return { tasks, unit: isSeconds(header[timeCol]) ? "s" : "min" };
 }

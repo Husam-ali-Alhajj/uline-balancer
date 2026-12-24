@@ -2,6 +2,8 @@
 // No validation here: the backend checks everything and reports each problem by its field path.
 
 // Form state: every input value is kept as typed (a string); see src/lib/taskForm.js.
+// Task times can be typed in seconds (form.time_unit "s"); the request is always in minutes, at full precision.
+import { taskMinutes } from "./taskForm.js";
 
 const isBlank = (value) => String(value ?? "").trim() === "";
 
@@ -21,7 +23,7 @@ export function buildRunRequest(form) {
           .map((name) => name.trim())
           .filter(Boolean),
       };
-      setNumber(out, "time", task.time);
+      setNumber(out, "time", taskMinutes(task, form.time_unit));
       return out;
     }),
   };

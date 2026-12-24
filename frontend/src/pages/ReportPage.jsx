@@ -8,7 +8,7 @@ import StationTable from "../components/StationTable.jsx";
 import UDiagram from "../components/UDiagram.jsx";
 import logoFull from "../assets/logo-full.svg";
 import { useRunDetail } from "../hooks/useRunDetail.js";
-import { min, num, shortId } from "../lib/format.js";
+import { formatDuration, num, resolveUnit, shortId } from "../lib/format.js";
 import { isMissingRun } from "../lib/messages.js";
 import { toRunModel } from "../lib/runModel.js";
 import { baselineLine } from "../lib/workers.js";
@@ -33,8 +33,9 @@ export default function ReportPage() {
   const { runId } = useParams();
   const [params, setParams] = useSearchParams();
   const { data: run, isPending, isError, error } = useRunDetail(runId);
-  const { runInputs } = useBalanceStore();
+  const { runInputs, runUnit } = useBalanceStore();
   const model = run?.status === "succeeded" ? toRunModel(run) : null;
+  const unit = resolveUnit(runUnit(runId), model?.cycleTime); // as on the run page
 
   // The tab title is the PDF's default file name.
   useEffect(() => {
@@ -82,7 +83,7 @@ export default function ReportPage() {
               </p>
             </div>
             <Section title="Summary">
-              <MetricCards model={model} report />
+              <MetricCards model={model} unit={unit} report />
               {/* One line under the Summary: the diagram below shrinks to keep page 1 one page. */}
               {baselineLine(model) && (
                 <p className="mt-1.5 text-[12px] text-text-2" data-testid="baseline-line">
@@ -91,7 +92,7 @@ export default function ReportPage() {
               )}
             </Section>
             <Section title="Inputs">
-              <Inputs model={model} request={runInputs[model.runId]} />
+              <Inputs model={model} unit={unit} request={runInputs[model.runId]} />
             </Section>
             <Section title="Line layout" avoid>
               <div
@@ -99,7 +100,7 @@ export default function ReportPage() {
                 className="report-diagram"
                 style={maxHeight ? { "--diagram-max-h": `${maxHeight}px` } : undefined}
               >
-                <UDiagram operators={model.operators} report fixedWidth={CONTENT_W} />
+                <UDiagram operators={model.operators} unit={unit} report fixedWidth={CONTENT_W} />
               </div>
             </Section>
           </Sheet>
@@ -118,15 +119,15 @@ export default function ReportPage() {
                 <span>Dashed line: cycle time</span>
                 <LoadLegend operators={model.operators} small />
               </div>
-              <OperatorLoadChart model={model} reportWidth={CONTENT_W} height={CHART_H} />
+              <OperatorLoadChart model={model} unit={unit} reportWidth={CONTENT_W} height={CHART_H} />
             </Section>
             {model.recommendations.length > 0 && (
               <Section title="Recommendations">
-                <Recommendations items={model.recommendations} modelVersion={model.modelVersion} report />
+                <Recommendations items={model.recommendations} modelVersion={model.modelVersion} unit={unit} report />
               </Section>
             )}
             <Section title="Operators">
-              <StationTable operators={model.operators} report />
+              <StationTable operators={model.operators} unit={unit} report />
             </Section>
           </Sheet>
         </>
@@ -244,23 +245,23 @@ function ReportHeader({ model }) {
 }
 
 // The line settings from the request this tab stored when it started the run (BalanceStore); otherwise only what
-// the result itself holds.
-function Inputs({ model, request }) {
+// the result itself holds. The line settings are always in minutes; the other times are in the run's unit.
+function Inputs({ model, unit, request }) {
   const workers = Number.isFinite(request?.workers)
     ? String(request.workers)
     : `${model.metrics.workers?.count ?? "–"} (suggested)`;
   const rows = request
     ? [
-        ["Working time per day", min(request.working_time_per_day)],
-        ["Break and down time per day", min(request.break_time_per_day ?? 0)],
+        ["Working time per day", formatDuration(request.working_time_per_day, "min")],
+        ["Break and down time per day", formatDuration(request.break_time_per_day ?? 0, "min")],
         ["Production per day", `${num(request.production_per_day)} units`],
         ["Workers", workers],
-        ["Tasks and total work", `${model.taskCount} tasks, ${min(model.totalWork)}`],
+        ["Tasks and total work", `${model.taskCount} tasks, ${formatDuration(model.totalWork, unit)}`],
       ]
     : [
-        ["Cycle time", min(model.cycleTime)],
+        ["Cycle time", formatDuration(model.cycleTime, unit)],
         ["Tasks", String(model.taskCount ?? "–")],
-        ["Total work", min(model.totalWork)],
+        ["Total work", formatDuration(model.totalWork, unit)],
       ];
   return (
     <div>

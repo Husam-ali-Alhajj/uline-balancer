@@ -1,4 +1,4 @@
-import { min } from "../../lib/format.js";
+import { formatDuration, resolveUnit } from "../../lib/format.js";
 import { toRunModel } from "../../lib/runModel.js";
 import exampleRun from "../../mocks/fixtures/six_task.json"; // a saved real run, bundled as data (no mock API)
 import MetricCards from "../MetricCards.jsx";
@@ -8,6 +8,7 @@ import ExampleRunStatus from "./ExampleRunStatus.jsx";
 
 // What a visitor without runs sees on the Dashboard: how the app works, and a real result to look at.
 const model = toRunModel(exampleRun);
+const unit = resolveUnit("auto", model.cycleTime);
 const DIAGRAM_W = 560;
 
 const STEPS = [
@@ -35,11 +36,11 @@ export default function Welcome({ example }) {
         </ol>
       </Card>
 
-      <Card title="Example result" note={`${model.taskCount} tasks, cycle time ${min(model.cycleTime)}`} testId="example-result">
+      <Card title="Example result" note={`${model.taskCount} tasks, cycle time ${formatDuration(model.cycleTime, unit)}`} testId="example-result">
         <div className="flex flex-col gap-4 px-5 pb-4 pt-1">
-          <MetricCards model={model} report />
+          <MetricCards model={model} unit={unit} report />
           <div className="grid grid-cols-[minmax(0,560px)_minmax(0,1fr)] items-center gap-8">
-            <UDiagram operators={model.operators} report fixedWidth={DIAGRAM_W} />
+            <UDiagram operators={model.operators} unit={unit} report fixedWidth={DIAGRAM_W} />
             <div className="flex max-w-sm flex-col items-start gap-3">
               <h3 className="text-sm font-semibold">Reading the diagram</h3>
               <p className="text-[14.5px] leading-normal text-text-2">

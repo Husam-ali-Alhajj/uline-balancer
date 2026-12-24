@@ -14,7 +14,7 @@ function reason({ validation, touched, problemCount }) {
 // The Run balancer button, and under it the reason or why POST /runs refused the run.
 // waitSeconds > 0: a 429 rate_limited countdown is running; the panel shows and Run stays off until it reaches 0.
 // busy: a 429 too_many_active_runs a moment ago; Run is off for a few seconds and the server's message shows.
-export default function RunBlock({ validation, touched, blocked, run, onRun, tasks, waitSeconds, busy }) {
+export default function RunBlock({ validation, touched, blocked, run, onRun, tasks, waitSeconds, busy, unit }) {
   const problemCount = validation.errors.length;
   const waiting = waitSeconds > 0;
   const code = run.isError ? run.error?.code : null;
@@ -44,6 +44,11 @@ export default function RunBlock({ validation, touched, blocked, run, onRun, tas
         !waiting && (
           <p className="mt-1.5 text-center text-[13.5px] text-text-2">{reason({ validation, touched, problemCount })}</p>
         )
+      )}
+      {unit === "s" && (
+        <p className="mt-1 text-center text-[12.5px] text-text-2" data-testid="unit-note">
+          Server messages show times in minutes.
+        </p>
       )}
     </div>
   );
