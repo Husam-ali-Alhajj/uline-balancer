@@ -26,7 +26,7 @@ export function FieldMessages({ id, errors, warning, hint }) {
   ];
   if (!messages.length) return null;
   return (
-    <ul id={id} className="mt-1.5 space-y-1">
+    <ul id={id} className="mt-1.5 space-y-1 font-serif">
       {messages.map(({ text, alert, className }) => (
         <li key={text} className={`flex items-start gap-1.5 text-[15.5px] leading-5 ${className}`}>
           {alert && <span className="mt-0.5"><AlertIcon size={16} /></span>}

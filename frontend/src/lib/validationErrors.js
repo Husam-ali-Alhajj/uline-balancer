@@ -45,13 +45,13 @@ export const CYCLE_TIME_HINT =
 
 const FIELD_LABELS = {
   title: "Title",
-  working_time_per_day: "Working time per day",
-  break_time_per_day: "Break and down time per day",
-  production_per_day: "Production per day",
+  working_time_per_day: "Working time",
+  break_time_per_day: "Breaks and stops",
+  production_per_day: "Production",
   workers: "Workers",
   ga_settings: "Advanced settings",
   "ga_settings.population_size": "Population size",
-  "ga_settings.max_generations": "Generations",
+  "ga_settings.max_generations": "Max generations",
   "ga_settings.seed": "Seed",
   tasks: "Tasks",
 };

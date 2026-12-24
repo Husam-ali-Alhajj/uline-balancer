@@ -80,6 +80,20 @@
   .ui-table tbody tr[aria-current] {
     @apply bg-tab;
   }
+  /* A table of inputs (Balance a line): taller rows, and the inputs stay in line when a message shows under one. */
+  .ui-table-form {
+    table-layout: fixed;
+  }
+  .ui-table-form tbody td {
+    @apply pb-[6px] pt-[7px] align-top;
+    padding-right: 14px;
+  }
+  .ui-table-form thead th {
+    @apply h-[46px] py-1 align-middle;
+  }
+  .ui-table-form tr > :last-child {
+    padding-right: 0;
+  }
   .ui-skeleton {
     background: linear-gradient(90deg, var(--tab) 30%, var(--folder) 50%, var(--tab) 70%) 0 0 / 300% 100%;
     animation: shimmer 1.6s linear infinite;

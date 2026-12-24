@@ -2,10 +2,14 @@ import { useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import ExcelDropZone from "../components/balance/ExcelDropZone.jsx";
 import LineSettingsPanel from "../components/balance/LineSettingsPanel.jsx";
+import OrderOfWork from "../components/balance/OrderOfWork.jsx";
 import ProblemsList from "../components/balance/ProblemsList.jsx";
 import RunBlock from "../components/balance/RunBlock.jsx";
 import ServerSummary from "../components/balance/ServerSummary.jsx";
 import TasksPanel from "../components/balance/TasksPanel.jsx";
+import Button from "../components/ui/Button.jsx";
+import { FieldMessages } from "../components/ui/Field.jsx";
+import { PageTitle } from "../components/ui/Section.jsx";
 import { useCountdown } from "../hooks/useCountdown.js";
 import { BUSY_PAUSE_S, useStartRun } from "../hooks/useStartRun.js";
 import { useValidation } from "../hooks/useValidation.js";
@@ -14,13 +18,14 @@ import { MAX_TASKS, emptyTask, exampleForm, exampleInput } from "../lib/taskForm
 import { CYCLE_TIME_HINT, groupErrors, hasTaskLongerThanCycleTime } from "../lib/validationErrors.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
-// The Balance page (docs/design/Balance.dc.html). The form lives in the BalanceStore, so it is still
+// The Balance page (docs/design-v2/screens/04-balance). The form lives in the BalanceStore, so it is still
 // there after a visit to a run; errors stay hidden until the first change ("Load example" counts).
 export default function InputPage() {
   const { form, touched, setForm: storeForm, setTimeUnit } = useBalanceStore();
   const { hash } = useLocation(); // "#import": from the Dashboard's "Import from Excel"
   const [focusId, setFocusId] = useState(null); // the row added with Enter or Add task gets the focus
   const [importCount, setImportCount] = useState(0); // each import replaces the form: see useValidation
+  const [exampleCount, setExampleCount] = useState(0); // Load example clears the import messages
   // 429 on either start button: count down the Retry-After seconds; both buttons stay off until 0.
   const [waitSeconds, startWait] = useCountdown();
   // 429 too_many_active_runs: Run stays off for a few seconds, without the countdown panel.
@@ -61,6 +66,10 @@ export default function InputPage() {
       time_unit: unit,
     }));
   };
+  const loadExample = () => {
+    setForm(exampleForm());
+    setExampleCount((n) => n + 1);
+  };
   const filledTasks = form.tasks.filter((t) => t.name.trim() || String(t.time).trim() || t.predecessors.trim()).length;
 
   const validation = useValidation(form, importCount);
@@ -75,62 +84,64 @@ export default function InputPage() {
   const runBlocked = validation.errors.length > 0 || validation.status === "waiting";
 
   return (
-    <main className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <main>
+      <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <h1 className="page-title">Balance a line</h1>
-          <p className="mt-1 text-sm text-text-2">Enter the tasks and the line settings.</p>
+          <PageTitle sub="Enter the tasks and the line settings.">Balance a line</PageTitle>
         </div>
-        <button
-          className="btn h-10 rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium disabled:opacity-50"
-          disabled={exampleRun.isPending || waitSeconds > 0}
-          onClick={() => exampleRun.mutate({ body: exampleInput })}
-        >
-          {exampleRun.isPending ? "Starting..." : "Load example and run"}
-        </button>
+        <div className="flex gap-3">
+          <Button onClick={loadExample}>Load example</Button>
+          <Button disabled={exampleRun.isPending || waitSeconds > 0} onClick={() => exampleRun.mutate({ body: exampleInput })}>
+            {exampleRun.isPending ? "Starting..." : "Load example and run"}
+          </Button>
+        </div>
       </div>
       {exampleRun.isError && exampleRun.error?.code !== "rate_limited" && (
-        <p role="alert" className="text-sm text-bad-text">
-          {exampleRun.error.message}
-        </p>
+        <div role="alert">
+          <FieldMessages errors={[exampleRun.error.message]} />
+        </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5">
-        <TasksPanel
-          tasks={form.tasks}
-          unit={form.time_unit}
-          onUnit={setTimeUnit}
-          errors={errors}
-          cellErrors={cellErrors}
-          focusId={focusId}
-          importer={<ExcelDropZone taskCount={filledTasks} onImport={importTasks} highlight={hash === "#import"} />}
-          onLoadExample={() => setForm(exampleForm())}
-          onChange={setTask}
-          onAdd={addTask}
-          onRemove={removeTask}
-        />
-        <LineSettingsPanel
-          form={form}
-          errors={errors}
-          cycleTimeHint={cycleTimeHint}
-          minOperators={validation.instance?.min_stations}
-          knownMinOperators={knownMinOperators.current}
-          onField={setField}
-        >
-          <ServerSummary validation={validation} unit={form.time_unit} />
-          <ProblemsList errors={shownErrors} tasks={form.tasks} />
-          <RunBlock
-            validation={validation}
-            touched={touched}
-            blocked={runBlocked}
-            run={run}
-            onRun={() => run.mutate({ body: buildRunRequest(form), unit: form.time_unit })}
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_350px] items-start gap-x-11">
+        <div className="min-w-0">
+          <ExcelDropZone key={exampleCount} taskCount={filledTasks} onImport={importTasks} highlight={hash === "#import"} />
+          <TasksPanel
             tasks={form.tasks}
-            waitSeconds={waitSeconds}
-            busy={busySeconds > 0}
             unit={form.time_unit}
+            onUnit={setTimeUnit}
+            errors={errors}
+            cellErrors={cellErrors}
+            focusId={focusId}
+            onChange={setTask}
+            onAdd={addTask}
+            onRemove={removeTask}
           />
-        </LineSettingsPanel>
+          <OrderOfWork form={form} />
+        </div>
+        <aside className="flex flex-col gap-5">
+          <LineSettingsPanel
+            form={form}
+            errors={errors}
+            cycleTimeHint={cycleTimeHint}
+            minOperators={validation.instance?.min_stations}
+            knownMinOperators={knownMinOperators.current}
+            onField={setField}
+          />
+          <ServerSummary validation={validation} unit={form.time_unit} taskCount={form.tasks.length}>
+            <ProblemsList errors={shownErrors} tasks={form.tasks} />
+            <RunBlock
+              validation={validation}
+              touched={touched}
+              blocked={runBlocked}
+              run={run}
+              onRun={() => run.mutate({ body: buildRunRequest(form), unit: form.time_unit })}
+              tasks={form.tasks}
+              waitSeconds={waitSeconds}
+              busy={busySeconds > 0}
+              unit={form.time_unit}
+            />
+          </ServerSummary>
+        </aside>
       </div>
     </main>
   );

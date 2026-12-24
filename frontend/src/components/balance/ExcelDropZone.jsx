@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ImportProblem, readTasks, readWorkbook } from "../../lib/excelImport.js";
-import FieldErrors from "./FieldErrors.jsx";
+import Button from "../ui/Button.jsx";
+import { FieldMessages, Select } from "../ui/Field.jsx";
+import Message from "../ui/Message.jsx";
 
 const TEMPLATE_URL = `${import.meta.env.BASE_URL}uline_template.xlsx`;
-const linkButton = "font-medium text-teal underline";
-const smallButton = "btn h-7 rounded border px-2.5 text-[13.5px] font-medium";
 
-// The drop zone at the top of the Tasks panel (docs/design/Balance.dc.html).
+// The drop zone at the top of the tasks (docs/design-v2/screens/04-balance).
 // Flow: file -> (sheet picker when there are several task sheets) -> (ask before replacing) -> onImport.
 // taskCount: tasks with something typed in them now. onImport({ tasks, unit, line, sheet }) changes the form.
 // highlight: the visitor came here to import, so the zone is scrolled into view, focused and outlined.
@@ -78,10 +78,10 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
   };
 
   return (
-    <div className="mx-5 mb-3" data-testid="excel-import">
+    <div className="mb-2" data-testid="excel-import">
       <div
-        className={`flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded border border-dashed px-3 py-1.5 text-[14px] text-text-2 ${
-          dragging || highlight ? "border-teal bg-[#EEF7F6]" : "border-[#A9B8BF]"
+        className={`flex min-h-[59px] flex-wrap items-center justify-between gap-x-[18px] gap-y-2 rounded-box border-2 px-[22px] py-3.5 text-[18.5px] leading-[27px] ${
+          dragging || highlight ? "border-solid border-ink bg-card" : "border-dashed border-[#8F98AB]"
         }`}
         onDragOver={(e) => {
           e.preventDefault();
@@ -90,24 +90,12 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className="flex-none"
-        >
-          <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
-        </svg>
-        <span>Drop an .xlsx file here, or</span>
-        <button ref={chooseRef} className={linkButton} onClick={() => inputRef.current?.click()}>
-          choose a file
-        </button>
+        <span>
+          Drop an .xlsx file here, or{" "}
+          <button ref={chooseRef} type="button" className="rounded underline underline-offset-2" onClick={() => inputRef.current?.click()}>
+            choose a file
+          </button>
+        </span>
         <input
           ref={inputRef}
           type="file"
@@ -120,72 +108,47 @@ export default function ExcelDropZone({ taskCount, onImport, highlight = false }
             e.target.value = ""; // the same file can be chosen again
           }}
         />
-        <span className="flex-1" />
-        <a href={TEMPLATE_URL} download className="inline-flex items-center gap-1.5 font-medium text-teal">
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#087E78"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className="flex-none"
-          >
-            <path d="M12 4v11M7 11l5 5 5-5M4 20h16" />
-          </svg>
+        <a href={TEMPLATE_URL} download className="rounded font-mono text-[14.5px] font-semibold underline underline-offset-2">
           Download template
         </a>
       </div>
 
       {workbook && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-[13.5px]" data-testid="sheet-picker">
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[17px]" data-testid="sheet-picker">
           <label htmlFor="sheet-pick">This file has several task sheets. Sheet:</label>
-          <select
-            id="sheet-pick"
-            className="h-7 rounded border border-[#BFCBD1] bg-white px-2 font-mono text-[13.5px]"
-            value={sheetName}
-            onChange={(e) => setSheetName(e.target.value)}
-          >
+          <Select id="sheet-pick" className="!h-11 !w-auto" value={sheetName} onChange={(e) => setSheetName(e.target.value)}>
             {workbook.taskSheets.map((s) => (
               <option key={s.sheet}>{s.sheet}</option>
             ))}
-          </select>
-          <button
-            className={`${smallButton} border-teal bg-teal text-white`}
-            onClick={() => importSheet(workbook, workbook.taskSheets.find((s) => s.sheet === sheetName))}
-          >
+          </Select>
+          <Button onClick={() => importSheet(workbook, workbook.taskSheets.find((s) => s.sheet === sheetName))}>
             Import sheet
-          </button>
-          <button className={`${smallButton} border-[#BFCBD1] bg-white`} onClick={() => setWorkbook(null)}>
+          </Button>
+          <Button variant="quiet" onClick={() => setWorkbook(null)}>
             Cancel
-          </button>
+          </Button>
         </div>
       )}
 
       {pending && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-[13.5px]" role="alert" data-testid="replace-confirm">
-          <span className="font-medium">
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[17px]" role="alert" data-testid="replace-confirm">
+          <span className="font-semibold">
             Replace the {taskCount} current {taskCount === 1 ? "task" : "tasks"}?
           </span>
-          <button className={`${smallButton} border-teal bg-teal text-white`} onClick={() => apply(pending)}>
-            Replace
-          </button>
-          <button className={`${smallButton} border-[#BFCBD1] bg-white`} onClick={() => setPending(null)}>
+          <Button onClick={() => apply(pending)}>Replace</Button>
+          <Button variant="quiet" onClick={() => setPending(null)}>
             Cancel
-          </button>
+          </Button>
         </div>
       )}
 
-      <div data-testid="import-problem">
-        <FieldErrors messages={problem ? [problem] : null} />
+      <div data-testid="import-problem" role="alert">
+        <FieldMessages errors={problem ? [problem] : null} />
       </div>
       {notice && (
-        <p role="status" className="mt-1.5 text-[13.5px] text-text-2" data-testid="import-notice">
+        <Message className="mt-3" data-testid="import-notice">
           {notice}
-        </p>
+        </Message>
       )}
     </div>
   );

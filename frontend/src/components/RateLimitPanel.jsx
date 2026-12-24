@@ -1,32 +1,18 @@
-// "Too many runs (429)" from docs/design/States.dc.html. seconds: the Retry-After countdown.
+import { AlertIcon } from "./ui/Icons.jsx";
+
+// "Too many runs (429)" (docs/design-v2/screens/06-states). seconds: the Retry-After countdown.
 export default function RateLimitPanel({ seconds }) {
   return (
-    <div className="rounded border border-[#E8D6B0] bg-[#FBF6EC] px-3.5 py-3" data-testid="rate-limit-panel">
-      <div className="flex gap-2.5">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#C38A35"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className="flex-none"
-        >
-          <path d="M12 4l9 16H3z" />
-          <path d="M12 10v4M12 17v.5" />
-        </svg>
-        <div>
-          {/* Only the title is announced; the seconds change every second. */}
-          <div role="alert" className="text-sm font-semibold text-[#7A5410]">
-            Too many runs
-          </div>
-          <div className="mt-0.5 text-[14px] text-text-2">
-            You can run again in <span className="num font-mono">{seconds}</span> s.
-          </div>
-        </div>
+    <div className="flex gap-3 rounded-box border-[1.5px] border-ink bg-card px-4 py-3 text-ink" data-testid="rate-limit-panel">
+      <AlertIcon size={22} />
+      <div>
+        {/* Only the title is announced; the seconds change every second. */}
+        <p role="alert" className="text-[18px] font-semibold leading-[22px]">
+          Too many runs
+        </p>
+        <p className="mt-0.5 text-[16px] leading-[22px] text-ink-muted">
+          You can run again in <span className="num font-mono text-[14.5px]">{seconds}</span> s.
+        </p>
       </div>
     </div>
   );
