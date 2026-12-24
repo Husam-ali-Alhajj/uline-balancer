@@ -22,7 +22,7 @@ const page = (element) => <Suspense fallback={null}>{element}</Suspense>;
 export default function App() {
   return (
     <Routes>
-      {/* The PDF report: its own A4 page, outside the app shell (no sidebar). */}
+      {/* The PDF report: its own A4 page, outside the app shell (no folder). */}
       <Route
         path="/runs/:runId/report"
         element={

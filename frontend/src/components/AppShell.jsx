@@ -1,24 +1,29 @@
 import { useSyncExternalStore } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { getSnapshot, subscribe } from "../api/client.js";
+import BackendStatus from "./BackendStatus.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
-import Sidebar from "./Sidebar.jsx";
+import FolderHeader from "./FolderHeader.jsx";
 import WakingBanner from "./WakingBanner.jsx";
 
-// Every page renders inside this: the sidebar on the left, the page on the right.
+// Every page renders inside this: a folder on the desk, its header with the tabs, and the page as a sheet of paper.
+// The paper is open at the bottom: it always reaches the end of the window, and the whole folder scrolls.
 export default function AppShell() {
   const slow = useSyncExternalStore(subscribe, getSnapshot);
   const { pathname } = useLocation();
 
   return (
-    <div className="flex min-h-screen">
-      <Sidebar />
-      <div className="min-w-0 flex-1 px-8 pb-14 pt-8">
-        <div className="app-page mx-auto max-w-[1320px]">
-          {slow && <WakingBanner />}
-          <ErrorBoundary resetKey={pathname}>
-            <Outlet />
-          </ErrorBoundary>
+    <div className="flex min-h-screen flex-col bg-desk px-3.5 pt-3.5 text-ink">
+      <div className="folder mx-auto flex w-full max-w-[1412px] flex-1 flex-col rounded-t-folder bg-folder px-3 pt-3">
+        <FolderHeader />
+        <div className="paper relative flex-1 rounded-t-paper bg-paper px-[34px] pb-10 pt-[30px]">
+          <div className="app-page">
+            <BackendStatus />
+            {slow && <WakingBanner />}
+            <ErrorBoundary resetKey={pathname}>
+              <Outlet />
+            </ErrorBoundary>
+          </div>
         </div>
       </div>
     </div>
