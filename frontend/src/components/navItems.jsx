@@ -1,5 +1,5 @@
 // Sidebar navigation, in display order. Items with ready: false are hidden until their page exists.
-// Icons are copied from docs/design/Main.dc.html (Examples: drawn in the same style).
+// Icons are copied from docs/design/Main.dc.html (Examples and Method: drawn in the same style).
 const iconProps = {
   width: 18,
   height: 18,
@@ -55,6 +55,16 @@ export const navItems = [
       <svg {...iconProps}>
         <circle cx="12" cy="12" r="9" />
         <path d="M12 7v5l3 2" />
+      </svg>
+    ),
+  },
+  {
+    to: "/method",
+    label: "Method",
+    ready: true,
+    icon: (
+      <svg {...iconProps}>
+        <path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2zM12 6.5v14" />
       </svg>
     ),
   },

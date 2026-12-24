@@ -9,6 +9,7 @@ const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
 const ExamplesPage = lazy(() => import("./pages/ExamplesPage.jsx"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage.jsx"));
 const InputPage = lazy(() => import("./pages/InputPage.jsx"));
+const MethodPage = lazy(() => import("./pages/MethodPage.jsx"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
 const ReportPage = lazy(() => import("./pages/ReportPage.jsx"));
 const RunPage = lazy(() => import("./pages/RunPage.jsx"));
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/balance" element={page(<InputPage />)} />
         <Route path="/examples" element={page(<ExamplesPage />)} />
         <Route path="/history" element={page(<HistoryPage />)} />
+        <Route path="/method" element={page(<MethodPage />)} />
         <Route path="/runs/:runId" element={page(<RunPage />)} />
         <Route path="/sign-in" element={page(<SignInPage />)} />
         <Route path="/account" element={page(<AccountPage />)} />
