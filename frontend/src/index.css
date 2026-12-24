@@ -4,7 +4,7 @@
 
 @layer base {
   body {
-    @apply bg-bg font-sans text-text antialiased;
+    @apply bg-bg font-serif text-text antialiased;
   }
   /* Visible teal focus ring for keyboard users (tokens.txt: TEAL2). */
   :focus-visible {
@@ -177,11 +177,16 @@
   height: 32px;
   font-size: 11.5px;
 }
+/* The report keeps IBM Plex until it is rebuilt: its page breaks are measured with it. */
 .report {
   page: report;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
   /* Colours and backgrounds print as on screen (navy boxes, hatching, the summary). Inherited by everything. */
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
+}
+.report .font-mono {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 @media print {
   body {

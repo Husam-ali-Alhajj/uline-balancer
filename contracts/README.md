@@ -6,7 +6,7 @@ The agreement between the backend, the frontend and the ML module.
 |---|---|
 | `problem_input.schema.json` | body of `POST /runs` and `POST /validate` |
 | `run_result.schema.json` | the `result` of a succeeded run |
-| `run_status.schema.json` | response of `GET /runs/{id}` |
+| `run_status.schema.json` | response of `GET /runs/{id}`; its `input` is the saved request (`problem_input.schema.json`, defaults filled in), returned for every status and not re-checked against today's limits |
 | `examples/six_task_input.json` | worked example input (6 tasks, cycle time 8) |
 | `examples/six_task_result.json` | the matching result (3 stations, efficiency 95.8%) |
 | `examples/six_task_run_status_succeeded.json` | a full `GET /runs/{id}` response |

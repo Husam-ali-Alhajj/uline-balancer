@@ -6,7 +6,7 @@ import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
 import StationTable from "../components/StationTable.jsx";
 import UDiagram from "../components/UDiagram.jsx";
-import logoFull from "../assets/logo-full.svg";
+import logoFull from "../assets/logo/logo-full.svg";
 import { useRunDetail } from "../hooks/useRunDetail.js";
 import { formatDuration, num, resolveUnit, shortId } from "../lib/format.js";
 import { isMissingRun } from "../lib/messages.js";

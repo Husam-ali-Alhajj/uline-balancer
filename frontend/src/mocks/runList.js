@@ -29,6 +29,12 @@ const ROWS = [
 ];
 
 const FAILED_TASK_COUNT = 26;
+// The failed run's input: a plain chain of tasks T1, T2, ...
+const FAILED_INPUT = {
+  ...SIX.input,
+  title: "Cooler assembly",
+  tasks: Array.from({ length: FAILED_TASK_COUNT }, (_, i) => ({ name: `T${i + 1}`, time: 4, predecessors: i ? [`T${i}`] : [] })),
+};
 
 function dateAgo(days, hour, minute) {
   const d = new Date();
@@ -50,7 +56,7 @@ export const runList = ROWS.map(([title, fixture, days, hour, minute], i) => {
   const finished_at = new Date(Date.parse(created_at) + 20_000).toISOString();
   if (title === BROKEN_TITLE) brokenRunIds.add(run_id);
   if (fixture) {
-    savedRuns.set(run_id, { ...fixture, run_id, title, created_at, started_at: created_at, finished_at });
+    savedRuns.set(run_id, { ...fixture, run_id, title, input: { ...fixture.input, title }, created_at, started_at: created_at, finished_at });
   } else {
     savedRuns.set(run_id, {
       run_id,
@@ -61,6 +67,7 @@ export const runList = ROWS.map(([title, fixture, days, hour, minute], i) => {
       finished_at,
       progress: { generation: 12, max_generations: 500 },
       error: { code: "worker_crashed", message: "The calculation stopped unexpectedly. Please start it again." },
+      input: FAILED_INPUT,
       result: null,
     });
   }

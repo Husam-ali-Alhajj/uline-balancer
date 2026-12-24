@@ -5,7 +5,7 @@
   "description": "Response of GET /runs/{id}. `result` is present only when status is 'succeeded' and follows run_result.schema.json. POST /runs returns {run_id, status} only.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["run_id", "status", "title", "created_at", "started_at", "finished_at", "progress", "error", "result"],
+  "required": ["run_id", "status", "title", "created_at", "started_at", "finished_at", "progress", "error", "input", "result"],
   "properties": {
     "run_id": { "type": "string", "format": "uuid" },
     "status": { "enum": ["queued", "running", "succeeded", "failed"] },
@@ -30,6 +30,10 @@
         "code": { "type": "string" },
         "message": { "type": "string", "description": "Short and safe to show to a user; never a stack trace." }
       }
+    },
+    "input": {
+      "type": "object",
+      "description": "The input the run was started with, as it was saved, for every status. Shape: problem_input.schema.json with its defaults filled in (ga_settings too). Not re-checked against today's limits, so an old run may differ from today's schema."
     },
     "result": { "type": ["object", "null"], "description": "See run_result.schema.json." }
   }

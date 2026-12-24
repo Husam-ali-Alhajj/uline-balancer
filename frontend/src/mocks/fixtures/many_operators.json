@@ -10,6 +10,158 @@
     "max_generations": 100
   },
   "error": null,
+  "input": {
+    "title": "S2_n20 (tight)",
+    "tasks": [
+      {
+        "name": "1",
+        "time": 639.0,
+        "predecessors": []
+      },
+      {
+        "name": "2",
+        "time": 409.0,
+        "predecessors": []
+      },
+      {
+        "name": "3",
+        "time": 673.0,
+        "predecessors": []
+      },
+      {
+        "name": "4",
+        "time": 640.0,
+        "predecessors": []
+      },
+      {
+        "name": "5",
+        "time": 619.0,
+        "predecessors": []
+      },
+      {
+        "name": "6",
+        "time": 691.0,
+        "predecessors": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      {
+        "name": "7",
+        "time": 446.0,
+        "predecessors": [
+          "5"
+        ]
+      },
+      {
+        "name": "8",
+        "time": 483.0,
+        "predecessors": [
+          "5"
+        ]
+      },
+      {
+        "name": "9",
+        "time": 479.0,
+        "predecessors": [
+          "5"
+        ]
+      },
+      {
+        "name": "10",
+        "time": 743.0,
+        "predecessors": [
+          "5"
+        ]
+      },
+      {
+        "name": "11",
+        "time": 511.0,
+        "predecessors": [
+          "6"
+        ]
+      },
+      {
+        "name": "12",
+        "time": 665.0,
+        "predecessors": [
+          "6"
+        ]
+      },
+      {
+        "name": "13",
+        "time": 502.0,
+        "predecessors": [
+          "6"
+        ]
+      },
+      {
+        "name": "14",
+        "time": 490.0,
+        "predecessors": [
+          "6"
+        ]
+      },
+      {
+        "name": "15",
+        "time": 226.0,
+        "predecessors": [
+          "6"
+        ]
+      },
+      {
+        "name": "16",
+        "time": 528.0,
+        "predecessors": [
+          "8"
+        ]
+      },
+      {
+        "name": "17",
+        "time": 412.0,
+        "predecessors": [
+          "10"
+        ]
+      },
+      {
+        "name": "18",
+        "time": 389.0,
+        "predecessors": [
+          "12"
+        ]
+      },
+      {
+        "name": "19",
+        "time": 535.0,
+        "predecessors": [
+          "15"
+        ]
+      },
+      {
+        "name": "20",
+        "time": 582.0,
+        "predecessors": [
+          "19"
+        ]
+      }
+    ],
+    "working_time_per_day": 743.0,
+    "break_time_per_day": 0.0,
+    "production_per_day": 1,
+    "workers": null,
+    "ga_settings": {
+      "population_size": 50,
+      "max_generations": 100,
+      "crossover_rate": 0.8,
+      "mutation_rate": 0.1,
+      "elitism_count": 2,
+      "tournament_size": 3,
+      "stagnation_limit": 30,
+      "seed": null
+    }
+  },
   "result": {
     "instance": {
       "task_count": 20,

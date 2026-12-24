@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { signIn } from "../api/auth.js";
 import { useAuth } from "../auth/useAuth.js";
 import { useCountdown } from "../hooks/useCountdown.js";
-import logoFull from "../assets/logo-full.svg";
+import logoFull from "../assets/logo/logo-full.svg";
 
 // Our API's sign-in errors in words (contracts/README.md). Anything else gets a general message.
 function describeError(error) {

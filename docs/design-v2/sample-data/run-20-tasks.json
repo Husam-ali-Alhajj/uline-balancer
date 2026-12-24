@@ -1,0 +1,782 @@
+{
+ "run_id": "e0b0c685-1807-4ff0-9f11-cc770a04c3bf",
+ "status": "succeeded",
+ "title": "20-task benchmark line",
+ "result": {
+  "instance": {
+   "task_count": 20,
+   "total_work_content": 4766,
+   "cycle_time": 744,
+   "min_stations": 7
+  },
+  "solution": {
+   "num_stations": 7,
+   "stations": [
+    {
+     "index": 1,
+     "tasks": [
+      {
+       "name": "3",
+       "time": 279,
+       "side": "front"
+      },
+      {
+       "name": "4",
+       "time": 413,
+       "side": "front"
+      }
+     ],
+     "load": 692,
+     "idle": 52,
+     "utilization": 0.9301
+    },
+    {
+     "index": 2,
+     "tasks": [
+      {
+       "name": "5",
+       "time": 73,
+       "side": "front"
+      },
+      {
+       "name": "9",
+       "time": 95,
+       "side": "front"
+      },
+      {
+       "name": "11",
+       "time": 197,
+       "side": "front"
+      },
+      {
+       "name": "12",
+       "time": 75,
+       "side": "back"
+      },
+      {
+       "name": "19",
+       "time": 246,
+       "side": "back"
+      }
+     ],
+     "load": 686,
+     "idle": 58,
+     "utilization": 0.922
+    },
+    {
+     "index": 3,
+     "tasks": [
+      {
+       "name": "2",
+       "time": 470,
+       "side": "front"
+      },
+      {
+       "name": "20",
+       "time": 218,
+       "side": "back"
+      }
+     ],
+     "load": 688,
+     "idle": 56,
+     "utilization": 0.9247
+    },
+    {
+     "index": 4,
+     "tasks": [
+      {
+       "name": "16",
+       "time": 595,
+       "side": "front"
+      },
+      {
+       "name": "17",
+       "time": 76,
+       "side": "back"
+      }
+     ],
+     "load": 671,
+     "idle": 73,
+     "utilization": 0.9019
+    },
+    {
+     "index": 5,
+     "tasks": [
+      {
+       "name": "1",
+       "time": 255,
+       "side": "front"
+      },
+      {
+       "name": "6",
+       "time": 169,
+       "side": "back"
+      },
+      {
+       "name": "18",
+       "time": 250,
+       "side": "back"
+      }
+     ],
+     "load": 674,
+     "idle": 70,
+     "utilization": 0.9059
+    },
+    {
+     "index": 6,
+     "tasks": [
+      {
+       "name": "7",
+       "time": 250,
+       "side": "front"
+      },
+      {
+       "name": "8",
+       "time": 231,
+       "side": "front"
+      },
+      {
+       "name": "10",
+       "time": 200,
+       "side": "front"
+      }
+     ],
+     "load": 681,
+     "idle": 63,
+     "utilization": 0.9153
+    },
+    {
+     "index": 7,
+     "tasks": [
+      {
+       "name": "13",
+       "time": 315,
+       "side": "front"
+      },
+      {
+       "name": "14",
+       "time": 260,
+       "side": "front"
+      },
+      {
+       "name": "15",
+       "time": 99,
+       "side": "front"
+      }
+     ],
+     "load": 674,
+     "idle": 70,
+     "utilization": 0.9059
+    }
+   ]
+  },
+  "metrics": {
+   "efficiency": 0.9151,
+   "balance_delay": 0.0849,
+   "total_idle_time": 442,
+   "smoothness_index": 35.52,
+   "idle_time_variation": 63.59,
+   "gap_to_minimum": 0
+  },
+  "ga": {
+   "generations_run": 87,
+   "stop_reason": "stagnation",
+   "convergence": [
+    {
+     "generation": 0,
+     "best_fitness": 7.012,
+     "avg_fitness": 7.356
+    },
+    {
+     "generation": 1,
+     "best_fitness": 7.01,
+     "avg_fitness": 7.098
+    },
+    {
+     "generation": 2,
+     "best_fitness": 7.01,
+     "avg_fitness": 7.348
+    },
+    {
+     "generation": 3,
+     "best_fitness": 7.01,
+     "avg_fitness": 7.306
+    },
+    {
+     "generation": 4,
+     "best_fitness": 7.01,
+     "avg_fitness": 7.241
+    },
+    {
+     "generation": 5,
+     "best_fitness": 7.008,
+     "avg_fitness": 7.176
+    },
+    {
+     "generation": 6,
+     "best_fitness": 7.008,
+     "avg_fitness": 7.235
+    },
+    {
+     "generation": 7,
+     "best_fitness": 7.008,
+     "avg_fitness": 7.297
+    },
+    {
+     "generation": 8,
+     "best_fitness": 7.008,
+     "avg_fitness": 7.212
+    },
+    {
+     "generation": 9,
+     "best_fitness": 7.008,
+     "avg_fitness": 7.125
+    },
+    {
+     "generation": 10,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.141
+    },
+    {
+     "generation": 11,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.076
+    },
+    {
+     "generation": 12,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.142
+    },
+    {
+     "generation": 13,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.033
+    },
+    {
+     "generation": 14,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.1
+    },
+    {
+     "generation": 15,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.054
+    },
+    {
+     "generation": 16,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.011
+    },
+    {
+     "generation": 17,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.03
+    },
+    {
+     "generation": 18,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.03
+    },
+    {
+     "generation": 19,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.031
+    },
+    {
+     "generation": 20,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.009
+    },
+    {
+     "generation": 21,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.032
+    },
+    {
+     "generation": 22,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.008
+    },
+    {
+     "generation": 23,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.009
+    },
+    {
+     "generation": 24,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.008
+    },
+    {
+     "generation": 25,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.009
+    },
+    {
+     "generation": 26,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.074
+    },
+    {
+     "generation": 27,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.031
+    },
+    {
+     "generation": 28,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.073
+    },
+    {
+     "generation": 29,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.054
+    },
+    {
+     "generation": 30,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.097
+    },
+    {
+     "generation": 31,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.077
+    },
+    {
+     "generation": 32,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.14
+    },
+    {
+     "generation": 33,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.186
+    },
+    {
+     "generation": 34,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.207
+    },
+    {
+     "generation": 35,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.073
+    },
+    {
+     "generation": 36,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.075
+    },
+    {
+     "generation": 37,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.096
+    },
+    {
+     "generation": 38,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.03
+    },
+    {
+     "generation": 39,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.032
+    },
+    {
+     "generation": 40,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.053
+    },
+    {
+     "generation": 41,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.009
+    },
+    {
+     "generation": 42,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.031
+    },
+    {
+     "generation": 43,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.008
+    },
+    {
+     "generation": 44,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.008
+    },
+    {
+     "generation": 45,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.01
+    },
+    {
+     "generation": 46,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.051
+    },
+    {
+     "generation": 47,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.009
+    },
+    {
+     "generation": 48,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.031
+    },
+    {
+     "generation": 49,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.032
+    },
+    {
+     "generation": 50,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.007
+    },
+    {
+     "generation": 51,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.03
+    },
+    {
+     "generation": 52,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.074
+    },
+    {
+     "generation": 53,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.032
+    },
+    {
+     "generation": 54,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.008
+    },
+    {
+     "generation": 55,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.029
+    },
+    {
+     "generation": 56,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.051
+    },
+    {
+     "generation": 57,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.008
+    },
+    {
+     "generation": 58,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.052
+    },
+    {
+     "generation": 59,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.056
+    },
+    {
+     "generation": 60,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.058
+    },
+    {
+     "generation": 61,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.097
+    },
+    {
+     "generation": 62,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.009
+    },
+    {
+     "generation": 63,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.053
+    },
+    {
+     "generation": 64,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.074
+    },
+    {
+     "generation": 65,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.007
+    },
+    {
+     "generation": 66,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.032
+    },
+    {
+     "generation": 67,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.032
+    },
+    {
+     "generation": 68,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.03
+    },
+    {
+     "generation": 69,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.074
+    },
+    {
+     "generation": 70,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.117
+    },
+    {
+     "generation": 71,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.052
+    },
+    {
+     "generation": 72,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.029
+    },
+    {
+     "generation": 73,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.03
+    },
+    {
+     "generation": 74,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.03
+    },
+    {
+     "generation": 75,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.03
+    },
+    {
+     "generation": 76,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.051
+    },
+    {
+     "generation": 77,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.01
+    },
+    {
+     "generation": 78,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.007
+    },
+    {
+     "generation": 79,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.03
+    },
+    {
+     "generation": 80,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.009
+    },
+    {
+     "generation": 81,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.051
+    },
+    {
+     "generation": 82,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.072
+    },
+    {
+     "generation": 83,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.074
+    },
+    {
+     "generation": 84,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.008
+    },
+    {
+     "generation": 85,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.072
+    },
+    {
+     "generation": 86,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.03
+    },
+    {
+     "generation": 87,
+     "best_fitness": 7.007,
+     "avg_fitness": 7.031
+    }
+   ]
+  },
+  "recommendations": [
+   {
+    "code": "MIN_STATIONS_REACHED",
+    "severity": "info",
+    "station": null,
+    "message": "The solution uses 7 operators, the theoretical minimum for this cycle time.",
+    "triggered_by": "num_stations=7, min_stations=7"
+   },
+   {
+    "code": "WELL_BALANCED",
+    "severity": "info",
+    "station": null,
+    "message": "Line efficiency is 91.5%, which is well balanced.",
+    "triggered_by": "efficiency=0.9151"
+   }
+  ]
+ },
+ "input": {
+  "note": "NOT returned by the API today. Needed for the After column and for dependency lines.",
+  "tasks": [
+   {
+    "name": "1",
+    "time": 255,
+    "predecessors": []
+   },
+   {
+    "name": "2",
+    "time": 470,
+    "predecessors": []
+   },
+   {
+    "name": "3",
+    "time": 279,
+    "predecessors": []
+   },
+   {
+    "name": "4",
+    "time": 413,
+    "predecessors": []
+   },
+   {
+    "name": "5",
+    "time": 73,
+    "predecessors": [
+     "4"
+    ]
+   },
+   {
+    "name": "6",
+    "time": 169,
+    "predecessors": [
+     "1"
+    ]
+   },
+   {
+    "name": "7",
+    "time": 250,
+    "predecessors": [
+     "2"
+    ]
+   },
+   {
+    "name": "8",
+    "time": 231,
+    "predecessors": [
+     "3"
+    ]
+   },
+   {
+    "name": "9",
+    "time": 95,
+    "predecessors": [
+     "4"
+    ]
+   },
+   {
+    "name": "10",
+    "time": 200,
+    "predecessors": [
+     "4"
+    ]
+   },
+   {
+    "name": "11",
+    "time": 197,
+    "predecessors": [
+     "5"
+    ]
+   },
+   {
+    "name": "12",
+    "time": 75,
+    "predecessors": [
+     "6",
+     "7"
+    ]
+   },
+   {
+    "name": "13",
+    "time": 315,
+    "predecessors": [
+     "8"
+    ]
+   },
+   {
+    "name": "14",
+    "time": 260,
+    "predecessors": [
+     "9"
+    ]
+   },
+   {
+    "name": "15",
+    "time": 99,
+    "predecessors": [
+     "10"
+    ]
+   },
+   {
+    "name": "16",
+    "time": 595,
+    "predecessors": [
+     "11"
+    ]
+   },
+   {
+    "name": "17",
+    "time": 76,
+    "predecessors": [
+     "14"
+    ]
+   },
+   {
+    "name": "18",
+    "time": 250,
+    "predecessors": [
+     "13"
+    ]
+   },
+   {
+    "name": "19",
+    "time": 246,
+    "predecessors": [
+     "18"
+    ]
+   },
+   {
+    "name": "20",
+    "time": 218,
+    "predecessors": [
+     "16"
+    ]
+   }
+  ]
+ }
+}

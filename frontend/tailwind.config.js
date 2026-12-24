@@ -1,10 +1,23 @@
 /** @type {import('tailwindcss').Config} */
-// Tokens from docs/design/reference/tokens.txt (exact values).
+// The new design's tokens live in src/styles/tokens.css; the names below point at them. The old palette
+// (docs/design/reference/tokens.txt) stays until every page is rebuilt.
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
       colors: {
+        ink: { DEFAULT: "var(--ink)", muted: "var(--ink-muted)" },
+        paper: "var(--paper)",
+        card: "var(--card)",
+        folder: "var(--folder)",
+        tab: "var(--tab)",
+        desk: "var(--desk)",
+        floor: { DEFAULT: "var(--floor)", edge: "var(--floor-edge)" },
+        rule: "var(--rule)",
+        idle: "var(--idle)",
+        marker: "var(--marker)", // only the efficiency number
+        pencil: "var(--red)", // --red; named so it cannot be mixed up with Tailwind's red-600
+        // The old palette.
         navy: { DEFAULT: "#142331", 2: "#203647" },
         steel: "#526574",
         teal: { DEFAULT: "#087E78", 2: "#159A91" },
@@ -20,12 +33,22 @@ export default {
         sel: "#E4F1F0",
       },
       fontFamily: {
-        sans: ["'IBM Plex Sans'", "system-ui", "sans-serif"],
-        mono: ["'IBM Plex Mono'", "ui-monospace", "Menlo", "monospace"],
+        serif: "var(--font-serif)",
+        mono: "var(--font-mono)",
+        hand: "var(--font-hand)",
       },
       // Body text is 15 px. The PDF report sets its own sizes, so this does not reach it.
       fontSize: { sm: ["15px", "22px"] },
-      borderRadius: { DEFAULT: "6px" },
+      borderRadius: {
+        DEFAULT: "6px",
+        box: "var(--radius-box)",
+        control: "var(--radius-control)",
+        station: "var(--radius-station)",
+        folder: "var(--radius-folder)",
+        paper: "var(--radius-paper)",
+      },
+      transitionTimingFunction: { arrive: "var(--ease-out)", drop: "var(--ease-drop)" },
+      transitionDuration: { press: "var(--t-press)", select: "var(--t-select)", panel: "var(--t-panel)" },
       backgroundImage: {
         hatch: "repeating-linear-gradient(45deg,#BCCBD1 0 3px,#E9EFF0 3px 6px)",
       },

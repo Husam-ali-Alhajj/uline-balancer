@@ -1,0 +1,314 @@
+{
+ "run_id": "d8c44a57-1a49-4285-af72-4e4bc056e686",
+ "status": "succeeded",
+ "title": "Six-task example",
+ "result": {
+  "instance": {
+   "task_count": 6,
+   "total_work_content": 23,
+   "cycle_time": 8,
+   "min_stations": 3
+  },
+  "solution": {
+   "num_stations": 3,
+   "stations": [
+    {
+     "index": 1,
+     "tasks": [
+      {
+       "name": "A",
+       "time": 4,
+       "side": "front"
+      },
+      {
+       "name": "F",
+       "time": 4,
+       "side": "back"
+      }
+     ],
+     "load": 8,
+     "idle": 0,
+     "utilization": 1.0
+    },
+    {
+     "index": 2,
+     "tasks": [
+      {
+       "name": "B",
+       "time": 3,
+       "side": "front"
+      },
+      {
+       "name": "C",
+       "time": 5,
+       "side": "front"
+      }
+     ],
+     "load": 8,
+     "idle": 0,
+     "utilization": 1.0
+    },
+    {
+     "index": 3,
+     "tasks": [
+      {
+       "name": "D",
+       "time": 2,
+       "side": "front"
+      },
+      {
+       "name": "E",
+       "time": 5,
+       "side": "front"
+      }
+     ],
+     "load": 7,
+     "idle": 1,
+     "utilization": 0.875
+    }
+   ]
+  },
+  "metrics": {
+   "efficiency": 0.9583,
+   "balance_delay": 0.0417,
+   "total_idle_time": 1,
+   "smoothness_index": 1,
+   "bottleneck_stations": [
+    1,
+    2
+   ],
+   "high_idle_stations": [],
+   "workers": {
+    "count": 3,
+    "suggested": 3,
+    "workload_per_worker": 7.6667
+   },
+   "idle_time_variation": 0.5774,
+   "gap_to_minimum": 0
+  },
+  "ga": {
+   "generations_run": 30,
+   "stop_reason": "stagnation",
+   "convergence": [
+    {
+     "generation": 0,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.671
+    },
+    {
+     "generation": 1,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.388
+    },
+    {
+     "generation": 2,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.238
+    },
+    {
+     "generation": 3,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.28
+    },
+    {
+     "generation": 4,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.349
+    },
+    {
+     "generation": 5,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.278
+    },
+    {
+     "generation": 6,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.352
+    },
+    {
+     "generation": 7,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.219
+    },
+    {
+     "generation": 8,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.262
+    },
+    {
+     "generation": 9,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.216
+    },
+    {
+     "generation": 10,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.175
+    },
+    {
+     "generation": 11,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.325
+    },
+    {
+     "generation": 12,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.306
+    },
+    {
+     "generation": 13,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.216
+    },
+    {
+     "generation": 14,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.322
+    },
+    {
+     "generation": 15,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.305
+    },
+    {
+     "generation": 16,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.196
+    },
+    {
+     "generation": 17,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.364
+    },
+    {
+     "generation": 18,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.217
+    },
+    {
+     "generation": 19,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.303
+    },
+    {
+     "generation": 20,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.26
+    },
+    {
+     "generation": 21,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.152
+    },
+    {
+     "generation": 22,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.193
+    },
+    {
+     "generation": 23,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.109
+    },
+    {
+     "generation": 24,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.304
+    },
+    {
+     "generation": 25,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.242
+    },
+    {
+     "generation": 26,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.217
+    },
+    {
+     "generation": 27,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.24
+    },
+    {
+     "generation": 28,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.349
+    },
+    {
+     "generation": 29,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.194
+    },
+    {
+     "generation": 30,
+     "best_fitness": 3.042,
+     "avg_fitness": 3.237
+    }
+   ]
+  },
+  "recommendations": [
+   {
+    "code": "MIN_STATIONS_REACHED",
+    "severity": "info",
+    "station": null,
+    "message": "The solution uses 3 operators, the theoretical minimum for this cycle time.",
+    "triggered_by": "num_stations=3, min_stations=3"
+   },
+   {
+    "code": "WELL_BALANCED",
+    "severity": "info",
+    "station": null,
+    "message": "Line efficiency is 95.8%, which is well balanced.",
+    "triggered_by": "efficiency=0.9583"
+   }
+  ]
+ },
+ "input": {
+  "note": "NOT returned by the API today. Needed for the After column and for dependency lines.",
+  "tasks": [
+   {
+    "name": "A",
+    "time": 4,
+    "predecessors": []
+   },
+   {
+    "name": "B",
+    "time": 3,
+    "predecessors": [
+     "A"
+    ]
+   },
+   {
+    "name": "C",
+    "time": 5,
+    "predecessors": [
+     "A"
+    ]
+   },
+   {
+    "name": "D",
+    "time": 2,
+    "predecessors": [
+     "B",
+     "C"
+    ]
+   },
+   {
+    "name": "E",
+    "time": 5,
+    "predecessors": [
+     "C"
+    ]
+   },
+   {
+    "name": "F",
+    "time": 4,
+    "predecessors": [
+     "D",
+     "E"
+    ]
+   }
+  ]
+ }
+}

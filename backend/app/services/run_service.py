@@ -200,6 +200,7 @@ def to_status(run: Run) -> RunStatus:
         finished_at=_aware(run.finished_at),
         progress=progress,
         error=RunError(**run.error) if run.error else None,
+        input=run.input,
         result=RunResult.model_validate(run.result) if run.status == "succeeded" and run.result else None,
     )
 

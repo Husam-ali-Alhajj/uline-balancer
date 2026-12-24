@@ -36,6 +36,13 @@ def test_examples_match_json_schemas():
         Draft202012Validator(_schema(schema)).validate(load_example(example))
 
 
+def test_run_status_example_input_matches_the_input_contract():
+    saved = load_example("six_task_run_status_succeeded.json")["input"]
+    Draft202012Validator(_schema("problem_input.schema.json")).validate(saved)
+    # exactly what the backend saves for the example request
+    assert saved == ProblemInput.model_validate(load_example("six_task_input.json")).model_dump(mode="json")
+
+
 def test_examples_parse_with_pydantic():
     ProblemInput.model_validate(load_example("six_task_input.json"))
     ProblemInput.model_validate(load_example("six_task_with_breaks_input.json"))

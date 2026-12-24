@@ -8,6 +8,7 @@ const BUSY_TITLE = "Busy (mock)"; // 429 too_many_active_runs, with no Retry-Aft
 import { http, HttpResponse } from "msw";
 import exampleInput from "../../../contracts/examples/six_task_input.json";
 import exampleResult from "../../../contracts/examples/six_task_result.json";
+import exampleStatus from "../../../contracts/examples/six_task_run_status_succeeded.json";
 import { brokenRunIds, runList, savedRuns } from "./runList.js";
 
 // Saved real runs (src/mocks/fixtures/*.json): GET /runs/{id} with a fixture's run_id returns it as saved.
@@ -112,6 +113,8 @@ export const handlers = [
       finished_at: null,
       progress: null,
       error: null,
+      // The six-task input, whatever was sent: it belongs to the result every mock run ends with.
+      input: { ...exampleStatus.input, title: run.title },
       result: null,
     };
     if (run.polls === 1) return HttpResponse.json({ ...base, status: "queued" });

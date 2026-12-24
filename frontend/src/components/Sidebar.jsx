@@ -2,7 +2,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import BackendStatus from "./BackendStatus.jsx";
 import SidebarAccount from "./SidebarAccount.jsx";
 import { navItems } from "./navItems.jsx";
-import logoMark from "../assets/logo-mark.svg";
+import logoMark from "../assets/logo/logo-mark-on-dark.svg";
 
 // Layout from docs/design/Main.dc.html (sidebar).
 const ITEM_STEP = 48; // a nav item (44 px) and the gap under it (4 px)
@@ -15,7 +15,7 @@ export default function Sidebar() {
     // Stays in place while the page scrolls; scrolls by itself only in a window too short for it. Print is unchanged.
     <aside className="sticky top-0 flex h-screen w-[264px] flex-none flex-col gap-7 overflow-y-auto bg-navy px-3.5 py-6 text-[#B7C4CE] print:static print:h-auto print:overflow-visible">
       <Link to="/dashboard" className="flex items-center gap-3 rounded px-2.5">
-        <img src={logoMark} alt="" width="34" height="34" />
+        <img src={logoMark} alt="" className="h-9 w-auto" />
         <span className="text-[19px] font-semibold tracking-[-0.01em] text-white">U-Line Balancer</span>
       </Link>
 

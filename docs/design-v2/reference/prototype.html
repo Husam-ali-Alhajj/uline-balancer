@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>U-Line Balancer: interaction and motion prototype</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=JetBrains+Mono:wght@500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1D2B4A;--muted:#4F5A74;--paper:#FAF6EA;--card:#FFFDF6;--rule:#CFC6AC;--red:#B8371F;--marker:#F7D774;--serif:'Newsreader',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,monospace;--hand:'Caveat','Segoe Print',cursive;--ease:cubic-bezier(.2,.8,.2,1);--drop:cubic-bezier(.3,1.35,.5,1)}
+*{box-sizing:border-box}body{margin:0;background:#DDD5C1;color:var(--ink);font-family:var(--serif)}
+main{max-width:1392px;margin:14px auto 0;background:var(--paper);border-radius:14px 14px 0 0;padding:26px 34px 60px;min-height:100vh}
+h1{margin:0;font-size:44px;line-height:48px;font-weight:500}.bar{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px;align-items:center}
+button{font:600 14.5px var(--mono);color:var(--ink);background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:11px 18px;cursor:pointer;transition:transform .12s var(--ease)}
+button:active{transform:translateY(1px)}button[aria-pressed=true],button.main{background:var(--ink);color:var(--paper)}
+button:focus-visible,g:focus-visible,tr:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.grid{display:flex;flex-wrap:wrap;gap:34px}.scene{flex:1 1 860px;min-width:0}.scene svg{display:block;width:100%;height:auto;overflow:visible}aside{width:330px}
+.box{border:1.5px solid var(--ink);border-radius:9px;overflow:hidden;background:var(--card)}.box h2{margin:0;background:var(--ink);color:var(--paper);font:600 14px var(--mono);padding:10px 18px}
+.big{display:flex;align-items:flex-end;gap:14px;padding:30px 18px 14px;font:600 14.5px/21px var(--mono)}.big b{font:500 100px/76px var(--serif)}
+.eff{display:flex;justify-content:space-between;align-items:baseline;padding:14px 18px 16px 24px;border-top:1.5px solid var(--ink);font:600 14.5px var(--mono)}.eff b{font:500 56px/56px var(--serif);background:linear-gradient(var(--marker),var(--marker)) 0 70%/var(--mk,100%) 62% no-repeat;padding:0 8px;transition:background-size .5s var(--ease)}
+.stamp{margin:18px auto 24px;width:max-content;border:3px solid var(--red);color:var(--red);border-radius:6px;padding:9px 16px;font:700 16px var(--mono);transform:rotate(-4deg)}.stamp.calm{border-color:var(--ink);color:var(--ink)}
+#detail{margin-top:18px;padding:16px 18px;min-height:150px;font:500 14px/23px var(--mono)}#detail b.t{display:block;font:600 22px/28px var(--serif)}
+[data-part]{transition:opacity .22s linear}.dim{opacity:.16}[data-stack],[data-op]{cursor:pointer}
+.reach{transition:opacity .22s linear}.dep{fill:none;stroke:var(--red);stroke-width:3;stroke-linecap:round}
+.load{margin-top:26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 40px}.row{display:flex;align-items:center;gap:10px;font:500 14px var(--mono);height:32px;cursor:pointer;transition:opacity .22s linear}.row i{flex:1;height:20px;border:1.5px solid var(--ink);background:repeating-linear-gradient(135deg,#8C8874 0 1.5px,transparent 1.5px 6px)}.row i u{display:block;height:100%;background:var(--ink);transform-origin:0 0}
+.row b{width:38px}.row span{width:46px;text-align:right}.hint{font-style:italic;color:var(--muted);font-size:17px}
+</style></head><body><main>
+<h1 id="title"></h1><div class="bar" role="toolbar" aria-label="Prototype controls"><button data-run="6">6 tasks</button><button data-run="20">20 tasks</button><button data-run="50">50 tasks</button><span style="width:14px"></span><button id="build" class="main">Build the line</button><button id="flow" aria-pressed="false">Run the line</button></div>
+<div class="grid"><div class="scene"><svg id="svg" role="group" aria-label="U-line"></svg><p class="hint">Click an operator or a stack. Click the floor or press Esc to clear.</p></div>
+<aside><div class="box"><h2>Result</h2><div class="big"><b id="n"></b><span id="nl"></span></div><div class="eff"><b id="e"></b>efficiency</div><div class="stamp" id="stamp"></div></div><div class="box" id="detail" aria-live="polite"></div></aside></div>
+<div class="load" id="load"></div></main>
+<script type="module">
+/* U-Line Balancer: 3D line drawing.
+ * Pure geometry. No React, no DOM. Input = the API result as it is. Output = plain shapes to render as SVG.
+ * World axes: x runs along the line away from the open end, y runs from the back arm to the front arm, z is up (px).
+ *
+ *   const scene = buildScene(result, { width })     result = GET /runs/{id} -> result
+ *   scene.stations  [{ id:'S1', operator:'W1', side:'front'|'back'|'end', tasks:[{name,time}] }]
+ *   scene.layers    { ground:[shape], objects:[{ kind, operator, station, task, depth, shapes, labels }], labels:[text] }
+ *   scene.partPath  [[x,y], ...] screen points along the conveyor, from Parts in to Parts out
+ */
+const INK = '#1D2B4A', PAPER = '#FAF6EA', CARD = '#FFFDF6', FLOOR = '#F2EBD8', FLOOR_EDGE = '#EFE8D3',
+  HATCH = '#CFC6AC', RED = '#B8371F', MARKER = '#F7D774', MUTED = '#4F5A74';
+const HIGH_IDLE = 20;                         // percent of the cycle, same limit as the backend
+
+const operatorName = (i) => `W${i}`;
+
+/** Which drawing to use. Small = one stack per task. Large = one stack per station. */
+function sceneMode(result) {
+  const n = result.solution.num_stations, t = result.instance.task_count;
+  return t <= 8 && n <= 4 ? 'small' : 'large';
+}
+
+/** The backend's "station" is an operator (W). One operator has a front box and/or a back box (S).
+ *  Boxes are numbered along the U: every front box in operator order, then every back box in reverse order. */
+function toStations(result) {
+  const ops = result.solution.stations, N = ops.length;
+  const endCount = Math.max(1, Math.min(N, Math.ceil(N / 6)));        // operators at the closed end
+  const out = [];
+  const add = (o, side) => {
+    const tasks = o.tasks.filter((t) => t.side === side);
+    if (tasks.length) out.push({ operator: operatorName(o.index), row: o.index - 1, side, atEnd: o.index > N - endCount, tasks });
+  };
+  ops.forEach((o) => add(o, 'front'));
+  [...ops].reverse().forEach((o) => add(o, 'back'));
+  out.forEach((s, i) => { s.id = `S${i + 1}`; });
+  return { stations: out, endCount, rows: N - endCount };
+}
+
+function buildScene(result, { width } = {}) {
+  const mode = sceneMode(result), C = result.instance.cycle_time;
+  const { stations, endCount, rows } = toStations(result);
+  const small = mode === 'small', Ly = 8;
+  const W = width ?? (rows > 8 ? 1320 : 900);
+  // ---- layout along the line
+  const slots = [];                                  // x of each operator row (small lines need room for one stack per task)
+  let sx, rowX = 0.5, gap, dop;
+  if (small) {
+    const need = Array.from({ length: rows }, (_, r) => Math.max(1, ...stations.filter((s) => !s.atEnd && s.row === r).map((s) => s.tasks.length)));
+    const total = need.reduce((a, b) => a + b * 1.25 + 0.9, 0), k = Math.min(1.35, 7.6 / total);
+    let x = 1.1; need.forEach((m) => { slots.push([x, k]); x += (m * 1.25 + 0.9) * k; });
+    gap = 0; dop = 1.9;
+  } else {
+    sx = rows <= 6 ? 1.5 : rows <= 12 ? 1.25 : 1; gap = endCount <= 2 ? 2.4 : 3.4; dop = endCount <= 2 ? 0.92 : 2.4;
+    for (let r = 0; r < rows; r++) slots.push([rowX + r * sx, 1]);
+  }
+  const Bx = small ? 9 : rowX + rows * sx + gap;     // x of the closed end
+  const mx = small ? 0.8 : 2.3, my = small ? 0.8 : 1.3;   // floor margin past the closed end and the front arm
+  const c = (W - 8) / (Bx + 1 + mx + 0.8 + Ly + my + 0.8), cy = c / 2;
+  const fullH = small ? Math.min(21 * C, 175) : rows <= 6 ? 122 : 90;   // height of a full cycle
+  const bz = 0.4 * c, ox = (Ly + my + 0.8) * c + 4;
+  const tallestBack = Math.max(40, ...stations.filter((s) => s.side === 'back' && !s.atEnd).map((s) => (small ? Math.max(...s.tasks.map((t) => t.time)) : s.tasks.reduce((a, t) => a + t.time, 0)) / C * fullH));
+  const oy = tallestBack + 44;
+  const P = (x, y, z = 0) => [ox + (x - y) * c, oy + (x + y) * cy - z];
+  const H = Math.ceil(P(Bx + 1 + mx, Ly + my)[1] + 0.35 * c + 6);
+
+  const poly = (pts, fill, extra = {}) => ({ type: 'poly', points: pts.map((p) => P(...p)), fill, stroke: INK, sw: 1.5, ...extra });
+  const line = (a, b, extra = {}) => ({ type: 'line', a: P(...a), b: P(...b), stroke: INK, sw: 1.5, ...extra });
+  const faces = (x, y, z, w, d, h) => ({
+    top: [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]],
+    left: [[x, y + d, z + h], [x + w, y + d, z + h], [x + w, y + d, z], [x, y + d, z]],
+    right: [[x + w, y, z + h], [x + w, y + d, z + h], [x + w, y + d, z], [x + w, y, z]],
+  });
+  const ground = [], objects = [], labels = [];
+  // floor and conveyor
+  let f = faces(-0.8, -0.8, -0.3 * c, Bx + 1 + mx + 0.8, Ly + my + 0.8, 0.3 * c);
+  ground.push(poly(f.left, FLOOR_EDGE), poly(f.right, INK), poly(f.top, FLOOR));
+  const slab = (x, y, w, d) => { const s = faces(x, y, 0, w, d, bz); ground.push(poly(s.top, PAPER), poly(s.top, 'hatch', { sw: 0 }), poly(s.left, PAPER), poly(s.right, INK)); };
+  slab(-0.3, 0, Bx + 1.3, 1); slab(Bx, 1, 1, Ly - 2); slab(-0.3, Ly - 1, Bx + 1.3, 1);
+
+  // ---- closed end positions, front boxes first (nearest the front arm), then back boxes
+  const end = stations.filter((s) => s.atEnd);
+  const endSlots = small ? end.reduce((a, s) => a + s.tasks.length, 0) : end.length;
+  const step = Math.min(small ? 1.05 : endCount <= 2 ? 2.6 : 1.5, (Ly - 2.1) / Math.max(1, endSlots));
+  const endY = (i) => (Ly + step * (endSlots - 1)) / 2 - 0.5 - i * step;
+
+  const home = {};                                   // where each operator stands
+  const tower = (st, x, y, tasks, atEnd, single) => {
+    const w = 0.84, X = x + 0.08, Y = y + 0.08;
+    let z = bz; const total = tasks.reduce((a, t) => a + t.time, 0), h = total / C * fullH, s = faces(X, Y, bz, w, w, h);
+    const shapes = [poly(s.left, PAPER, { face: 'left' }), poly(s.right, INK, { face: 'right' }), poly(s.top, '#FFFFFF', { face: 'top' })], text = [];
+    const cut = (zz) => { shapes.push(line([X, Y + w, zz], [X + w, Y + w, zz]), line([X + w, Y + w, zz], [X + w, Y, zz], { stroke: PAPER })); };
+    if (single) {                                    // small line: one block per minute, name on top
+      if (Number.isInteger(tasks[0].time) && C <= 12) for (let i = 1; i < tasks[0].time; i++) cut(bz + (i / C) * fullH);
+      const [px, py] = P(X + w / 2, Y + w / 2, bz + h); text.push({ x: px, y: py, text: tasks[0].name, size: c * 0.55, font: 'serif' });
+    } else {
+      tasks.forEach((t, i) => {
+        const hh = t.time / C * fullH; if (i) cut(z);
+        const [px, py] = atEnd ? P(X + w, Y + w / 2, z + hh / 2) : P(X + w / 2, Y + w, z + hh / 2);
+        text.push({ x: px, y: py, text: t.name, size: Math.max(9.5, Math.min(13.5, hh)), font: 'mono', color: atEnd ? PAPER : INK }); z += hh;
+      });
+    }
+    objects.push({ kind: 'stack', operator: st.operator, station: st.id, tasks: tasks.map((t) => t.name), depth: x + y + 1, shapes, labels: text });
+    return { x: X + w / 2, y: Y + w / 2, z: bz + h };
+  };
+
+  let slot = 0;
+  stations.forEach((st) => {
+    const put = (x, y, tasks, single) => tower(st, x, y, tasks, st.atEnd, single);
+    let anchor, name;
+    if (st.atEnd) {
+      if (small) { const ys = st.tasks.map((t) => { const y = endY(slot++); anchor = put(Bx, y, [t], true); return y; }); name = [Bx + 1.68, ys[0] + 0.5]; home[st.operator] ??= [Bx - dop, ys.reduce((a, b) => a + b, 0) / ys.length + 0.5]; }
+      else { const y = endY(slot++); anchor = put(Bx, y, st.tasks); name = [Bx + 1.68, y + 0.5]; home[st.operator] ??= [Bx - dop, y + 0.5]; }
+      st.reach = [[Bx - 0.05, home[st.operator][1]]];
+    } else {
+      const [x0, k] = slots[st.row], y = st.side === 'front' ? Ly - 1 : 0;
+      if (small) st.tasks.forEach((t, i) => { anchor = put(x0 + i * 1.25 * k, y, [t], true); }); else anchor = put(x0, y, st.tasks);
+      const mid = x0 + (small ? (st.tasks.length - 1) * 1.25 * k : 0) / 2 + 0.5;
+      name = [mid, st.side === 'front' ? Ly + 0.72 : 1.62];
+      home[st.operator] ??= [mid, small ? 2.6 + st.row * 1.5 : Ly / 2];
+      st.reach = [[mid, st.side === 'front' ? Ly - 1.05 : small ? 1.1 : 2.15]];
+    }
+    st.anchor = P(anchor.x, anchor.y + 0.42, bz + (anchor.z - bz) / 2);
+    const [px, py] = P(...name); st.namePos = [px, py];
+    if (!small) labels.push({ x: px, y: py, text: st.id, size: rows <= 6 ? 13 : 12, font: 'mono', station: st.id, operator: st.operator });
+  });
+
+  // operators
+  const scale = small ? c / 38 : rows <= 6 ? 0.9 : (c / 38) * 0.8;
+  result.solution.stations.forEach((o) => {
+    const id = operatorName(o.index), [x, y] = home[id], [px, py] = P(x, y);
+    const idle = 100 * o.idle / C;
+    objects.push({ kind: 'operator', operator: id, depth: x + y, at: [px, py], scale, light: idle > HIGH_IDLE, idle, load: o.load, utilization: o.utilization });
+  });
+  const reach = stations.flatMap((st) => st.reach.map((to) => ({ operator: st.operator, station: st.id, a: P(...home[st.operator]), b: P(...to) })));
+  objects.sort((a, b) => a.depth - b.depth);
+
+  const partPath = [[-1.6, Ly - 0.5], [Bx + 0.5, Ly - 0.5], [Bx + 0.5, 0.5], [-1.6, 0.5]].map(([x, y]) => P(x, y, bz));
+  return { mode, width: W, height: H, unit: c, ground, reach, objects, labels, stations, partPath, partsIn: P(-0.45, Ly - 0.5, bz), partsOut: P(-0.45, 0.5, bz) };
+}
+
+const DATA = {"6":{"run_id":"d8c44a57-1a49-4285-af72-4e4bc056e686","status":"succeeded","title":"Six-task example","result":{"instance":{"task_count":6,"total_work_content":23,"cycle_time":8,"min_stations":3},"solution":{"num_stations":3,"stations":[{"index":1,"tasks":[{"name":"A","time":4,"side":"front"},{"name":"F","time":4,"side":"back"}],"load":8,"idle":0,"utilization":1.0},{"index":2,"tasks":[{"name":"B","time":3,"side":"front"},{"name":"C","time":5,"side":"front"}],"load":8,"idle":0,"utilization":1.0},{"index":3,"tasks":[{"name":"D","time":2,"side":"front"},{"name":"E","time":5,"side":"front"}],"load":7,"idle":1,"utilization":0.875}]},"metrics":{"efficiency":0.9583,"balance_delay":0.0417,"total_idle_time":1,"smoothness_index":1,"bottleneck_stations":[1,2],"high_idle_stations":[],"workers":{"count":3,"suggested":3,"workload_per_worker":7.6667},"idle_time_variation":0.5774,"gap_to_minimum":0},"ga":{"generations_run":30,"stop_reason":"stagnation","convergence":[{"generation":0,"best_fitness":3.042,"avg_fitness":3.671},{"generation":1,"best_fitness":3.042,"avg_fitness":3.388},{"generation":2,"best_fitness":3.042,"avg_fitness":3.238},{"generation":3,"best_fitness":3.042,"avg_fitness":3.28},{"generation":4,"best_fitness":3.042,"avg_fitness":3.349},{"generation":5,"best_fitness":3.042,"avg_fitness":3.278},{"generation":6,"best_fitness":3.042,"avg_fitness":3.352},{"generation":7,"best_fitness":3.042,"avg_fitness":3.219},{"generation":8,"best_fitness":3.042,"avg_fitness":3.262},{"generation":9,"best_fitness":3.042,"avg_fitness":3.216},{"generation":10,"best_fitness":3.042,"avg_fitness":3.175},{"generation":11,"best_fitness":3.042,"avg_fitness":3.325},{"generation":12,"best_fitness":3.042,"avg_fitness":3.306},{"generation":13,"best_fitness":3.042,"avg_fitness":3.216},{"generation":14,"best_fitness":3.042,"avg_fitness":3.322},{"generation":15,"best_fitness":3.042,"avg_fitness":3.305},{"generation":16,"best_fitness":3.042,"avg_fitness":3.196},{"generation":17,"best_fitness":3.042,"avg_fitness":3.364},{"generation":18,"best_fitness":3.042,"avg_fitness":3.217},{"generation":19,"best_fitness":3.042,"avg_fitness":3.303},{"generation":20,"best_fitness":3.042,"avg_fitness":3.26},{"generation":21,"best_fitness":3.042,"avg_fitness":3.152},{"generation":22,"best_fitness":3.042,"avg_fitness":3.193},{"generation":23,"best_fitness":3.042,"avg_fitness":3.109},{"generation":24,"best_fitness":3.042,"avg_fitness":3.304},{"generation":25,"best_fitness":3.042,"avg_fitness":3.242},{"generation":26,"best_fitness":3.042,"avg_fitness":3.217},{"generation":27,"best_fitness":3.042,"avg_fitness":3.24},{"generation":28,"best_fitness":3.042,"avg_fitness":3.349},{"generation":29,"best_fitness":3.042,"avg_fitness":3.194},{"generation":30,"best_fitness":3.042,"avg_fitness":3.237}]},"recommendations":[{"code":"MIN_STATIONS_REACHED","severity":"info","station":null,"message":"The solution uses 3 operators, the theoretical minimum for this cycle time.","triggered_by":"num_stations=3, min_stations=3"},{"code":"WELL_BALANCED","severity":"info","station":null,"message":"Line efficiency is 95.8%, which is well balanced.","triggered_by":"efficiency=0.9583"}]},"input":{"note":"NOT returned by the API today. Needed for the After column and for dependency lines.","tasks":[{"name":"A","time":4,"predecessors":[]},{"name":"B","time":3,"predecessors":["A"]},{"name":"C","time":5,"predecessors":["A"]},{"name":"D","time":2,"predecessors":["B","C"]},{"name":"E","time":5,"predecessors":["C"]},{"name":"F","time":4,"predecessors":["D","E"]}]}},"20":{"run_id":"e0b0c685-1807-4ff0-9f11-cc770a04c3bf","status":"succeeded","title":"20-task benchmark line","result":{"instance":{"task_count":20,"total_work_content":4766,"cycle_time":744,"min_stations":7},"solution":{"num_stations":7,"stations":[{"index":1,"tasks":[{"name":"3","time":279,"side":"front"},{"name":"4","time":413,"side":"front"}],"load":692,"idle":52,"utilization":0.9301},{"index":2,"tasks":[{"name":"5","time":73,"side":"front"},{"name":"9","time":95,"side":"front"},{"name":"11","time":197,"side":"front"},{"name":"12","time":75,"side":"back"},{"name":"19","time":246,"side":"back"}],"load":686,"idle":58,"utilization":0.922},{"index":3,"tasks":[{"name":"2","time":470,"side":"front"},{"name":"20","time":218,"side":"back"}],"load":688,"idle":56,"utilization":0.9247},{"index":4,"tasks":[{"name":"16","time":595,"side":"front"},{"name":"17","time":76,"side":"back"}],"load":671,"idle":73,"utilization":0.9019},{"index":5,"tasks":[{"name":"1","time":255,"side":"front"},{"name":"6","time":169,"side":"back"},{"name":"18","time":250,"side":"back"}],"load":674,"idle":70,"utilization":0.9059},{"index":6,"tasks":[{"name":"7","time":250,"side":"front"},{"name":"8","time":231,"side":"front"},{"name":"10","time":200,"side":"front"}],"load":681,"idle":63,"utilization":0.9153},{"index":7,"tasks":[{"name":"13","time":315,"side":"front"},{"name":"14","time":260,"side":"front"},{"name":"15","time":99,"side":"front"}],"load":674,"idle":70,"utilization":0.9059}]},"metrics":{"efficiency":0.9151,"balance_delay":0.0849,"total_idle_time":442,"smoothness_index":35.52,"idle_time_variation":63.59,"gap_to_minimum":0},"ga":{"generations_run":87,"stop_reason":"stagnation","convergence":[{"generation":0,"best_fitness":7.012,"avg_fitness":7.356},{"generation":1,"best_fitness":7.01,"avg_fitness":7.098},{"generation":2,"best_fitness":7.01,"avg_fitness":7.348},{"generation":3,"best_fitness":7.01,"avg_fitness":7.306},{"generation":4,"best_fitness":7.01,"avg_fitness":7.241},{"generation":5,"best_fitness":7.008,"avg_fitness":7.176},{"generation":6,"best_fitness":7.008,"avg_fitness":7.235},{"generation":7,"best_fitness":7.008,"avg_fitness":7.297},{"generation":8,"best_fitness":7.008,"avg_fitness":7.212},{"generation":9,"best_fitness":7.008,"avg_fitness":7.125},{"generation":10,"best_fitness":7.007,"avg_fitness":7.141},{"generation":11,"best_fitness":7.007,"avg_fitness":7.076},{"generation":12,"best_fitness":7.007,"avg_fitness":7.142},{"generation":13,"best_fitness":7.007,"avg_fitness":7.033},{"generation":14,"best_fitness":7.007,"avg_fitness":7.1},{"generation":15,"best_fitness":7.007,"avg_fitness":7.054},{"generation":16,"best_fitness":7.007,"avg_fitness":7.011},{"generation":17,"best_fitness":7.007,"avg_fitness":7.03},{"generation":18,"best_fitness":7.007,"avg_fitness":7.03},{"generation":19,"best_fitness":7.007,"avg_fitness":7.031},{"generation":20,"best_fitness":7.007,"avg_fitness":7.009},{"generation":21,"best_fitness":7.007,"avg_fitness":7.032},{"generation":22,"best_fitness":7.007,"avg_fitness":7.008},{"generation":23,"best_fitness":7.007,"avg_fitness":7.009},{"generation":24,"best_fitness":7.007,"avg_fitness":7.008},{"generation":25,"best_fitness":7.007,"avg_fitness":7.009},{"generation":26,"best_fitness":7.007,"avg_fitness":7.074},{"generation":27,"best_fitness":7.007,"avg_fitness":7.031},{"generation":28,"best_fitness":7.007,"avg_fitness":7.073},{"generation":29,"best_fitness":7.007,"avg_fitness":7.054},{"generation":30,"best_fitness":7.007,"avg_fitness":7.097},{"generation":31,"best_fitness":7.007,"avg_fitness":7.077},{"generation":32,"best_fitness":7.007,"avg_fitness":7.14},{"generation":33,"best_fitness":7.007,"avg_fitness":7.186},{"generation":34,"best_fitness":7.007,"avg_fitness":7.207},{"generation":35,"best_fitness":7.007,"avg_fitness":7.073},{"generation":36,"best_fitness":7.007,"avg_fitness":7.075},{"generation":37,"best_fitness":7.007,"avg_fitness":7.096},{"generation":38,"best_fitness":7.007,"avg_fitness":7.03},{"generation":39,"best_fitness":7.007,"avg_fitness":7.032},{"generation":40,"best_fitness":7.007,"avg_fitness":7.053},{"generation":41,"best_fitness":7.007,"avg_fitness":7.009},{"generation":42,"best_fitness":7.007,"avg_fitness":7.031},{"generation":43,"best_fitness":7.007,"avg_fitness":7.008},{"generation":44,"best_fitness":7.007,"avg_fitness":7.008},{"generation":45,"best_fitness":7.007,"avg_fitness":7.01},{"generation":46,"best_fitness":7.007,"avg_fitness":7.051},{"generation":47,"best_fitness":7.007,"avg_fitness":7.009},{"generation":48,"best_fitness":7.007,"avg_fitness":7.031},{"generation":49,"best_fitness":7.007,"avg_fitness":7.032},{"generation":50,"best_fitness":7.007,"avg_fitness":7.007},{"generation":51,"best_fitness":7.007,"avg_fitness":7.03},{"generation":52,"best_fitness":7.007,"avg_fitness":7.074},{"generation":53,"best_fitness":7.007,"avg_fitness":7.032},{"generation":54,"best_fitness":7.007,"avg_fitness":7.008},{"generation":55,"best_fitness":7.007,"avg_fitness":7.029},{"generation":56,"best_fitness":7.007,"avg_fitness":7.051},{"generation":57,"best_fitness":7.007,"avg_fitness":7.008},{"generation":58,"best_fitness":7.007,"avg_fitness":7.052},{"generation":59,"best_fitness":7.007,"avg_fitness":7.056},{"generation":60,"best_fitness":7.007,"avg_fitness":7.058},{"generation":61,"best_fitness":7.007,"avg_fitness":7.097},{"generation":62,"best_fitness":7.007,"avg_fitness":7.009},{"generation":63,"best_fitness":7.007,"avg_fitness":7.053},{"generation":64,"best_fitness":7.007,"avg_fitness":7.074},{"generation":65,"best_fitness":7.007,"avg_fitness":7.007},{"generation":66,"best_fitness":7.007,"avg_fitness":7.032},{"generation":67,"best_fitness":7.007,"avg_fitness":7.032},{"generation":68,"best_fitness":7.007,"avg_fitness":7.03},{"generation":69,"best_fitness":7.007,"avg_fitness":7.074},{"generation":70,"best_fitness":7.007,"avg_fitness":7.117},{"generation":71,"best_fitness":7.007,"avg_fitness":7.052},{"generation":72,"best_fitness":7.007,"avg_fitness":7.029},{"generation":73,"best_fitness":7.007,"avg_fitness":7.03},{"generation":74,"best_fitness":7.007,"avg_fitness":7.03},{"generation":75,"best_fitness":7.007,"avg_fitness":7.03},{"generation":76,"best_fitness":7.007,"avg_fitness":7.051},{"generation":77,"best_fitness":7.007,"avg_fitness":7.01},{"generation":78,"best_fitness":7.007,"avg_fitness":7.007},{"generation":79,"best_fitness":7.007,"avg_fitness":7.03},{"generation":80,"best_fitness":7.007,"avg_fitness":7.009},{"generation":81,"best_fitness":7.007,"avg_fitness":7.051},{"generation":82,"best_fitness":7.007,"avg_fitness":7.072},{"generation":83,"best_fitness":7.007,"avg_fitness":7.074},{"generation":84,"best_fitness":7.007,"avg_fitness":7.008},{"generation":85,"best_fitness":7.007,"avg_fitness":7.072},{"generation":86,"best_fitness":7.007,"avg_fitness":7.03},{"generation":87,"best_fitness":7.007,"avg_fitness":7.031}]},"recommendations":[{"code":"MIN_STATIONS_REACHED","severity":"info","station":null,"message":"The solution uses 7 operators, the theoretical minimum for this cycle time.","triggered_by":"num_stations=7, min_stations=7"},{"code":"WELL_BALANCED","severity":"info","station":null,"message":"Line efficiency is 91.5%, which is well balanced.","triggered_by":"efficiency=0.9151"}]},"input":{"note":"NOT returned by the API today. Needed for the After column and for dependency lines.","tasks":[{"name":"1","time":255,"predecessors":[]},{"name":"2","time":470,"predecessors":[]},{"name":"3","time":279,"predecessors":[]},{"name":"4","time":413,"predecessors":[]},{"name":"5","time":73,"predecessors":["4"]},{"name":"6","time":169,"predecessors":["1"]},{"name":"7","time":250,"predecessors":["2"]},{"name":"8","time":231,"predecessors":["3"]},{"name":"9","time":95,"predecessors":["4"]},{"name":"10","time":200,"predecessors":["4"]},{"name":"11","time":197,"predecessors":["5"]},{"name":"12","time":75,"predecessors":["6","7"]},{"name":"13","time":315,"predecessors":["8"]},{"name":"14","time":260,"predecessors":["9"]},{"name":"15","time":99,"predecessors":["10"]},{"name":"16","time":595,"predecessors":["11"]},{"name":"17","time":76,"predecessors":["14"]},{"name":"18","time":250,"predecessors":["13"]},{"name":"19","time":246,"predecessors":["18"]},{"name":"20","time":218,"predecessors":["16"]}]}},"50":{"run_id":"d67a53da-5200-4968-ace7-2c7a9b388f4a","status":"succeeded","title":"50-task benchmark line","result":{"instance":{"task_count":50,"total_work_content":23067,"cycle_time":867,"min_stations":27},"solution":{"num_stations":31,"stations":[{"index":1,"tasks":[{"name":"13","time":346,"side":"back"},{"name":"33","time":513,"side":"back"}],"load":859,"idle":8,"utilization":0.9908},{"index":2,"tasks":[{"name":"26","time":498,"side":"back"},{"name":"48","time":361,"side":"back"}],"load":859,"idle":8,"utilization":0.9908},{"index":3,"tasks":[{"name":"3","time":407,"side":"front"},{"name":"25","time":371,"side":"back"}],"load":778,"idle":89,"utilization":0.8973},{"index":4,"tasks":[{"name":"9","time":448,"side":"front"},{"name":"47","time":410,"side":"back"}],"load":858,"idle":9,"utilization":0.9896},{"index":5,"tasks":[{"name":"43","time":399,"side":"back"},{"name":"49","time":455,"side":"back"}],"load":854,"idle":13,"utilization":0.985},{"index":6,"tasks":[{"name":"6","time":384,"side":"front"},{"name":"44","time":460,"side":"back"}],"load":844,"idle":23,"utilization":0.9735},{"index":7,"tasks":[{"name":"39","time":511,"side":"back"},{"name":"50","time":328,"side":"back"}],"load":839,"idle":28,"utilization":0.9677},{"index":8,"tasks":[{"name":"2","time":263,"side":"front"},{"name":"12","time":568,"side":"back"}],"load":831,"idle":36,"utilization":0.9585},{"index":9,"tasks":[{"name":"28","time":367,"side":"back"},{"name":"34","time":464,"side":"back"}],"load":831,"idle":36,"utilization":0.9585},{"index":10,"tasks":[{"name":"7","time":405,"side":"front"},{"name":"17","time":420,"side":"front"}],"load":825,"idle":42,"utilization":0.9516},{"index":11,"tasks":[{"name":"8","time":308,"side":"front"},{"name":"24","time":514,"side":"front"}],"load":822,"idle":45,"utilization":0.9481},{"index":12,"tasks":[{"name":"19","time":385,"side":"front"},{"name":"46","time":418,"side":"back"}],"load":803,"idle":64,"utilization":0.9262},{"index":13,"tasks":[{"name":"18","time":365,"side":"front"},{"name":"32","time":458,"side":"back"}],"load":823,"idle":44,"utilization":0.9493},{"index":14,"tasks":[{"name":"1","time":442,"side":"front"},{"name":"41","time":398,"side":"back"}],"load":840,"idle":27,"utilization":0.9689},{"index":15,"tasks":[{"name":"10","time":240,"side":"front"},{"name":"40","time":573,"side":"back"}],"load":813,"idle":54,"utilization":0.9377},{"index":16,"tasks":[{"name":"42","time":609,"side":"back"}],"load":609,"idle":258,"utilization":0.7024},{"index":17,"tasks":[{"name":"11","time":445,"side":"front"},{"name":"36","time":376,"side":"back"}],"load":821,"idle":46,"utilization":0.9469},{"index":18,"tasks":[{"name":"20","time":573,"side":"front"}],"load":573,"idle":294,"utilization":0.6609},{"index":19,"tasks":[{"name":"27","time":421,"side":"front"},{"name":"35","time":373,"side":"back"}],"load":794,"idle":73,"utilization":0.9158},{"index":20,"tasks":[{"name":"15","time":520,"side":"front"},{"name":"23","time":301,"side":"back"}],"load":821,"idle":46,"utilization":0.9469},{"index":21,"tasks":[{"name":"22","time":406,"side":"front"},{"name":"30","time":384,"side":"front"}],"load":790,"idle":77,"utilization":0.9112},{"index":22,"tasks":[{"name":"16","time":630,"side":"back"}],"load":630,"idle":237,"utilization":0.7266},{"index":23,"tasks":[{"name":"5","time":693,"side":"front"}],"load":693,"idle":174,"utilization":0.7993},{"index":24,"tasks":[{"name":"31","time":658,"side":"back"}],"load":658,"idle":209,"utilization":0.7589},{"index":25,"tasks":[{"name":"14","time":620,"side":"front"}],"load":620,"idle":247,"utilization":0.7151},{"index":26,"tasks":[{"name":"37","time":646,"side":"back"}],"load":646,"idle":221,"utilization":0.7451},{"index":27,"tasks":[{"name":"29","time":604,"side":"front"}],"load":604,"idle":263,"utilization":0.6967},{"index":28,"tasks":[{"name":"21","time":594,"side":"front"}],"load":594,"idle":273,"utilization":0.6851},{"index":29,"tasks":[{"name":"45","time":588,"side":"back"}],"load":588,"idle":279,"utilization":0.6782},{"index":30,"tasks":[{"name":"4","time":575,"side":"front"}],"load":575,"idle":292,"utilization":0.6632},{"index":31,"tasks":[{"name":"38","time":572,"side":"front"}],"load":572,"idle":295,"utilization":0.6597}]},"metrics":{"efficiency":0.8582,"balance_delay":0.1418,"total_idle_time":3810,"smoothness_index":876.92,"idle_time_variation":163.43,"gap_to_minimum":0.1481},"ga":{"generations_run":54,"stop_reason":"stagnation","convergence":[{"generation":0,"best_fitness":31.035,"avg_fitness":33.502},{"generation":1,"best_fitness":31.035,"avg_fitness":32.981},{"generation":2,"best_fitness":31.034,"avg_fitness":32.439},{"generation":3,"best_fitness":31.034,"avg_fitness":32.178},{"generation":4,"best_fitness":31.034,"avg_fitness":31.857},{"generation":5,"best_fitness":31.034,"avg_fitness":31.336},{"generation":6,"best_fitness":31.034,"avg_fitness":31.416},{"generation":7,"best_fitness":31.034,"avg_fitness":31.537},{"generation":8,"best_fitness":31.034,"avg_fitness":31.597},{"generation":9,"best_fitness":31.034,"avg_fitness":31.617},{"generation":10,"best_fitness":31.034,"avg_fitness":31.476},{"generation":11,"best_fitness":31.034,"avg_fitness":31.516},{"generation":12,"best_fitness":31.034,"avg_fitness":31.576},{"generation":13,"best_fitness":31.033,"avg_fitness":31.556},{"generation":14,"best_fitness":31.033,"avg_fitness":31.837},{"generation":15,"best_fitness":31.033,"avg_fitness":31.657},{"generation":16,"best_fitness":31.033,"avg_fitness":31.576},{"generation":17,"best_fitness":31.033,"avg_fitness":31.375},{"generation":18,"best_fitness":31.033,"avg_fitness":31.255},{"generation":19,"best_fitness":31.033,"avg_fitness":31.114},{"generation":20,"best_fitness":31.033,"avg_fitness":31.315},{"generation":21,"best_fitness":31.033,"avg_fitness":31.275},{"generation":22,"best_fitness":31.033,"avg_fitness":31.395},{"generation":23,"best_fitness":31.033,"avg_fitness":31.395},{"generation":24,"best_fitness":31.033,"avg_fitness":31.214},{"generation":25,"best_fitness":31.033,"avg_fitness":31.234},{"generation":26,"best_fitness":31.033,"avg_fitness":31.234},{"generation":27,"best_fitness":31.033,"avg_fitness":31.214},{"generation":28,"best_fitness":31.033,"avg_fitness":31.254},{"generation":29,"best_fitness":31.033,"avg_fitness":31.354},{"generation":30,"best_fitness":31.033,"avg_fitness":31.234},{"generation":31,"best_fitness":31.033,"avg_fitness":31.153},{"generation":32,"best_fitness":31.033,"avg_fitness":31.173},{"generation":33,"best_fitness":31.033,"avg_fitness":31.173},{"generation":34,"best_fitness":31.033,"avg_fitness":31.133},{"generation":35,"best_fitness":31.033,"avg_fitness":31.113},{"generation":36,"best_fitness":31.033,"avg_fitness":31.234},{"generation":37,"best_fitness":31.033,"avg_fitness":31.113},{"generation":38,"best_fitness":31.033,"avg_fitness":31.073},{"generation":39,"best_fitness":31.033,"avg_fitness":31.213},{"generation":40,"best_fitness":31.033,"avg_fitness":31.133},{"generation":41,"best_fitness":31.033,"avg_fitness":31.213},{"generation":42,"best_fitness":31.033,"avg_fitness":31.153},{"generation":43,"best_fitness":31.033,"avg_fitness":31.113},{"generation":44,"best_fitness":31.033,"avg_fitness":31.053},{"generation":45,"best_fitness":31.033,"avg_fitness":31.173},{"generation":46,"best_fitness":31.033,"avg_fitness":31.073},{"generation":47,"best_fitness":31.033,"avg_fitness":31.093},{"generation":48,"best_fitness":31.033,"avg_fitness":31.133},{"generation":49,"best_fitness":31.033,"avg_fitness":31.173},{"generation":50,"best_fitness":31.033,"avg_fitness":31.173},{"generation":51,"best_fitness":31.033,"avg_fitness":31.113},{"generation":52,"best_fitness":31.033,"avg_fitness":31.073},{"generation":53,"best_fitness":31.033,"avg_fitness":31.254},{"generation":54,"best_fitness":31.033,"avg_fitness":31.173}]},"recommendations":[]},"input":{"note":"NOT returned by the API today. Needed for the After column and for dependency lines.","tasks":[{"name":"1","time":442,"predecessors":[]},{"name":"2","time":263,"predecessors":[]},{"name":"3","time":407,"predecessors":[]},{"name":"4","time":575,"predecessors":[]},{"name":"5","time":693,"predecessors":["1"]},{"name":"6","time":384,"predecessors":["3"]},{"name":"7","time":405,"predecessors":["2"]},{"name":"8","time":308,"predecessors":["3"]},{"name":"9","time":448,"predecessors":["3"]},{"name":"10","time":240,"predecessors":["3"]},{"name":"11","time":445,"predecessors":["3"]},{"name":"12","time":568,"predecessors":["4"]},{"name":"13","time":346,"predecessors":["4"]},{"name":"14","time":620,"predecessors":["8"]},{"name":"15","time":520,"predecessors":["6"]},{"name":"16","time":630,"predecessors":["5"]},{"name":"17","time":420,"predecessors":["7"]},{"name":"18","time":365,"predecessors":["8"]},{"name":"19","time":385,"predecessors":["8"]},{"name":"20","time":573,"predecessors":["8","11"]},{"name":"21","time":594,"predecessors":["14"]},{"name":"22","time":406,"predecessors":["15"]},{"name":"23","time":301,"predecessors":["16"]},{"name":"24","time":514,"predecessors":["17"]},{"name":"25","time":371,"predecessors":["18"]},{"name":"26","time":498,"predecessors":["4","19"]},{"name":"27","time":421,"predecessors":["20"]},{"name":"28","time":367,"predecessors":["19"]},{"name":"29","time":604,"predecessors":["19"]},{"name":"30","time":384,"predecessors":["22"]},{"name":"31","time":658,"predecessors":["21"]},{"name":"32","time":458,"predecessors":["23","24","27","29"]},{"name":"33","time":513,"predecessors":["11","25"]},{"name":"34","time":464,"predecessors":["27"]},{"name":"35","time":373,"predecessors":["19","27"]},{"name":"36","time":376,"predecessors":["10","27"]},{"name":"37","time":646,"predecessors":["29"]},{"name":"38","time":572,"predecessors":["30"]},{"name":"39","time":511,"predecessors":["32"]},{"name":"40","time":573,"predecessors":["31"]},{"name":"41","time":398,"predecessors":["4","35"]},{"name":"42","time":609,"predecessors":["35","36"]},{"name":"43","time":399,"predecessors":["28","34"]},{"name":"44","time":460,"predecessors":["39"]},{"name":"45","time":588,"predecessors":["4","27","38"]},{"name":"46","time":418,"predecessors":["40"]},{"name":"47","time":410,"predecessors":["9","43"]},{"name":"48","time":361,"predecessors":["42","44"]},{"name":"49","time":455,"predecessors":["10","46"]},{"name":"50","time":328,"predecessors":["12","34","45"]}]}}};
+const $ = (s) => document.querySelector(s), NS = 'http://www.w3.org/2000/svg', svg = $('#svg');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const el = (n, a = {}, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
+let run, scene, picked = null, flowing = false, raf = 0;
+
+function shape(s) {
+  const st = `stroke:${s.stroke};stroke-width:${s.sw ?? 1.5};stroke-linejoin:round`;
+  return s.type === 'poly' ? el('polygon', { points: s.points.map((p) => p.map((v) => v.toFixed(1)).join()).join(' '), fill: s.fill === 'hatch' ? 'url(#hatch)' : s.fill, style: s.sw === 0 ? '' : st })
+    : el('path', { d: `M${s.a}L${s.b}`, fill: 'none', style: st });
+}
+const text = (l) => el('text', { x: l.x, y: l.y, 'text-anchor': 'middle', 'dominant-baseline': 'central', style: `font:${l.font === 'serif' ? 600 : 700} ${l.size}px var(--${l.font});fill:${l.color ?? INK};pointer-events:none` }, l.text);
+
+function draw(n) {
+  run = DATA[n]; scene = buildScene(run.result); picked = null;
+  $('#title').textContent = run.title; svg.setAttribute('viewBox', `0 0 ${scene.width} ${scene.height}`); svg.replaceChildren();
+  const defs = el('defs'), p = el('pattern', { id: 'hatch', width: 7, height: 7, patternUnits: 'userSpaceOnUse' }); p.append(el('path', { d: 'M0 3.5H7', stroke: HATCH, 'stroke-width': 2.2 })); defs.append(p); svg.append(defs);
+  const g = el('g', { id: 'ground' }); scene.ground.forEach((s) => g.append(shape(s))); svg.append(g);
+  scene.reach.forEach((r) => svg.append(el('path', { d: `M${r.a}L${r.b}`, class: 'reach', 'data-owner': r.operator, 'data-part': 1, stroke: INK, 'stroke-width': 1.9, 'stroke-dasharray': '6 5', fill: 'none' })));
+  svg.append(el('g', { id: 'parts' }));
+  scene.objects.forEach((o) => {
+    const k = el('g', { 'data-part': 1, 'data-owner': o.operator, tabindex: 0, role: 'button' });
+    if (o.kind === 'stack') { k.dataset.stack = o.station; k.dataset.tasks = o.tasks.join(); k.setAttribute('aria-label', `Station ${o.station}, tasks ${o.tasks.join(', ')}, operator ${o.operator}`); o.shapes.forEach((s) => k.append(shape(s))); o.labels.forEach((l) => k.append(text(l))); }
+    else {
+      k.dataset.op = o.operator; k.setAttribute('aria-label', `Operator ${o.operator}, ${Math.round(o.utilization * 100)} percent loaded`);
+      const f = o.light ? PAPER : INK, i = el('g', { transform: `translate(${o.at}) scale(${o.scale})` });
+      i.innerHTML = `<ellipse rx="28" ry="13" fill="${PAPER}" stroke="${INK}" stroke-width="1.7"/><path d="M-20 0v-32a20 20 0 0 1 40 0v32a20 9 0 0 1-40 0z" fill="${f}" stroke="${INK}" stroke-width="2"/><circle cy="-58" r="13" fill="${PAPER}" stroke="${INK}" stroke-width="2"/><path d="M-18 -61h36M-13.5 -61a13.5 13.5 0 0 1 27 0z" fill="${f}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+      k.append(i, text({ x: o.at[0], y: o.at[1] - 20 * o.scale, text: o.operator, size: Math.max(10.5, 14 * o.scale), font: 'mono', color: o.light ? INK : PAPER }));
+    }
+    svg.append(k);
+  });
+  scene.labels.forEach((l) => { const t = text(l); t.dataset.part = 1; t.dataset.owner = l.operator; svg.append(t); });
+  const hand = (t, x, y, a) => svg.append(el('text', { x, y, 'text-anchor': a, style: 'font:700 30px var(--hand)', fill: RED }, t)), arrow = (a, b) => { const an = Math.atan2(b[1] - a[1] + 9, b[0] - a[0]); svg.append(el('path', { d: `M${a}Q${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2 - 9} ${b}M${b[0] - 14 * Math.cos(an - .5)} ${b[1] - 14 * Math.sin(an - .5)}L${b}L${b[0] - 14 * Math.cos(an + .5)} ${b[1] - 14 * Math.sin(an + .5)}`, fill: 'none', stroke: RED, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })); };
+  const [ix, iy] = scene.partsIn, [ox, oy] = scene.partsOut; arrow([ix - 58, iy - 28], [ix, iy]); hand('Parts in', Math.max(0, ix - 112), iy - 42, 'start'); arrow([ox, oy], [ox - 56, oy - 28]); hand('Parts out', ox - 64, oy - 24, 'end');
+  svg.append(el('g', { id: 'deps' }));
+  const { instance: I, solution: S, metrics: M } = run.result; $('#nl').innerHTML = `operators<br>minimum ${I.min_stations}<br>${scene.stations.length} workstations`;
+  const gap = S.num_stations - I.min_stations; $('#stamp').textContent = gap ? `${gap} above minimum` : 'Minimum reached'; $('#stamp').className = 'stamp' + (gap ? ' calm' : '');
+  $('#load').innerHTML = S.stations.map((o) => `<div class="row" data-part="1" data-owner="W${o.index}"><b>W${o.index}</b><i><u style="width:${o.utilization * 100}%"></u></i><span>${Math.round(o.utilization * 100)}%</span></div>`).join('');
+  numbers(1); detail(); document.querySelectorAll('[data-run]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.run === String(n)));
+}
+const numbers = (t) => { const { solution: S, metrics: M } = run.result; $('#n').textContent = Math.round(S.num_stations * t); $('#e').textContent = (M.efficiency * 100 * t).toFixed(1) + '%'; };
+
+/* ---- selection: one state, every view reads it */
+function select(next) {
+  picked = next; const task = next?.task, owner = next?.operator, deps = $('#deps'); deps.replaceChildren();
+  const info = run.input.tasks.find((t) => t.name === task), before = info?.predecessors ?? [], after = task ? run.input.tasks.filter((t) => t.predecessors.includes(task)).map((t) => t.name) : [];
+  const keep = new Set([task, ...before, ...after]);
+  document.querySelectorAll('[data-part]').forEach((e) => { const mine = !next || (task ? (e.dataset.tasks ? e.dataset.tasks.split(',').some((t) => keep.has(t)) : e.dataset.owner === owner) : e.dataset.owner === owner); e.classList.toggle('dim', !mine); });
+  if (task) { const at = (n) => scene.stations.find((s) => s.tasks.some((t) => t.name === n)), pos = (n) => { const o = scene.objects.find((x) => x.kind === 'stack' && x.tasks.includes(n)); return o.labels.find((l) => l.text === n); };
+    const arc = (a, b) => { const p = pos(a), q = pos(b), d = el('path', { class: 'dep', d: `M${p.x} ${p.y}Q${(p.x + q.x) / 2} ${Math.min(p.y, q.y) - 70} ${q.x} ${q.y}` }); deps.append(d); if (!calm.matches) { const L = d.getTotalLength(); d.animate([{ strokeDasharray: `${L} ${L}`, strokeDashoffset: L }, { strokeDasharray: `${L} ${L}`, strokeDashoffset: 0 }], { duration: 420, easing: 'cubic-bezier(.3,0,.2,1)' }); } };
+    before.forEach((b) => arc(b, task)); after.forEach((a) => arc(task, a)); void at; }
+  detail(before, after);
+}
+function detail(before = [], after = []) {
+  const d = $('#detail'); if (!picked) { d.innerHTML = '<b class="t">Nothing selected</b>Pick an operator or a task to see its work.'; return; }
+  const o = run.result.solution.stations.find((s) => 'W' + s.index === picked.operator), C = run.result.instance.cycle_time, st = scene.stations.filter((s) => s.operator === picked.operator);
+  if (picked.task) { const t = o.tasks.find((x) => x.name === picked.task), s = st.find((x) => x.tasks.some((y) => y.name === t.name)); d.innerHTML = `<b class="t">Task ${t.name}</b>${t.time} min at ${s.id}, operator ${picked.operator}<br>after: ${before.join(', ') || 'none'}<br>before: ${after.join(', ') || 'none'}`; }
+  else d.innerHTML = `<b class="t">Operator ${picked.operator}</b>${st.map((s) => `${s.id}: ${s.tasks.map((t) => t.name).join(', ')}`).join('<br>')}<br>${o.load} of ${C} min, ${o.idle} min free`;
+}
+document.addEventListener('click', (e) => { const row = e.target.closest('.row'), op = e.target.closest('[data-op]'), sk = e.target.closest('[data-stack]');
+  if (row) return select(picked?.operator === row.dataset.owner && !picked.task ? null : { operator: row.dataset.owner }); if (op) return select({ operator: op.dataset.op });
+  if (sk) { const T = sk.dataset.tasks.split(','); let t = T[0]; if (T.length > 1) { const r = [...sk.querySelectorAll('text')].map((x) => [x.textContent, Math.abs(x.getBoundingClientRect().top + 8 - e.clientY)]).sort((a, b) => a[1] - b[1]); t = r[0][0]; } return select({ operator: sk.dataset.owner, task: t }); }
+  if (e.target.closest('#ground')) select(null); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') select(null); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[data-stack],g[data-op]')) { e.preventDefault(); e.target.dataset.op ? select({ operator: e.target.dataset.op }) : select({ operator: e.target.dataset.owner, task: e.target.dataset.tasks.split(',')[0] }); } });
+
+/* ---- build the line: stations fill in the order a part meets them, about 2 s whatever the size */
+function build() {
+  select(null); if (calm.matches) return numbers(1);
+  const order = scene.stations.map((s) => s.id), gap = Math.min(150, 1500 / order.length), end = gap * order.length + 420;
+  svg.querySelectorAll('[data-stack]').forEach((k) => { const i = order.indexOf(k.dataset.stack), many = [...svg.querySelectorAll(`[data-stack="${k.dataset.stack}"]`)].indexOf(k); k.animate([{ transform: 'translateY(-90px)', opacity: 0 }, { transform: 'translateY(-60px)', opacity: 1, offset: .25 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: i * gap + many * 70, easing: 'cubic-bezier(.3,1.35,.5,1)', fill: 'backwards' }); });
+  svg.querySelectorAll('[data-op]').forEach((k) => { const i = Math.min(...scene.stations.map((s, j) => (s.operator === k.dataset.op ? j : 1e9))); k.animate([{ transform: 'translate(-14px,-7px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: i * gap + 120, easing: 'ease-out', fill: 'backwards' }); });
+  svg.querySelectorAll('.reach').forEach((k) => k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: end - 200, fill: 'backwards' }));
+  document.querySelectorAll('.row u').forEach((u, i) => u.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 520, delay: Math.min(i * 45, 900), easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+  $('.eff b').style.setProperty('--mk', '0%'); $('#stamp').animate([{ opacity: 0, transform: 'rotate(-10deg) scale(1.9)' }, { opacity: 1, transform: 'rotate(-3deg) scale(.96)', offset: .7 }, { opacity: 1, transform: 'rotate(-4deg)' }], { duration: 300, delay: end, easing: 'ease-in', fill: 'backwards' });
+  const t0 = performance.now(), tick = (t) => { const p = Math.min(1, (t - t0) / end), v = 1 - (1 - p) ** 3; numbers(v); if (p < 1) requestAnimationFrame(tick); else { numbers(1); $('.eff b').style.setProperty('--mk', '100%'); } }; requestAnimationFrame(tick);
+}
+/* ---- run the line: parts ride the conveyor, behind the stacks, and stop when the tab or the switch is off */
+function flow(on) {
+  flowing = on; $('#flow').setAttribute('aria-pressed', on); cancelAnimationFrame(raf); const G = $('#parts'); G.replaceChildren(); if (!on) return;
+  const P = scene.partPath, seg = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), L = seg.reduce((a, b) => a + b, 0), at = (d) => { let i = 0; while (i < seg.length - 1 && d > seg[i]) d -= seg[i++]; const k = d / seg[i]; return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; };
+  const u = scene.unit * .26, n = Math.max(3, Math.round(L / 230)); for (let i = 0; i < n; i++) { const g = el('g'); g.innerHTML = `<path d="M0 ${-u * 1.5}l${u} ${u / 2}l${-u} ${u / 2}l${-u} ${-u / 2}z" fill="#FFF"/><path d="M${-u} ${-u}l${u} ${u / 2}v${u}l${-u} ${-u / 2}z" fill="${MARKER}"/><path d="M${u} ${-u}l${-u} ${u / 2}v${u}l${u} ${-u / 2}z" fill="${INK}"/><path d="M0 ${-u * 1.5}l${u} ${u / 2}v${u}l${-u} ${u / 2}l${-u} ${-u / 2}v${-u}z" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`; G.append(g); }
+  if (calm.matches) { [...G.children].forEach((g, i) => g.setAttribute('transform', `translate(${at((i + .5) / n * L)})`)); return; }
+  const t0 = performance.now(), go = (t) => { const s = (t - t0) / 1000 * 62; [...G.children].forEach((g, i) => { const d = (s + i / n * L) % L; g.setAttribute('transform', `translate(${at(d)})`); g.setAttribute('opacity', Math.min(1, d / 40, (L - d) / 40)); }); raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go);
+}
+document.querySelectorAll('[data-run]').forEach((b) => b.addEventListener('click', () => { const f = flowing; flow(false); draw(b.dataset.run); build(); if (f) flow(true); }));
+$('#build').addEventListener('click', build); $('#flow').addEventListener('click', () => flow(!flowing));
+draw(6); build();
+</script></body></html>

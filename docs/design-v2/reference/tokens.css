@@ -1,0 +1,28 @@
+/* U-Line Balancer design tokens. Paper, navy ink, one yellow, one red. */
+:root {
+  --ink: #1D2B4A;          /* text, lines, filled buttons, dark side of every block */
+  --ink-muted: #4F5A74;    /* secondary text */
+  --paper: #FAF6EA;        /* the page */
+  --card: #FFFDF6;         /* receipts, boxes, inputs */
+  --folder: #EFE8D7;       /* the folder around the page */
+  --tab: #E1D8C2;          /* tabs that are not active */
+  --desk: #DDD5C1;         /* behind the folder */
+  --floor: #F2EBD8;        /* factory floor in the drawing */
+  --floor-edge: #EFE8D3;
+  --hatch: #CFC6AC;        /* conveyor stripes, table rules */
+  --rule: #CFC6AC;
+  --idle: #8C8874;         /* hatch for idle time */
+  --marker: #F7D774;       /* ONLY the efficiency number (and parts on the conveyor) */
+  --red: #B8371F;          /* ONLY handwriting, cycle limit, seal when minimum is reached, warnings, dependency lines */
+
+  --font-serif: 'Newsreader', Georgia, serif;             /* titles, body text, task names, big numbers */
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace; /* labels, tabs, buttons, table values */
+  --font-hand: 'Caveat', 'Segoe Print', cursive;          /* handwriting, fixed words only */
+
+  --radius-box: 9px; --radius-control: 8px; --radius-station: 7px; --radius-folder: 20px; --radius-paper: 14px;
+  --line: 1.5px solid var(--ink);
+
+  --ease-out: cubic-bezier(.2,.8,.2,1);     /* things that arrive */
+  --ease-drop: cubic-bezier(.3,1.35,.5,1);  /* a stack landing */
+  --t-press: 120ms; --t-select: 220ms; --t-panel: 320ms; --t-build: 2000ms;
+}

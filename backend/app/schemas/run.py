@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -36,6 +36,9 @@ class RunStatus(BaseModel):
     finished_at: datetime | None
     progress: RunProgress | None
     error: RunError | None
+    # The request as it was saved (a ProblemInput dump). A plain dict on purpose: an old input is never re-checked
+    # against today's limits, so a run saved under older rules still opens (as StoredGASettings does for results).
+    input: dict[str, Any]
     result: RunResult | None
 
 
