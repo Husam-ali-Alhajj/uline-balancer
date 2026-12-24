@@ -73,7 +73,9 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
   useLayoutEffect(() => {
     const measure = () => {
       const of = (el) => (el ? { w: el.offsetWidth, h: el.offsetHeight } : undefined);
-      setSize({ width: fixedWidth || Math.floor(frame.current.clientWidth), head: of(headRef.current), corner: of(cornerRef.current), foot: of(footRef.current) });
+      const next = { width: fixedWidth || Math.floor(frame.current.clientWidth), head: of(headRef.current), corner: of(cornerRef.current), foot: of(footRef.current) };
+      // The observer also reports once at the start: the same size must not draw the line a second time.
+      setSize((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
