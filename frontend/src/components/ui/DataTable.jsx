@@ -7,8 +7,8 @@ export function DataTable({ columns, children, ...rest }) {
     <table className="ui-table" {...rest}>
       <thead>
         <tr>
-          {columns.map(({ label, className }) => (
-            <th key={label} scope="col" className={className}>
+          {columns.map(({ label, className }, i) => (
+            <th key={i} scope="col" className={className}>
               {label}
             </th>
           ))}

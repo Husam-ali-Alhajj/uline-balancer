@@ -1,33 +1,25 @@
-// The inline delete confirmation (no browser dialog), used by a History row:
+import Button from "./ui/Button.jsx";
+
+// The inline delete confirmation (no browser dialog), on a History row and on the result page:
 // "Delete this run?" Delete / Cancel, or the server's message (404, 409) with Close.
 export default function DeleteConfirm({ deleting, error, onDelete, onCancel }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-3 text-[14px]" data-testid="delete-confirm">
+    <span className="inline-flex flex-wrap items-center gap-3 font-serif text-[17px] leading-6" data-testid="delete-confirm">
       {error ? (
         <span role="alert" className="font-semibold text-pencil">
           {error.message ?? "The run could not be deleted."}
         </span>
       ) : (
-        <span className="font-medium">Delete this run?</span>
+        <>
+          <span className="font-semibold">Delete this run?</span>
+          <Button variant="danger" disabled={deleting} onClick={onDelete}>
+            {deleting ? "Deleting..." : "Delete"}
+          </Button>
+        </>
       )}
-      {!error && (
-        <button
-          type="button"
-          disabled={deleting}
-          onClick={onDelete}
-          className="btn h-[34px] rounded-[5px] border border-bad bg-bad px-3 text-[14px] font-medium text-white disabled:opacity-50"
-        >
-          {deleting ? "Deleting..." : "Delete"}
-        </button>
-      )}
-      <button
-        type="button"
-        disabled={deleting}
-        onClick={onCancel}
-        className="btn h-[34px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[14px] font-medium disabled:opacity-50"
-      >
+      <Button disabled={deleting} onClick={onCancel}>
         {error ? "Close" : "Cancel"}
-      </button>
+      </Button>
     </span>
   );
 }

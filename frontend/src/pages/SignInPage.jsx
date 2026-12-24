@@ -3,9 +3,11 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { signIn } from "../api/auth.js";
 import { useAuth } from "../auth/useAuth.js";
 import { useCountdown } from "../hooks/useCountdown.js";
+import ExampleLine from "../components/line/ExampleLine.jsx";
 import Button from "../components/ui/Button.jsx";
+import { Field, TextInput } from "../components/ui/Field.jsx";
 import Message from "../components/ui/Message.jsx";
-import logoFull from "../assets/logo/logo-full.svg";
+import { PageTitle } from "../components/ui/Section.jsx";
 
 // Our API's sign-in errors in words (contracts/README.md): [what happened, what to do]. Anything else gets a general message.
 function describeError(error) {
@@ -53,13 +55,12 @@ export default function SignInPage() {
 
   if (!enabled) {
     return (
-      <main className="space-y-2">
-        <img src={logoFull} alt="U-Line Balancer" className="mb-4 h-14 w-auto" />
-        <h1 className="page-title">Sign in</h1>
-        <Message title="Sign-in is not available here" className="max-w-2xl" actions={<Button variant="primary" to="/balance">Balance a line</Button>}>
+      <Page>
+        <PageTitle>Sign in</PageTitle>
+        <Message title="Sign-in is not available here" className="mt-6" compact actions={<Button variant="primary" to="/balance">Balance a line</Button>}>
           You can use the app as a guest. Guest runs are not saved.
         </Message>
-      </main>
+      </Page>
     );
   }
   if (ready && user && !busy) return <Navigate to={from} replace />;
@@ -79,40 +80,27 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="max-w-md space-y-5">
-      <img src={logoFull} alt="U-Line Balancer" className="h-14 w-auto" />
-      <div>
-        <h1 className="page-title">Sign in</h1>
-        <p className="mt-1.5 text-sm text-text-2">Save your runs and see them in History.</p>
-      </div>
+    <Page>
+      <PageTitle sub="Save your runs and see them in History.">Sign in</PageTitle>
       {notice && (
-        <Message title="Your session ended" compact data-testid="session-ended">
+        <Message title="Your session ended" compact className="mt-5" data-testid="session-ended">
           Sign in again to go back to the page you were on.
         </Message>
       )}
-      <form onSubmit={submit} className="card space-y-4 rounded-lg border border-border bg-white p-6">
-        <label className="block space-y-1 text-sm font-medium">
-          <span>Email</span>
-          <input
-            className="input"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className="block space-y-1 text-sm font-medium">
-          <span>Password</span>
-          <input
-            className="input"
+      <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
+        <Field id="email" label="Email">
+          <TextInput id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field id="password" label="Password">
+          <TextInput
+            id="password"
             type="password"
             autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-        </label>
+        </Field>
         {waitSeconds > 0 ? (
           <Message title="Too many sign-in attempts" compact data-testid="sign-in-wait">
             <span aria-live="off">
@@ -126,14 +114,20 @@ export default function SignInPage() {
             </Message>
           )
         )}
-        <button
-          type="submit"
-          disabled={busy || waitSeconds > 0}
-          className="btn h-10 rounded bg-teal px-3.5 text-sm font-medium text-white disabled:opacity-50"
-        >
+        <Button type="submit" variant="primary" disabled={busy || waitSeconds > 0} className="mt-1 min-h-[50px] w-full">
           {busy ? "Signing in..." : "Sign in"}
-        </button>
+        </Button>
       </form>
+    </Page>
+  );
+}
+
+// The example line on the left, the form on the right (docs/design-v2/screens/13-sign-in).
+function Page({ children }) {
+  return (
+    <main className="grid grid-cols-[minmax(0,1.25fr)_420px] items-center gap-[70px] pb-10 pt-5">
+      <ExampleLine />
+      <div>{children}</div>
     </main>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDeleteRun, useHasHistory } from "../../hooks/useRunList.js";
+import DeleteConfirm from "../DeleteConfirm.jsx";
 import Button from "../ui/Button.jsx";
 
 export const RUN_DELETED_NOTICE = "Run deleted";
@@ -33,22 +34,6 @@ export default function DeleteRunButton({ runId }) {
     remove.reset();
   };
   return (
-    <span className="inline-flex flex-wrap items-center gap-3 text-[17px]" data-testid="delete-confirm">
-      {remove.isError ? (
-        <span role="alert" className="font-semibold text-pencil">
-          {remove.error?.message ?? "The run could not be deleted."}
-        </span>
-      ) : (
-        <>
-          <span className="font-semibold">Delete this run?</span>
-          <Button variant="danger" disabled={deleting} onClick={deleteRun}>
-            {deleting ? "Deleting..." : "Delete"}
-          </Button>
-        </>
-      )}
-      <Button disabled={deleting} onClick={cancel}>
-        {remove.isError ? "Close" : "Cancel"}
-      </Button>
-    </span>
+    <DeleteConfirm deleting={deleting} error={remove.isError ? remove.error : null} onDelete={deleteRun} onCancel={cancel} />
   );
 }

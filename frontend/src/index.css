@@ -8,7 +8,7 @@
     scroll-padding-top: 84px;
   }
   body {
-    @apply bg-desk font-serif text-text antialiased;
+    @apply bg-desk font-serif text-ink antialiased;
   }
   /* Visible red focus ring for keyboard users. */
   :focus-visible {
@@ -243,6 +243,7 @@
 /* The report keeps IBM Plex until it is rebuilt: its page breaks are measured with it. */
 .report {
   page: report;
+  color: #19272f;
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   /* Colours and backgrounds print as on screen (navy boxes, hatching, the summary). Inherited by everything. */
   print-color-adjust: exact;

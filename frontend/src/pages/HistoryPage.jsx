@@ -1,17 +1,29 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth.js";
 import RunRow from "../components/history/RunRow.jsx";
 import { useHasHistory, useRunList } from "../hooks/useRunList.js";
 import ListProblem from "../components/ListProblem.jsx";
 import Button from "../components/ui/Button.jsx";
+import { DataTable } from "../components/ui/DataTable.jsx";
 import Message from "../components/ui/Message.jsx";
+import { PageTitle } from "../components/ui/Section.jsx";
 import { EmptyState, Loading } from "../components/ui/States.jsx";
+import { savedRunsLabel } from "../lib/dashboard.js";
 
-// The History page (docs/design/History.dc.html): the signed-in user's runs from GET /runs, newest first.
+// The History page (docs/design-v2/screens/10-history): the signed-in user's runs from GET /runs, newest first.
 // The backend sends at most 50 runs and no total, so the pager is client-side and shows "50+" for a full list.
 const PAGE_SIZE = 10;
-const LIST_LIMIT = 50; // the backend's limit (app/services/run_service.py, list_runs)
+// The Run column has room to spare: Sprint 8 puts a 36 px column with the Compare tick boxes in front of it.
+const HEADERS = [
+  { label: "Run", className: "w-[36%]" },
+  { label: "Tasks", className: "w-[8%]" },
+  { label: "Operators", className: "w-[11%]" },
+  { label: "Efficiency", className: "w-[11%]" },
+  { label: "When", className: "w-[15%]" },
+  { label: "Status", className: "w-[12%]" },
+  { label: <span className="sr-only">Actions</span>, className: "w-[7%]" },
+];
 
 export default function HistoryPage() {
   const { ready } = useAuth();
@@ -25,29 +37,23 @@ export default function HistoryPage() {
     if (location.state?.notice) navigate(".", { replace: true, state: null });
   }, [location.state, navigate]);
 
+  const { data: runs } = useRunList(); // the same query as the list below
+
   return (
-    <main className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <main>
+      <div className="flex items-start justify-between gap-5">
         <div>
-          <h1 className="page-title">History</h1>
-          <p className="mt-1 text-sm text-text-2">Every run saved to your account. Guest runs are not saved to an account.</p>
+          <PageTitle sub="Every run saved to your account. Guest runs are not saved.">History</PageTitle>
         </div>
-        <Link
-          to="/balance"
-          className="btn inline-flex h-10 items-center gap-2 rounded border border-teal bg-teal px-3.5 text-sm font-medium text-white"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Balance a line
-        </Link>
+        {/* An empty list has its own button. */}
+        {runs?.length > 0 && <Button variant="primary" to="/balance">Balance a line</Button>}
       </div>
       {notice && (
-        <Message className="w-fit" data-testid="history-notice">
+        <Message className="mt-5 w-fit" data-testid="history-notice">
           {notice}
         </Message>
       )}
-      {!ready ? null : hasHistory ? <RunList /> : <GuestPrompt />}
+      <div className="mt-[26px]">{!ready ? null : hasHistory ? <RunList /> : <GuestPrompt />}</div>
     </main>
   );
 }
@@ -72,57 +78,26 @@ function RunList() {
   const current = Math.min(page, pages - 1);
   const first = current * PAGE_SIZE;
   const shown = runs.slice(first, first + PAGE_SIZE);
-  const total = runs.length >= LIST_LIMIT ? `${LIST_LIMIT}+` : String(runs.length);
 
   return (
-    <section className="min-w-0 card rounded-lg border border-border bg-white" data-testid="history">
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th scope="col" className="w-[29%] text-left">Run</th>
-            <th scope="col" className="w-[9%] text-right">Tasks</th>
-            <th scope="col" className="w-[11%] text-right">Operators</th>
-            <th scope="col" className="w-[12%] text-right">Efficiency</th>
-            <th scope="col" className="w-[16%] text-left">Date</th>
-            <th scope="col" className="w-[14%] text-left">Status</th>
-            <th scope="col" className="w-[9%] text-right">
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((run) => (
-            <RunRow key={run.run_id} run={run} />
-          ))}
-        </tbody>
-      </table>
-      <div className="flex items-center justify-between border-t border-border px-5 py-2.5 text-[14px] text-text-2">
-        <span className="font-mono" data-testid="pager-range">
-          {first + 1} to {first + shown.length} of {total}
+    <section data-testid="history">
+      <DataTable columns={HEADERS}>
+        {shown.map((run) => (
+          <RunRow key={run.run_id} run={run} />
+        ))}
+      </DataTable>
+      <div className="mt-4 flex items-center justify-between">
+        <span className="num font-mono text-[14px] font-medium text-ink-muted" data-testid="pager-range">
+          {first + 1} to {first + shown.length} of {savedRunsLabel(runs.length)}
         </span>
-        <span className="inline-flex gap-2">
-          <PagerButton disabled={current === 0} onClick={() => setPage(current - 1)}>
-            Previous
-          </PagerButton>
-          <PagerButton disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>
-            Next
-          </PagerButton>
-        </span>
+        {pages > 1 && (
+          <span className="inline-flex gap-3">
+            <Button disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button>
+            <Button disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Next</Button>
+          </span>
+        )}
       </div>
     </section>
-  );
-}
-
-function PagerButton({ disabled, onClick, children }) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="btn h-[34px] rounded-[5px] border border-[#BFCBD1] bg-white px-3 text-[14px] font-medium text-text disabled:border-[#CBD5DA] disabled:text-[#8A99A2]"
-    >
-      {children}
-    </button>
   );
 }
 
