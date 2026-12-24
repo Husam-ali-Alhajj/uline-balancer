@@ -3,7 +3,7 @@ export default function LoadBar({ share, className = "h-[19px]" }) {
   const percent = Math.min(100, Math.max(0, (share ?? 0) * 100));
   return (
     <span aria-hidden="true" className={`load-bar block border-[1.5px] border-ink ${className}`}>
-      <span className="block h-full bg-ink" style={{ width: `${percent}%` }} />
+      <span data-build="bar" className="block h-full origin-left bg-ink" style={{ width: `${percent}%` }} />
     </span>
   );
 }

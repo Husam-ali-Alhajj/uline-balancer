@@ -1,5 +1,7 @@
+import { reducedMotion } from "./buildLine.js";
+
 // Scrolling to what was selected in another part of the result page.
-export const scrollBehavior = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+export const scrollBehavior = () => (reducedMotion() ? "auto" : "smooth");
 
 const GAP = 12;
 

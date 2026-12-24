@@ -5,6 +5,7 @@ import {
   BOX_ROWS, CARD, HATCH, INK, MUTED, PAPER, RED,
   bounds, boxHeight, boxWidth, buildScene, designWidth, isWide, placeBoxes, sceneMode,
 } from "../../lib/lineScene.js";
+import Button from "../ui/Button.jsx";
 import { scrollBehavior } from "../../lib/reveal.js";
 import { keptBy, onActivateKey, selectionText, isOperator } from "../../lib/selection.js";
 
@@ -18,6 +19,7 @@ import { keptBy, onActivateKey, selectionText, isOperator } from "../../lib/sele
 // Two layers: the drawing, painted back to front, takes the mouse; above it, invisible buttons in reading order
 // (W1, its stations, their tasks, then W2) take the keyboard and screen readers.
 // head, corner, foot: what the page puts in the upper left, upper right and lower left corners of a wide drawing.
+// onDrawn: called once, when the drawing is there and not yet painted. onReplay: shows Replay (hooks/useBuild.js).
 // readOnly: nothing to select, but as wide as its container, so text keeps its size (Dashboard).
 // fixedWidth, fixedHeight: read-only and made to fit this space (the PDF report). It is drawn smaller first, with names
 // of the same size; only a line that has no room for its names is scaled down.
@@ -50,7 +52,7 @@ function fitDrawing(model, unit, room, height, cards) {
   return { drawing, zoom: Math.min(1, room / drawing.width, height / drawing.height) };
 }
 
-export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, head, corner, foot, readOnly = false, fixedWidth = 0, fixedHeight = Infinity }) {
+export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, onDrawn, onReplay, head, corner, foot, readOnly = false, fixedWidth = 0, fixedHeight = Infinity }) {
   const frame = useRef(null);
   const headRef = useRef(null);
   const cornerRef = useRef(null);
@@ -76,6 +78,11 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
     return { drawing: makeDrawing(model, unit, isWide(model) ? size.width : Math.min(size.width, designWidth(model)), size) };
   }, [model, unit, fixed, fixedWidth, fixedHeight, size]);
 
+  const drawn = Boolean(drawing);
+  useLayoutEffect(() => {
+    if (drawn) onDrawn?.();
+  }, [drawn, onDrawn]);
+
   // A drawing wider than the page scrolls sideways to a selected part.
   const scrolls = !fixed && drawing && drawing.width > size.width;
   useEffect(() => {
@@ -100,9 +107,16 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
           {picture}
         </div>
       </div>
-      <p className="mt-2.5 min-h-6 text-[17px] italic leading-6 text-ink-muted" aria-live="polite" data-testid="selection-note">
-        {selectionText(model.operators, selection, unit, relations) ?? sceneNote(model, drawing?.scene)}
-      </p>
+      <div className="mt-2.5 flex items-start justify-between gap-6">
+        <p className="min-h-6 text-[17px] italic leading-6 text-ink-muted" aria-live="polite" data-testid="selection-note">
+          {selectionText(model.operators, selection, unit, relations) ?? sceneNote(model, drawing?.scene)}
+        </p>
+        {onReplay && (
+          <Button variant="quiet" className="flex-none motion-reduce:hidden" title="Build the line again" onClick={onReplay}>
+            Replay
+          </Button>
+        )}
+      </div>
     </section>
   );
 }
@@ -122,6 +136,10 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
   useEffect(() => {
     if (!selection) setHint(null); // Esc also closes the box or tooltip
   }, [selection]);
+
+  // The order a part meets the stacks (lib/buildLine.js): one stack per task on a small line, otherwise per station.
+  const order = scene.stations.flatMap((s) => (scene.mode === "small" ? s.tasks.map((t) => ({ id: t.name, st: s })) : [{ id: s.id, st: s }]));
+  const buildOf = (name, isIt) => ({ "data-build": name, "data-at": order.findIndex(isIt) });
 
   const stationOf = (id) => scene.stations.find((s) => s.id === id);
   const taskStation = (name) => scene.stations.find((s) => s.tasks.some((t) => t.name === name));
@@ -213,7 +231,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
         viewBox={`0 0 ${width} ${height}`}
         role={still ? "img" : "group"}
         aria-label={label}
-        className={`pointer-events-none relative block ${still ? "h-auto w-full" : ""}`}
+        className={`pointer-events-none relative block overflow-visible ${still ? "h-auto w-full" : ""}`}
         data-mode={scene.mode}
       >
         <defs>
@@ -228,6 +246,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
             {scene.reach.map((r) => (
               <path
                 key={r.station}
+                data-build="reach"
                 className={fade(keepsOperator(r.n) && keepsStation(stationOf(r.station)))}
                 d={`M${r.a}L${r.b}`}
                 stroke={INK}
@@ -255,7 +274,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
             {scene.objects.map((o) => {
               if (o.kind === "operator") {
                 return (
-                  <g key={o.operator} className={fade(keepsOperator(o.n)) + hand} {...mouseOperator(o)}>
+                  <g key={o.operator} {...buildOf("operator", (s) => s.st.n === o.n)} className={fade(keepsOperator(o.n)) + hand} {...mouseOperator(o)}>
                     <OperatorFigure operator={o} />
                   </g>
                 );
@@ -263,13 +282,13 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
               const names = o.parts.map((p) => p.task);
               if (scene.mode === "small") {
                 return (
-                  <g key={names[0]} className={fade(keepsTasks(names)) + hand} {...mouseTask(names[0])}>
+                  <g key={names[0]} {...buildOf("stack", (s) => s.id === names[0])} className={fade(keepsTasks(names)) + hand} {...mouseTask(names[0])}>
                     <TaskStack stack={o} />
                   </g>
                 );
               }
               return (
-                <g key={o.station} className={fade(keepsTasks(names)) + hand} {...mouseStation(stationOf(o.station))}>
+                <g key={o.station} {...buildOf("stack", (s) => s.id === o.station)} className={fade(keepsTasks(names)) + hand} {...mouseStation(stationOf(o.station))}>
                   <StationStack stack={o} selected={task} mouseTask={mouseTask} />
                 </g>
               );
@@ -279,7 +298,7 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
           <Entrances scene={scene} dx={dx} dy={dy} width={width} />
 
           {boxes.map((b) => (
-            <g key={b.station.id} className={fade(keepsStation(b.station)) + hand} {...mouseStation(b.station)}>
+            <g key={b.station.id} {...buildOf("box", (s) => s.st === b.station)} className={fade(keepsStation(b.station)) + hand} {...mouseStation(b.station)}>
               <Leader line={b.leader} />
               <StationBox {...b} blocks={scene.blocks} unit={unit} onTask={mouseTask} />
             </g>

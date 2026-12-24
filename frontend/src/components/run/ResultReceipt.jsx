@@ -8,15 +8,16 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // The result in numbers (docs/design-v2/screens/01-result-small), from the run model (src/lib/runModel.js).
 // unit: "min" or "s", how times are shown (the smoothness index and idle-time variation are times too).
+// build: hooks/useBuild.js, the two big numbers count up with it.
 // rows={false}: without the list of metrics (a wide line shows them in the other corner, as ResultRows).
-export default function ResultReceipt({ model, unit, rows = true }) {
+export default function ResultReceipt({ model, unit, rows = true, build }) {
   const { metrics, minStations } = model;
   const operators = model.operators.length;
   return (
     <Receipt title="Result" data-testid="metric-cards">
       <ReceiptCount
         label="Operators"
-        value={<CountUp value={operators} />}
+        value={<CountUp value={operators} build={build} />}
         lines={[
           operators === 1 ? "operator" : "operators",
           `minimum ${minStations ?? "–"}`,
@@ -29,7 +30,7 @@ export default function ResultReceipt({ model, unit, rows = true }) {
       >
         <span className="num font-serif">
           <MarkerNumber>
-            <CountUp value={pct(metrics.efficiency)} />
+            <CountUp value={pct(metrics.efficiency)} build={build} />
           </MarkerNumber>
         </span>
         efficiency

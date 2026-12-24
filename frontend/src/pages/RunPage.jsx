@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useParams } from "react-router-dom";
+import { useBuild } from "../hooks/useBuild.js";
 import { useRun } from "../hooks/useRun.js";
 import { useRunInput } from "../hooks/useRunInput.js";
 import { useSelection } from "../hooks/useSelection.js";
@@ -177,7 +178,10 @@ function Result({ run, model, unit }) {
     find.current = false;
   }, [kept, selection]);
 
+  const { root, build, onDrawn, replay } = useBuild(run.run_id);
+
   const line = { model, unit, selection, onSelect, relations, kept };
+  const scene = { ...line, onDrawn, onReplay: replay };
   const small = sceneMode(model) === "small";
   const columns = model.operators.length >= LOAD_COLUMNS_FROM; // the load chart and the tasks take the full width
   const title = <ResultTitle model={model} unit={unit} />;
@@ -197,12 +201,12 @@ function Result({ run, model, unit }) {
     ? [<Row key="load" full items={[load]} />, <Row key="tasks" full items={[tasks]} />]
     : [<Row key="details" items={[load, tasks]} />];
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={root} className="flex flex-col gap-6">
       {isWide(model) ? (
         <LineScene
-          {...line}
+          {...scene}
           head={title}
-          corner={<div className="w-[350px]"><ResultReceipt model={model} unit={unit} rows={false} /></div>}
+          corner={<div className="w-[350px]"><ResultReceipt model={model} unit={unit} rows={false} build={build} /></div>}
           foot={
             <div className="w-[320px]">
               <div className="border-b border-rule [&>div]:px-0"><ResultRows model={model} unit={unit} /></div>
@@ -214,10 +218,10 @@ function Result({ run, model, unit }) {
         <div className="grid grid-cols-[minmax(0,1fr)_350px] items-start gap-11">
           <div className="min-w-0">
             {title}
-            <div className="mt-1.5"><LineScene {...line} /></div>
+            <div className="mt-1.5"><LineScene {...scene} /></div>
           </div>
           <div>
-            <ResultReceipt model={model} unit={unit} />
+            <ResultReceipt model={model} unit={unit} build={build} />
             {actions}
           </div>
         </div>
