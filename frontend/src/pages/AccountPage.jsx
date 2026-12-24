@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { signOut } from "../api/auth.js";
 import { useAuth } from "../auth/useAuth.js";
@@ -6,7 +6,7 @@ import { useRunList } from "../hooks/useRunList.js";
 import { savedRunsLabel } from "../lib/dashboard.js";
 
 // The Account page (docs/design/Account.dc.html): Profile (email, sign-in method, saved runs) and Session
-// (Sign out, which lands on Balance a line as a guest). A guest is sent to sign in and comes back here after.
+// (Sign out, which lands on the Dashboard as a guest). A guest is sent to sign in and comes back here after.
 export default function AccountPage() {
   const { user, ready, enabled } = useAuth();
   const navigate = useNavigate();
@@ -15,11 +15,15 @@ export default function AccountPage() {
 
   async function handleSignOut() {
     setSigningOut(true);
-    navigate("/balance", { replace: true });
+    navigate("/dashboard", { replace: true });
     await signOut(); // forgets the session at once; the server call is best effort
   }
 
-  if (!ready || signingOut) return null;
+  // Signed out in another tab while this page is open: AuthProvider goes to the Dashboard, so not to sign-in here.
+  const hadUser = useRef(false);
+  if (user) hadUser.current = true;
+
+  if (!ready || signingOut || (!user && hadUser.current)) return null;
   if (!user) {
     if (enabled) return <Navigate to="/sign-in" replace state={{ from: "/account" }} />;
     return (

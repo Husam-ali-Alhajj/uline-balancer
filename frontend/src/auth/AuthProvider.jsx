@@ -37,20 +37,18 @@ export default function AuthProvider({ children }) {
     };
   }, []);
 
-  // Set when our API ended the session: that goes to the sign-in page, not to Balance (below).
+  // Set when our API ended the session: that goes to the sign-in page, not to the Dashboard (below).
   const sessionEnded = useRef(false);
 
   // A different user (or none) must not see the previous user's cached runs.
-  // Signing out (in any tab) while a run page is open goes to Balance a line: as a guest the run would answer 404.
+  // Signing out (in any tab, on any page) goes to the Dashboard, the start page.
   const userId = user?.id ?? null;
   const previousUserId = useRef(userId);
   useEffect(() => {
     if (previousUserId.current !== userId) {
       queryClient.clear();
       const signedOut = previousUserId.current !== null && userId === null;
-      if (signedOut && !sessionEnded.current && window.location.pathname.startsWith("/runs/")) {
-        navigate("/balance", { replace: true });
-      }
+      if (signedOut && !sessionEnded.current) navigate("/dashboard", { replace: true });
     }
     sessionEnded.current = false;
     previousUserId.current = userId;

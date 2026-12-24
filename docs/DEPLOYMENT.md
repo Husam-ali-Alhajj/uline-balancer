@@ -1,10 +1,27 @@
-# Deployment (backend on Render)
+# Deployment (backend and frontend on Render)
 
 The backend runs as a Render **free web service** in **Frankfurt (EU Central)**, next to the Supabase database
-(also Frankfurt): `https://uline-balancer-api.onrender.com`. The frontend deployment belongs to Track B and is
-not covered here (docs/DECISIONS.md, D12). Everything below was set up and measured on 2026-12-07.
-The service settings and environment variables below were checked by hand against the Render dashboard on
-2026-12-15 (task A.5.7) and match it.
+(also Frankfurt): `https://uline-balancer-api.onrender.com`. The frontend is a Render **Static Site**:
+`https://uline-balancer.onrender.com` (see "Frontend (Static Site)"). Everything else below is about the backend; it
+was set up and measured on 2026-12-07. The backend's settings and environment variables were checked by hand against
+the Render dashboard on 2026-12-15 (task A.5.7); `ALLOWED_ORIGINS` and `SUPABASE_PUBLISHABLE_KEY` were updated here
+on 2026-12-24, after the frontend was deployed.
+
+## Frontend (Static Site)
+
+| Setting | Value |
+|---|---|
+| Address | `https://uline-balancer.onrender.com` |
+| Root directory | `frontend` |
+| Build command | `npm ci && npm run build` |
+| Publish directory | `dist` |
+| `VITE_API_URL` | `https://uline-balancer-api.onrender.com`. Read at build time, so a change needs a new build; without it the build stops |
+| `NODE_VERSION` | `22` |
+| Rewrite | `/*` to `/index.html` (action: Rewrite), so that opening or refreshing a page such as `/examples` works |
+
+Everything in a `VITE_` variable ends up in the public site, so never put a secret in one.
+
+**Vercel is not used.** `frontend/vercel.json` holds the same rewrite for Vercel; Render ignores it, so it is harmless.
 
 ## Host
 
@@ -43,14 +60,15 @@ rewrite the connection address. With the flag it never does; the app chooses the
 
 ## Environment variables
 
-Set in the service's **Environment** page; `DATABASE_URL` and `SUPABASE_URL` are typed there by hand and never go
-into the repository.
+Set in the service's **Environment** page; `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are typed
+there by hand and never go into the repository.
 
 | Variable | Value | Why |
 |---|---|---|
 | `DATABASE_URL` | Supabase **session pooler** string, `?sslmode=require` | The only secret (DECISIONS: Database) |
 | `SUPABASE_URL` | `https://<project-ref>.supabase.co` | Turns on sign-in (token checks). Public, not a secret |
-| `ALLOWED_ORIGINS` | `http://localhost:5173` | CORS: only the local frontend for now. Add the frontend's address when Track B deploys it |
+| `SUPABASE_PUBLISHABLE_KEY` | the project's publishable key (`sb_publishable_...`) | Needed with `SUPABASE_URL` for the sign-in endpoints; without both, every visitor is a guest. Public; never the secret key |
+| `ALLOWED_ORIGINS` | `https://uline-balancer.onrender.com` | CORS: the deployed frontend. The local frontend uses a local backend |
 | `CLIENT_IP_SOURCE` | `header:True-Client-IP` | The rate limit counts the client address Render's edge sets; see "Client address" |
 | `RUN_EXECUTOR` | `process` | The GA runs in a separate worker process |
 | `MAX_WORKER_PROCESSES` | `1` | One GA worker: the free instance has a small share of one CPU |

@@ -302,7 +302,8 @@ Known gaps:
 - The server must run as one uvicorn process: the cap on active runs is kept per process.
 - The backend runs on Render's free plan (`docs/DEPLOYMENT.md`). It sleeps after 15 idle minutes, and the
   first request after that waits for it to start: about 30 s, once over 90 s. Deploys are started by hand.
-- The frontend is not deployed, so the backend only accepts requests from the local frontend.
+- The frontend is deployed as a Render Static Site at https://uline-balancer.onrender.com and uses the backend at
+  https://uline-balancer-api.onrender.com.
 - The rate limit relies on a header that Render's edge sets. On any other host, check its headers again first.
 - Benchmark workbook: where the instances come from is not confirmed, and its cycle times are placeholders
   (`docs/results/README.md`: figures 11 to 13).

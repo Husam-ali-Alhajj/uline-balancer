@@ -8,7 +8,7 @@ import RateLimitPanel from "../RateLimitPanel.jsx";
 
 const button = "btn inline-flex h-10 items-center rounded border px-3.5 text-sm font-medium disabled:opacity-50";
 
-// "Run failed" from docs/design/States.dc.html: the reason in plain words, then Edit input and
+// "Run failed" from docs/design/States.dc.html: the reason in plain words, its code under Details, then Edit input and
 // Try again when this tab still holds the request that started the run; otherwise only a link back.
 export default function RunFailed({ run }) {
   const navigate = useNavigate();
@@ -49,6 +49,14 @@ export default function RunFailed({ run }) {
             <div className="mt-0.5 text-[14px] leading-normal text-text-2">
               {errorText(run?.error)}
             </div>
+            {run?.error?.code && (
+              <details className="mt-1.5 text-[13px] text-text-2">
+                <summary className="w-fit cursor-pointer select-none hover:text-text">Details</summary>
+                <p className="mt-0.5">
+                  Code: <span className="font-mono">{run.error.code}</span>
+                </p>
+              </details>
+            )}
             <div className="mt-3 flex gap-2">
               {body ? (
                 <>

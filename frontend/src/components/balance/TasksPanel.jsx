@@ -2,8 +2,8 @@ import { MAX_TASKS } from "../../lib/taskForm.js";
 import FieldErrors from "./FieldErrors.jsx";
 import TaskRow from "./TaskRow.jsx";
 
-// The Tasks card of the board: header with the unit of the task times, the count and Load example, the Excel drop zone (importer), the table,
-// and Add task.
+// The Tasks card of the board: header with the count and Load example, the Excel drop zone (importer), the table
+// (the unit switch is in the Time column header), and Add task.
 export default function TasksPanel({
   tasks,
   unit,
@@ -22,7 +22,6 @@ export default function TasksPanel({
     <section className="min-w-0 card rounded-lg border border-border bg-white">
       <div className="flex items-baseline justify-between gap-3 px-5 pb-2.5 pt-4">
         <h2 className="text-sm font-semibold">Tasks</h2>
-        <UnitToggle unit={unit} onUnit={onUnit} />
         <span className="text-[13.5px] text-text-2">
           {tasks.length} of {MAX_TASKS} tasks &nbsp;·&nbsp;{" "}
           <button className="font-medium text-teal underline" onClick={onLoadExample}>
@@ -48,8 +47,8 @@ export default function TasksPanel({
             <th scope="col" className="w-[18%] text-left">
               Task
             </th>
-            <th scope="col" className="w-[15%] pr-[22px] text-right">
-              Time ({unit})
+            <th scope="col" className="w-[24%] pr-[22px]">
+              <UnitToggle unit={unit} onUnit={onUnit} />
             </th>
             <th scope="col" className="text-left">
               Predecessors
@@ -105,12 +104,13 @@ export default function TasksPanel({
   );
 }
 
-// The unit the task times are typed in. Switching converts what is already typed (withTimeUnit in taskForm.js).
+// The Time column header: the unit the task times are typed in. Switching converts what is already typed
+// (withTimeUnit in taskForm.js).
 function UnitToggle({ unit, onUnit }) {
   return (
-    <div className="ml-auto mr-2 flex items-center gap-2 text-[13.5px] text-text-2" role="group" aria-label="Task times in">
-      <span aria-hidden="true">Task times in:</span>
-      <span className="inline-flex rounded border border-[#BFCBD1] p-px">
+    <div className="flex items-center justify-end gap-2">
+      Time
+      <span className="inline-flex rounded border border-[#A9B8BF] bg-white p-px" role="group" aria-label="Task times in">
         {[
           ["min", "Minutes"],
           ["s", "Seconds"],
@@ -118,11 +118,13 @@ function UnitToggle({ unit, onUnit }) {
           <button
             key={value}
             type="button"
+            aria-label={label}
+            title={label}
             aria-pressed={unit === value}
             onClick={() => onUnit(value)}
-            className={`btn h-6 rounded-[3px] px-2 text-[13px] font-medium ${unit === value ? "bg-sel text-teal" : "bg-white text-text-2"}`}
+            className={`btn h-[22px] min-w-[30px] rounded-[3px] px-1.5 text-[13px] font-medium ${unit === value ? "bg-sel text-teal" : "bg-white text-text-2"}`}
           >
-            {label}
+            {value}
           </button>
         ))}
       </span>
