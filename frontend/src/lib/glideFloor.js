@@ -19,15 +19,16 @@ export const rememberFloor = (svg) => ({ svg, at: place(svg) });
 
 const cornersOf = (el) => el.dataset.floor.split(" ").map((p) => p.split(",").map(Number));
 
-// svg: the result's drawing. -> a function that ends it.
+// svg: the upper svg of the result's drawing; the floor is in the one under it. -> a function that ends it.
 export function glideFloor(svg, { svg: old, at }) {
+  const drawing = svg.parentElement;
   const [x, y] = place(svg);
   const move = [at[0] - x, at[1] - y]; // from the old drawing to this one
-  const shapes = [...svg.querySelectorAll("[data-floor]")];
+  const shapes = [...drawing.querySelectorAll("[data-floor]")];
   const before = [...old.querySelectorAll("[data-floor]")];
   if (!shapes.length || shapes.length !== before.length) return () => {};
 
-  const group = svg.querySelector("[data-floor]").getCTM(); // the drawing is moved inside its svg
+  const group = shapes[0].getCTM(); // the drawing is moved inside its svg
   const shift = [move[0] - group.e, move[1] - group.f];
   const parts = shapes.map((el, i) => ({
     el,
@@ -49,12 +50,12 @@ export function glideFloor(svg, { svg: old, at }) {
   const running = [];
   const run = (el, frames, delay = 0, duration = GLIDE_MS) =>
     running.push(el.animate(frames, { duration, delay, easing: EASING, fill: "backwards" }));
-  for (const el of svg.querySelectorAll("[data-entrance]")) {
+  for (const el of drawing.querySelectorAll("[data-entrance]")) {
     const [name, a, b] = el.dataset.entrance.split(",");
     const [, c, d] = old.querySelector(`[data-entrance^="${name},"]`).dataset.entrance.split(",");
     run(el, [{ transform: `translate(${c - a + move[0]}px,${d - b + move[1]}px)` }, { transform: "none" }]);
   }
-  for (const el of svg.querySelectorAll("[data-floor-detail]")) run(el, [{ opacity: 0 }, {}], GLIDE_MS - 100, 200);
+  for (const el of drawing.querySelectorAll("[data-floor-detail]")) run(el, [{ opacity: 0 }, {}], GLIDE_MS - 100, 200);
 
   // The white operators leave; the real ones step in with their stacks.
   const waiting = document.createElementNS("http://www.w3.org/2000/svg", "g");

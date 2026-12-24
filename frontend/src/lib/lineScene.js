@@ -6,6 +6,7 @@
 //   scene.stations  [{ id: "S1", n: 1, operator: "W1", side: "front"|"back", tasks: [{ name, time }], namePos }]
 //   scene.floor, reach, belt, arrows    drawn first, in this order
 //   scene.objects   stacks and operators, sorted back to front; a stack's parts are its tasks: { task, points, at }
+//   scene.partPath  where parts ride on the conveyor (components/line/PartsFlow.jsx)
 //   scene.blocks    true when a stack is cut into one block per minute
 // Colours by their token (src/styles/tokens.css), so the PDF report can draw the same line on white.
 export const INK = 'var(--ink)', PAPER = 'var(--paper)', CARD = 'var(--card)', FLOOR = 'var(--floor)', FLOOR_EDGE = 'var(--floor-edge)',
@@ -201,7 +202,9 @@ export function buildScene(model, { width, unit = 'min' } = {}) {
     ...arrow(Bx + 0.5, Ly - 1.6, 0, -1), ...arrow(Bx + 0.5, 1.5, 0, -1),
     ...arrow(Bx / 2 + 0.6, 0.5, -1, 0), ...arrow(0.4, 0.5, -1, 0),
   ];
-  return { mode, blocks, nameSize: small || rows <= 6 ? 13 : 12, width: W, height: H, unit: c, floor, belt, arrows, corners, reach, objects, stations, partsIn: P(-0.45, Ly - 0.5, bz), partsOut: P(-0.45, 0.5, bz) };
+  // The way of a part, in the middle of the conveyor.
+  const partPath = [P(-0.6, Ly - 0.5, bz), P(Bx + 0.5, Ly - 0.5, bz), P(Bx + 0.5, 0.5, bz), P(-0.6, 0.5, bz)];
+  return { mode, blocks, partPath, nameSize: small || rows <= 6 ? 13 : 12, width: W, height: H, unit: c, floor, belt, arrows, corners, reach, objects, stations, partsIn: P(-0.45, Ly - 0.5, bz), partsOut: P(-0.45, 0.5, bz) };
 }
 
 /** Moves a station's name when an operator, a stack or another name would cover it: to the nearest free place on the floor

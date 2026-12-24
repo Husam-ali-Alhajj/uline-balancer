@@ -6,6 +6,8 @@ import {
   bounds, boxHeight, boxWidth, buildScene, designWidth, isWide, placeBoxes, sceneMode,
 } from "../../lib/lineScene.js";
 import Button from "../ui/Button.jsx";
+import Switch from "../ui/Switch.jsx";
+import PartsFlow, { CYCLE_S } from "./PartsFlow.jsx";
 import { scrollBehavior } from "../../lib/reveal.js";
 import { keptBy, onActivateKey, selectionText, isOperator } from "../../lib/selection.js";
 
@@ -16,10 +18,13 @@ import { keptBy, onActivateKey, selectionText, isOperator } from "../../lib/sele
 // Selection (RunPage): an operator, a station (its box stays open) or a task on a stack or in a box; everything else
 // fades, and red lines go to the tasks before and after a selected task. The floor clears it. Pointing at a part shows
 // the same lightly while nothing is selected.
-// Two layers: the drawing, painted back to front, takes the mouse; above it, invisible buttons in reading order
+// Two svgs on top of each other: the floor with the conveyor, then everything that stands on it; the moving parts of "Run
+// the line" lie between them (PartsFlow.jsx).
+// The upper one has two layers: the drawing, painted back to front, takes the mouse; above it, invisible buttons in reading order
 // (W1, its stations, their tasks, then W2) take the keyboard and screen readers.
 // head, corner, foot: what the page puts in the upper left, upper right and lower left corners of a wide drawing.
-// onDrawn: called once, when the drawing is there and not yet painted. onReplay: shows Replay (hooks/useBuild.js).
+// onDrawn: called once, when the drawing is there and not yet painted. onReplay: shows Replay (hooks/useBuild.js)
+// and the switch "Run the line".
 // readOnly: nothing to select, but as wide as its container, so text keeps its size (Dashboard).
 // fixedWidth, fixedHeight: read-only and made to fit this space (the PDF report). It is drawn smaller first, with names
 // of the same size; only a line that has no room for its names is scaled down.
@@ -57,6 +62,7 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
   const headRef = useRef(null);
   const cornerRef = useRef(null);
   const footRef = useRef(null);
+  const [flowing, setFlowing] = useState(false); // "Run the line"
   const [size, setSize] = useState(null); // { width, head, corner, foot }, measured
 
   useLayoutEffect(() => {
@@ -95,7 +101,7 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
   }, [scrolls, selection]);
 
   const picture = drawing && (
-    <Drawing {...drawing} still={still} model={model} unit={unit} selection={selection} onSelect={onSelect} relations={relations} />
+    <Drawing {...drawing} still={still} model={model} unit={unit} selection={selection} onSelect={onSelect} relations={relations} flowing={flowing} />
   );
   return (
     <section aria-label="Line layout" className="min-w-0" data-testid="line-scene">
@@ -109,12 +115,14 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
       </div>
       <div className="mt-2.5 flex items-start justify-between gap-6">
         <p className="min-h-6 text-[17px] italic leading-6 text-ink-muted" aria-live="polite" data-testid="selection-note">
-          {selectionText(model.operators, selection, unit, relations) ?? sceneNote(model, drawing?.scene)}
+          {selectionText(model.operators, selection, unit, relations) ??
+            (flowing ? `One part leaves in every cycle: ${formatDuration(model.cycleTime, unit)}, shown in ${CYCLE_S} seconds.` : sceneNote(model, drawing?.scene))}
         </p>
         {onReplay && (
-          <Button variant="quiet" className="flex-none motion-reduce:hidden" title="Build the line again" onClick={onReplay}>
-            Replay
-          </Button>
+          <div className="flex flex-none items-center gap-6 motion-reduce:hidden">
+            <Switch on={flowing} onChange={setFlowing}>Run the line</Switch>
+            <Button variant="quiet" title="Build the line again" onClick={onReplay}>Replay</Button>
+          </div>
         )}
       </div>
     </section>
@@ -129,7 +137,7 @@ function sceneNote(model, scene) {
   return `Each stack is a station with its tasks. A taller stack uses more of the cycle.${white}`;
 }
 
-function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, selection, onSelect, relations }) {
+function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, selection, onSelect, relations, flowing }) {
   const [hint, setHint] = useState(null); // under the pointer or focus: { station } or { station, task }
   const [over, setOver] = useState(null); // under the pointer, written like a selection
   const buttons = useRef({}); // the invisible button of each part, by name
@@ -223,8 +231,28 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
   const open = openId && !hasBoxes ? openPlace(stationOf(openId), stacks[openId], scene, dx, dy, width, height) : null;
   const label = `U-shaped line: ${model.operators.length} operators, each serving two opposite workstations on a conveyor`;
 
+  const clearing = mouse({ onClick: () => selection && onSelect(null) }); // a click beside every part
   return (
     <>
+      <svg aria-hidden="true" width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={`pointer-events-none absolute left-0 top-0 ${still ? "h-auto w-full" : ""}`}>
+        <g transform={`translate(${dx} ${dy})`} className={still ? "" : "pointer-events-auto"} {...clearing}>
+          {scene.floor.map((s, i) => <Shape key={i} shape={s} floor />)}
+          {scene.reach.map((r) => (
+            <path
+              key={r.station}
+              data-build="reach"
+              className={fade(keepsOperator(r.n) && keepsStation(stationOf(r.station)))}
+              d={`M${r.a}L${r.b}`}
+              stroke={INK}
+              strokeWidth={scene.mode === "small" ? 2.2 : 1.7}
+              strokeDasharray={scene.mode === "small" ? "7 6" : "5 4"}
+            />
+          ))}
+          {scene.belt.map((s, i) => <Shape key={i} shape={s} floor />)}
+          {scene.arrows.map((pts, i) => <polygon key={i} data-floor-detail="" points={points(pts)} fill={INK} />)}
+        </g>
+      </svg>
+      {flowing && <PartsFlow path={scene.partPath} unit={scene.unit} dx={dx} dy={dy} />}
       <svg
         width={width}
         height={height}
@@ -240,22 +268,8 @@ function Drawing({ scene, boxes, dx, dy, height, width, still, model, unit, sele
           </marker>
         </defs>
 
-        <g aria-hidden="true" className={still ? "" : "pointer-events-auto"} {...mouse({ onClick: () => selection && onSelect(null) })}>
+        <g aria-hidden="true" className={still ? "" : "pointer-events-auto"} {...clearing}>
           <g transform={`translate(${dx} ${dy})`}>
-            {scene.floor.map((s, i) => <Shape key={i} shape={s} floor />)}
-            {scene.reach.map((r) => (
-              <path
-                key={r.station}
-                data-build="reach"
-                className={fade(keepsOperator(r.n) && keepsStation(stationOf(r.station)))}
-                d={`M${r.a}L${r.b}`}
-                stroke={INK}
-                strokeWidth={scene.mode === "small" ? 2.2 : 1.7}
-                strokeDasharray={scene.mode === "small" ? "7 6" : "5 4"}
-              />
-            ))}
-            {scene.belt.map((s, i) => <Shape key={i} shape={s} floor />)}
-            {scene.arrows.map((pts, i) => <polygon key={i} data-floor-detail="" points={points(pts)} fill={INK} />)}
             {!hasBoxes &&
               scene.stations.map((st) => (
                 <text
