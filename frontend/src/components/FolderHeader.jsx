@@ -5,7 +5,8 @@ import { useAuth } from "../auth/useAuth.js";
 import { useHasHistory } from "../hooks/useRunList.js";
 import logo from "../assets/logo/logo-header.svg";
 
-// The top of the folder (docs/design-v2/DESIGN.md, "Folder and page"): logo, tabs, account. It scrolls with the page.
+// The top of the folder (docs/design-v2/DESIGN.md, "Folder and page"): logo, tabs, account. It stays at the top; the page
+// scrolls under it.
 const TABS = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/balance", label: "Balance a line" },
@@ -23,7 +24,7 @@ export default function FolderHeader() {
   const active = useActiveTab(tabs);
 
   return (
-    <header className="flex items-end gap-8 pl-3.5 pr-2.5">
+    <header className="sticky top-0 z-20 -mx-3 flex items-end gap-8 rounded-t-folder bg-folder pl-[26px] pr-[22px] pt-3 print:static">
       <Link to="/dashboard" className="mb-2.5 flex flex-none items-center gap-3 rounded text-[25px] font-semibold leading-[30px]">
         <img src={logo} alt="" width="33" height="44" />
         U-Line Balancer

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatDuration } from "../lib/format.js";
 import { isOperatorSelected, onActivateKey } from "../lib/selection.js";
 import { layoutU } from "../lib/uLayout.js";
+import { Section } from "./ui/Section.jsx";
 
 // The U diagram (docs/design/Result.dc.html and UDiagram.dc.html), drawn from the run model's operators.
 // Geometry comes from src/lib/uLayout.js; the width is the measured width of the container.
@@ -64,29 +65,27 @@ export default function UDiagram({ operators, selection, onSelect, relations, un
   }
 
   return (
-    <section className="min-w-0 card rounded-lg border border-border bg-white" data-testid="u-diagram">
-      <div className="flex items-baseline justify-between gap-3 px-5 pb-2.5 pt-4">
-        <h2 className="text-sm font-semibold">Line layout</h2>
-        <SelectionNote operators={operators} selection={selection} unit={unit} />
+    <Section
+      title="Line layout"
+      aside={<SelectionNote operators={operators} selection={selection} unit={unit} />}
+      data-testid="u-diagram"
+    >
+      <div ref={ref} className="relative">
+        {L && (
+          <Diagram
+            L={L}
+            operators={operators}
+            unit={unit}
+            selection={selection}
+            onSelect={onSelect}
+            relations={relations}
+            onTip={setTip}
+          />
+        )}
+        {L && tip && <Tooltip L={L} tip={tip} width={width} relations={relations} unit={unit} />}
       </div>
-      <div className="px-5 pb-5 pt-1">
-        <div ref={ref} className="relative">
-          {L && (
-            <Diagram
-              L={L}
-              operators={operators}
-              unit={unit}
-              selection={selection}
-              onSelect={onSelect}
-              relations={relations}
-              onTip={setTip}
-            />
-          )}
-          {L && tip && <Tooltip L={L} tip={tip} width={width} relations={relations} unit={unit} />}
-        </div>
-        <Legend />
-      </div>
-    </section>
+      <Legend />
+    </Section>
   );
 }
 
@@ -98,7 +97,7 @@ function SelectionNote({ operators, selection, unit }) {
   if (selection?.task !== undefined) text = `Task ${selection.task} selected`;
   // Always rendered (one line, fixed height), so selecting never moves the diagram.
   return (
-    <span className="truncate text-[12.5px] text-text" aria-live="polite" data-testid="selection-note">
+    <span className="truncate text-[17px] italic text-ink-muted" aria-live="polite" data-testid="selection-note">
       {text ?? "\u00a0"}
     </span>
   );

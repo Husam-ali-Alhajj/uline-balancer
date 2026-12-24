@@ -1,10 +1,10 @@
-import { isOperatorSelected } from "../lib/selection.js";
 import { triggerText } from "../lib/triggers.js";
 
-// The Recommendations panel (docs/design/Result.dc.html), fed from the run model (src/lib/runModel.js).
+// The PDF report's Recommendations (ReportPage), fed from the run model (src/lib/runModel.js), and the words the
+// result page's list uses too (components/run/ResultRecommendations.jsx).
 // Each item: { code, severity: info|warning, station: index|null, message, triggered_by } (run_result.schema.json).
-// The message is shown verbatim; the title comes from recommendationTitle (below). A station gets a W# chip
-// that selects that operator (selection: RunPage). Hidden when there are no items.
+// The message is shown verbatim; the title comes from recommendationTitle (below). Hidden when
+// there are no items.
 const WARN = "#C38A35";
 const INFO = "#477DAB";
 
@@ -30,88 +30,58 @@ const TITLES = {
 
 export const recommendationTitle = (code) => TITLES[code] ?? codeToWords(code);
 
-function footerText(modelVersion) {
-  if (!modelVersion) return null;
-  return modelVersion.startsWith("rule") ? "Rule-based recommendations" : "Model recommendations";
+// Who wrote them: the trained model (model_version "main-issue-...") or the fixed rules.
+export function recommendationSource(modelVersion) {
+  const ai = String(modelVersion ?? "").startsWith("main-issue");
+  return {
+    title: ai ? "AI recommendations" : "Recommendations",
+    footer: ai ? "Model recommendations" : "Rule-based recommendations",
+  };
 }
 
-// report: the PDF report's form (ReportPage): the list alone, the W# as plain text (nothing to select).
-export default function Recommendations({ items, modelVersion, selection, onSelect, unit = "min", report = false }) {
+export default function Recommendations({ items, modelVersion, unit = "min" }) {
   if (!items?.length) return null;
-  const footer = footerText(modelVersion);
 
   return (
-    <section
-      className={report ? "min-w-0" : "min-w-0 card rounded-lg border border-border bg-white"}
-      data-testid="recommendations"
-    >
-      {!report && (
-        <div className="px-5 pb-2.5 pt-4">
-          <h2 className="text-sm font-semibold">Recommendations</h2>
+    <section className="min-w-0" data-testid="recommendations">
+      <ul>
+        {items.map((r, i) => {
+          const warning = r.severity === "warning";
+          const station = Number.isInteger(r.station) ? r.station : null;
+          const basis = triggerText(r.triggered_by, unit);
+          return (
+            // The position is part of the key: several recommendations can share a code with no station.
+            <li
+              key={`${i}-${r.code}-${station ?? "all"}`}
+              className="report-avoid flex gap-2.5 border-t border-border py-1.5 first:border-t-0"
+              data-code={r.code}
+              data-severity={r.severity}
+            >
+              {warning ? <WarningIcon /> : <InfoIcon />}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-[12.5px] font-semibold">{recommendationTitle(r.code)}</span>
+                  <span className="sr-only">{warning ? "(warning)" : "(information)"}</span>
+                  {station !== null && (
+                    <span className="rounded border border-[#BFCBD1] px-1.5 font-mono text-xs font-semibold leading-[18px]">
+                      W{station}
+                    </span>
+                  )}
+                  {/* The triggering metric sits on the title line, to save a line per item. */}
+                  {basis && <span className="num ml-auto text-[11px] text-text-2/80">{basis}</span>}
+                </div>
+                <p className="mt-0.5 text-[12px] leading-normal text-text-2">{r.message}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {modelVersion && (
+        <div className="border-t border-border pt-2.5 text-[12.5px] text-text-2" data-testid="recommendations-footer">
+          {recommendationSource(modelVersion).footer}
         </div>
       )}
-      <div className={report ? "" : "px-5 pb-4"}>
-        <ul>
-          {items.map((r, i) => {
-            const warning = r.severity === "warning";
-            const station = Number.isInteger(r.station) ? r.station : null;
-            const basis = triggerText(r.triggered_by, unit);
-            return (
-              // The position is part of the key: several recommendations can share a code with no station.
-              <li
-                key={`${i}-${r.code}-${station ?? "all"}`}
-                className={`flex border-t border-border ${report ? "report-avoid gap-2.5 py-1.5 first:border-t-0" : "gap-3 py-3"}`}
-                data-code={r.code}
-                data-severity={r.severity}
-              >
-                {warning ? <WarningIcon /> : <InfoIcon />}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className={`${report ? "text-[12.5px]" : "text-sm"} font-semibold`}>{recommendationTitle(r.code)}</span>
-                    <span className="sr-only">{warning ? "(warning)" : "(information)"}</span>
-                    {station !== null &&
-                      (report ? (
-                        <span className="rounded border border-[#BFCBD1] px-1.5 font-mono text-xs font-semibold leading-[18px]">
-                          W{station}
-                        </span>
-                      ) : (
-                        <OperatorChip n={station} selected={isOperatorSelected(selection, station)} onSelect={onSelect} />
-                      ))}
-                    {/* In the report the triggering metric sits on the title line, to save a line per item. */}
-                    {report && basis && (
-                      <span className="num ml-auto text-[11px] text-text-2/80">{basis}</span>
-                    )}
-                  </div>
-                  <p className={`mt-0.5 leading-normal text-text-2 ${report ? "text-[12px]" : "text-[14.5px]"}`}>{r.message}</p>
-                  {!report && basis && <p className="num mt-1 text-[13px] text-text-2/80">{basis}</p>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        {footer && (
-          <div className="border-t border-border pt-2.5 text-[12.5px] text-text-2" data-testid="recommendations-footer">
-            {footer}
-          </div>
-        )}
-      </div>
     </section>
-  );
-}
-
-function OperatorChip({ n, selected, onSelect }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      aria-label={`Select operator W${n}`}
-      onClick={() => onSelect?.({ operator: n })}
-      className={`rounded border px-1.5 font-mono text-xs font-semibold leading-[18px] ${
-        selected ? "border-teal bg-teal text-white" : "border-[#BFCBD1] bg-white text-text hover:border-teal"
-      }`}
-    >
-      W{n}
-    </button>
   );
 }
 

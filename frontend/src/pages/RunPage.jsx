@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useRun } from "../hooks/useRun.js";
-import MetricCards from "../components/MetricCards.jsx";
-import StationTable from "../components/StationTable.jsx";
 import UDiagram from "../components/UDiagram.jsx";
 import ConvergenceChart from "../components/run/ConvergenceChart.jsx";
 import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
-import Recommendations from "../components/Recommendations.jsx";
+import OperatorsTable from "../components/run/OperatorsTable.jsx";
+import ResultReceipt from "../components/run/ResultReceipt.jsx";
+import ResultRecommendations from "../components/run/ResultRecommendations.jsx";
 import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
 import DeleteRunButton from "../components/run/DeleteRunButton.jsx";
@@ -14,7 +14,11 @@ import { formatDuration, resolveUnit, runTitle, shortId } from "../lib/format.js
 import { GENERIC_ERROR, isMissingRun } from "../lib/messages.js";
 import { toRunModel } from "../lib/runModel.js";
 import { baselineLine, workersResultWarning } from "../lib/workers.js";
-import WarningIcon from "../components/balance/WarningIcon.jsx";
+import Button from "../components/ui/Button.jsx";
+import Message from "../components/ui/Message.jsx";
+import { PageTitle } from "../components/ui/Section.jsx";
+import { Loading } from "../components/ui/States.jsx";
+import Tag from "../components/ui/Tag.jsx";
 import { taskRelations, toggle } from "../lib/selection.js";
 import { FULL_MAX_OPERATORS } from "../lib/uLayout.js";
 import { formFromRequest } from "../lib/taskForm.js";
@@ -27,14 +31,14 @@ export default function RunPage() {
   const { data: run, isPending, isError, error } = useRun(runId);
   const { runUnit } = useBalanceStore();
 
-  if (isPending) return <Page><p className="text-text-2">Loading the run...</p></Page>;
+  if (isPending) return <Page><Loading>Loading the run...</Loading></Page>;
 
   if (isError && isMissingRun(error)) {
     return (
       <Page>
-        <ErrorBox title="Run not found">
-          Run not found. It may have been deleted or belong to another account.
-        </ErrorBox>
+        <Message tone="error" title="Run not found" className="max-w-2xl">
+          It may have been deleted or belong to another account.
+        </Message>
       </Page>
     );
   }
@@ -45,10 +49,10 @@ export default function RunPage() {
     <Page>
       {run && <RunHeader run={run} model={model} unit={unit} />}
       {isError && (
-        <ErrorBox title="Can't load the run">
+        <Message tone="error" title="Can't load the run" className="max-w-2xl">
           {error?.message ?? GENERIC_ERROR}
           {!isDone(run) ? " Still trying." : ""}
-        </ErrorBox>
+        </Message>
       )}
       {run && <RunBody run={run} model={model} unit={unit} />}
     </Page>
@@ -63,7 +67,7 @@ function formatTime(iso) {
   return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-// Title and subtitle from the Result board; "Edit and run again" only when this tab holds the run's request;
+// Title and subtitle; "Edit and run again" only when this tab holds the run's request;
 // Delete when signed in.
 function RunHeader({ run, model, unit }) {
   const navigate = useNavigate();
@@ -77,52 +81,46 @@ function RunHeader({ run, model, unit }) {
   };
 
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4" data-testid="run-header">
-      <div>
-        <h1 className="page-title">{model?.title ?? runTitle(run)}</h1>
-        {model ? (
-          <p className="mt-1 text-sm text-text-2" data-testid="run-subtitle">
-            {finished ? `Completed ${finished}. ` : ""}
-            {model.taskCount} tasks, cycle time {formatDuration(model.cycleTime, unit)}.{" "}
-            <span className="text-[13.5px]">
-              Run <span className="font-mono">{shortId(model.runId)}</span>
-            </span>
-          </p>
-        ) : (
-          <p className="mt-1 text-sm text-text-2">
-            <StatusBadge status={run?.status ?? "unknown"} />
-          </p>
-        )}
-        {baselineLine(model) && (
-          <p className="mt-0.5 text-sm text-text-2" data-testid="baseline-line">
-            {baselineLine(model)}
-          </p>
-        )}
+    <div className="flex items-start justify-between gap-8" data-testid="run-header">
+      <div className="min-w-0">
+        <PageTitle
+          sub={
+            model ? (
+              <>
+                <p data-testid="run-subtitle">
+                  {model.taskCount} {model.taskCount === 1 ? "task" : "tasks"}, cycle time {formatDuration(model.cycleTime, unit)}
+                </p>
+                <p className="mt-0.5 text-[17px] leading-6">
+                  {finished ? `Completed ${finished}. ` : ""}Run <span className="font-mono text-[15px]">{shortId(model.runId)}</span>.
+                  {baselineLine(model) && <span data-testid="baseline-line"> {baselineLine(model)}.</span>}
+                </p>
+              </>
+            ) : (
+              <Tag tone={run.status === "failed" ? "red" : "ink"} data-testid="run-status">
+                {STATUS_WORDS[run.status] ?? "Unknown"}
+              </Tag>
+            )
+          }
+        >
+          {model?.title ?? runTitle(run)}
+        </PageTitle>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {model && body && (
-          <button
-            className="btn inline-flex h-10 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
-            onClick={editAndRunAgain}
-          >
-            Edit and run again
-          </button>
-        )}
+      <div className="flex flex-none flex-wrap items-center justify-end gap-3 pt-1">
+        {model && body && <Button onClick={editAndRunAgain}>Edit and run again</Button>}
         {/* The report in a new tab, which prints itself. window.open keeps this tab's sessionStorage for the new
             tab, so the report can show the line settings of a run started here. */}
         {model && (
-          <button
-            className="btn inline-flex h-10 items-center rounded border border-[#BFCBD1] bg-white px-3.5 text-sm font-medium"
-            onClick={() => window.open(`/runs/${run.run_id}/report?print=1`, "_blank")}
-          >
+          <Button variant="primary" onClick={() => window.open(`/runs/${run.run_id}/report?print=1`, "_blank")}>
             Export PDF
-          </button>
+          </Button>
         )}
         <DeleteRunButton key={run.run_id} runId={run.run_id} />
       </div>
     </div>
   );
 }
+
+const STATUS_WORDS = { queued: "Queued", running: "Running", succeeded: "Completed", failed: "Failed" };
 
 function RunBody({ run, model, unit }) {
   const status = run?.status ?? "unknown";
@@ -156,7 +154,7 @@ function Result({ run, model, unit }) {
   );
   const loadChart = model && <OperatorLoadChart model={model} unit={unit} selection={selection} onSelect={onSelect} />;
   const recommendations = (
-    <Recommendations
+    <ResultRecommendations
       items={model?.recommendations ?? []}
       modelVersion={model?.modelVersion}
       unit={unit}
@@ -165,71 +163,38 @@ function Result({ run, model, unit }) {
     />
   );
   const convergence = <ConvergenceChart convergence={model?.convergence ?? []} />;
+  if (!model) return null;
+  const workersWarning = workersResultWarning(model.metrics.workers, model.numStations);
   return (
-    <div className="flex flex-col gap-5">
-      {model && (
+    <div className="flex flex-col gap-7">
+      {workersWarning && (
+        <Message tone="warning" className="w-fit" data-testid="workers-warning">
+          {workersWarning}
+        </Message>
+      )}
+      <div className="grid grid-cols-[minmax(0,1fr)_350px] items-start gap-11">
+        {diagram}
+        <ResultReceipt model={model} unit={unit} />
+      </div>
+      {/* Above 8 operators the load chart needs the full width. */}
+      {model.operators.length <= FULL_MAX_OPERATORS ? (
         <>
-          <MetricCards model={model} unit={unit} />
-          {workersResultWarning(model.metrics.workers, model.numStations) && (
-            <p
-              role="status"
-              className="-mt-2 flex items-start gap-1.5 rounded border border-warn/40 bg-white px-3 py-2 text-sm text-warn-text"
-              data-testid="workers-warning"
-            >
-              <WarningIcon />
-              <span>{workersResultWarning(model.metrics.workers, model.numStations)}</span>
-            </p>
-          )}
-          {/* Up to 8 operators the diagram and the chart sit side by side, with the convergence chart full width below; above 8 the diagram is full width. */}
-          {model.operators.length <= FULL_MAX_OPERATORS ? (
-            <>
-              <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-5">
-                {diagram}
-                <div className="flex min-w-0 flex-col gap-5">
-                  {loadChart}
-                  {recommendations}
-                </div>
-              </div>
-              {convergence}
-            </>
-          ) : (
-            <>
-              {diagram}
-              {loadChart}
-              <div className="grid grid-cols-2 items-start gap-5">
-                {recommendations}
-                {convergence}
-              </div>
-            </>
-          )}
-          <StationTable operators={model.operators} unit={unit} selection={selection} onSelect={onSelect} />
+          <div className="grid grid-cols-2 items-start gap-14">
+            {loadChart}
+            {recommendations}
+          </div>
+          {convergence}
+        </>
+      ) : (
+        <>
+          {loadChart}
+          <div className="grid grid-cols-2 items-start gap-14">
+            {recommendations}
+            {convergence}
+          </div>
         </>
       )}
-    </div>
-  );
-}
-
-const STATUS_WORDS = { queued: "Queued", running: "Running", succeeded: "Completed", failed: "Failed" };
-const BADGE = {
-  queued: "bg-slate-200 text-slate-800",
-  running: "bg-blue-100 text-blue-800",
-  succeeded: "bg-green-100 text-green-800",
-  failed: "bg-red-100 text-red-800",
-};
-
-function StatusBadge({ status }) {
-  return (
-    <span className={`rounded px-2 py-0.5 text-sm font-semibold ${BADGE[status] ?? "bg-slate-200"}`} data-testid="run-status">
-      {STATUS_WORDS[status] ?? "Unknown"}
-    </span>
-  );
-}
-
-function ErrorBox({ title, children }) {
-  return (
-    <div className="max-w-2xl rounded border border-red-300 bg-red-50 p-4 text-red-800" role="alert">
-      <p className="font-semibold">{title}</p>
-      <p className="text-sm">{children}</p>
+      <OperatorsTable operators={model.operators} unit={unit} selection={selection} onSelect={onSelect} />
     </div>
   );
 }
@@ -237,9 +202,9 @@ function ErrorBox({ title, children }) {
 function Page({ children }) {
   return (
     <main className="flex flex-col gap-5">
-      <Link to="/balance" className="text-[14px] text-text-2 hover:underline">
+      <Button variant="quiet" to="/balance" className="self-start">
         ← Balance a line
-      </Link>
+      </Button>
       {children}
     </main>
   );

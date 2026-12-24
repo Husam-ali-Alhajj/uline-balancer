@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 @layer base {
+  /* The folder header stays at the top: keep focused and linked-to content clear of it. */
+  html {
+    scroll-padding-top: 84px;
+  }
   body {
     @apply bg-desk font-serif text-text antialiased;
   }
@@ -32,6 +36,46 @@
     .paper {
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .34 0 0 0 0 .2 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23g)' opacity='.42'/%3E%3C/svg%3E");
     }
+  }
+  /* Shared parts (components/ui). */
+  .section-rule {
+    border-top: 1.5px solid rgba(29, 43, 74, 0.4);
+  }
+  .load-bar {
+    background: repeating-linear-gradient(135deg, var(--idle) 0 1.5px, transparent 1.5px 6px);
+  }
+  .ui-input {
+    @apply box-border h-10 w-full rounded-station border-[1.5px] border-ink bg-card px-3 font-mono text-[15px] font-medium text-ink;
+  }
+  .ui-input::placeholder {
+    @apply text-ink-muted opacity-70;
+  }
+  .ui-input-invalid {
+    @apply border-pencil;
+    box-shadow: inset 0 0 0 1px var(--red);
+  }
+  .ui-table {
+    @apply w-full border-collapse font-mono text-[14px] font-medium leading-5;
+  }
+  .ui-table th,
+  .ui-table td {
+    @apply h-[38px] border-b border-rule py-1.5 pl-0 pr-4 text-left align-middle;
+  }
+  .ui-table thead th {
+    @apply h-auto border-b-2 border-ink pb-2 pt-0 text-[13px] font-semibold text-ink-muted;
+  }
+  .ui-table tbody tr[tabindex] {
+    @apply cursor-pointer;
+  }
+  .ui-table tbody tr[tabindex]:hover {
+    @apply bg-floor;
+  }
+  .ui-table tbody tr[aria-current] {
+    @apply bg-tab;
+  }
+  .ui-skeleton {
+    background: linear-gradient(90deg, var(--tab) 30%, var(--folder) 50%, var(--tab) 70%) 0 0 / 300% 100%;
+    animation: shimmer 1.6s linear infinite;
   }
   .folder-tab {
     @apply whitespace-nowrap rounded-t-[12px] bg-tab px-[18px] pb-3.5 pt-[13px] font-mono text-[14.5px] font-semibold leading-[19px];

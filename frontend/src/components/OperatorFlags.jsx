@@ -1,24 +1,22 @@
+import Tag from "./ui/Tag.jsx";
+
 // The operator flags, in one place for the run page and the PDF report. The run model sets them
 // (src/lib/runModel.js): Full = works the whole cycle time; Bottleneck = the busiest operator, below the cycle time.
+// small: the PDF report's size.
 const FULL_TIP = "Works the whole cycle time, no slack.";
 const LEGEND_MAX = 8; // operators named per flag in the chart legend
 
 const FLAGS = [
-  { key: "isFull", label: "Full", className: "bg-[#D3E9E7] text-[#066560]", tip: FULL_TIP },
-  { key: "isBottleneck", label: "Bottleneck", className: "bg-[#F6E3E2] text-bad-text" },
-  { key: "isHighIdle", label: "High idle", className: "bg-[#F7EBD8] text-warn-text" },
+  { key: "isFull", label: "Full", tone: "ink", tip: FULL_TIP },
+  { key: "isBottleneck", label: "Bottleneck", tone: "red" },
+  { key: "isHighIdle", label: "High idle", tone: "ink" },
 ];
 
-function Flag({ flag, small }) {
-  return (
-    <span
-      title={flag.tip}
-      className={`inline-block whitespace-nowrap rounded font-semibold ${small ? "px-1.5 text-[11px] leading-[17px]" : "px-2 py-0.5 text-xs"} ${flag.className}`}
-    >
-      {flag.label}
-    </span>
-  );
-}
+const Flag = ({ flag, small }) => (
+  <Tag tone={flag.tone} small={small} title={flag.tip}>
+    {flag.label}
+  </Tag>
+);
 
 // One operator's flags (the Operators table).
 export function OperatorFlags({ operator, small = false }) {

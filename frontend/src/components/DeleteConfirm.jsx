@@ -1,4 +1,4 @@
-// The inline delete confirmation (no browser dialog), used by a History row and the result header:
+// The inline delete confirmation (no browser dialog), used by a History row:
 // "Delete this run?" Delete / Cancel, or the server's message (404, 409) with Close.
 export default function DeleteConfirm({ deleting, error, onDelete, onCancel }) {
   return (

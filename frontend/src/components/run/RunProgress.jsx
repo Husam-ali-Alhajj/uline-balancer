@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { ProgressBar } from "../ui/LoadBar.jsx";
+import { Receipt } from "../ui/Receipt.jsx";
+import { Loading } from "../ui/States.jsx";
 
-// "Run in progress" from docs/design/States.dc.html, from real server values only:
+// A run in progress (docs/design-v2/screens/05-running), from real server values only:
 // progress.generation / progress.max_generations, and the time since started_at (no elapsed time without it).
 // The server first reports progress after about a second; until then a running run shows the empty bar.
 export default function RunProgress({ run }) {
@@ -10,31 +13,19 @@ export default function RunProgress({ run }) {
   const hasStart = Number.isFinite(startedAt);
   const now = useNow(hasStart);
 
-  if (run?.status === "queued") return <p className="text-sm text-text-2">Waiting to start...</p>;
+  if (run?.status === "queued") return <Loading>Waiting to start...</Loading>;
 
-  const known = max > 0;
-  const percent = known ? Math.min(100, Math.max(0, (generation / max) * 100)) : 0;
   const elapsed = Math.max(0, (now - startedAt) / 1000); // max(0, ...): the server clock may be a little ahead
   return (
-    <div className="flex max-w-xl flex-col gap-2.5 card rounded-lg border border-border bg-white px-5 py-3.5" data-testid="run-progress">
-      <div className="flex justify-between text-sm">
-        <span className="font-semibold">Balancing</span>
-        {hasStart && <span className="num font-mono text-[14px] text-text-2">{elapsed.toFixed(1)} s elapsed</span>}
+    <Receipt title="Balancing" className="max-w-xl" data-testid="run-progress">
+      <div className="p-[18px]">
+        <ProgressBar value={generation} max={max} label="Run progress" />
+        <div className="num mt-2.5 flex justify-between font-mono text-[14.5px] font-semibold">
+          <span>{max > 0 ? `Generation ${generation} of ${max}` : "Starting..."}</span>
+          {hasStart && <span>{elapsed.toFixed(1)} s elapsed</span>}
+        </div>
       </div>
-      <div
-        className="h-1.5 overflow-hidden rounded-sm bg-[#E3E9EB]"
-        role="progressbar"
-        aria-label="Run progress"
-        aria-valuemin={0}
-        aria-valuemax={known ? max : undefined}
-        aria-valuenow={known ? generation : undefined}
-      >
-        <div className="h-1.5 bg-teal transition-[width]" style={{ width: `${percent}%` }} />
-      </div>
-      <div className="num font-mono text-[14px] text-text-2">
-        {known ? `Generation ${generation} of ${max}` : "Starting..."}
-      </div>
-    </div>
+    </Receipt>
   );
 }
 
