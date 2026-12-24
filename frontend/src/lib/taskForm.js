@@ -94,4 +94,12 @@ export const formFromRequest = (body, unit = "min") => ({
   time_unit: unit,
 });
 
+// The form for a saved run (run.input). The server saves its default GA settings too: those stay empty, as not typed.
+const GA_DEFAULTS = { population_size: 50, max_generations: 100 }; // backend/app/schemas/problem.py
+export const formFromSavedInput = (input, unit) => {
+  const form = formFromRequest(input, unit);
+  for (const [key, value] of Object.entries(GA_DEFAULTS)) if (form[key] === String(value)) form[key] = "";
+  return form;
+};
+
 export { exampleInput };

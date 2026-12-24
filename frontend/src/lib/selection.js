@@ -42,5 +42,5 @@ export function taskRelations(requestTasks) {
   for (const [name, preds] of Object.entries(predecessors)) {
     for (const p of preds) (successors[p] ??= []).push(name);
   }
-  return { predecessors, successors };
+  return { predecessors, successors, order: requestTasks.map((task) => task.name) }; // order: as entered
 }

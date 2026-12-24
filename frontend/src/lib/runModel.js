@@ -61,6 +61,7 @@ export function toRunModel(run) {
     workstations: operators.reduce((sum, op) => sum + (op.front.length > 0) + (op.back.length > 0), 0),
     metrics: modelMetrics,
     convergence: ga?.convergence ?? [],
+    ga: { generationsRun: ga?.generations_run, stopReason: ga?.stop_reason, stagnationLimit: ga?.settings?.stagnation_limit },
     recommendations: result.recommendations ?? [],
     modelVersion: result.model_version ?? null,
     // The backend's operator count and the largest-task-first baseline ({ name, num_stations, efficiency } or null).

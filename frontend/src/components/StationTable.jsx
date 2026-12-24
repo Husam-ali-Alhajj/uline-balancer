@@ -2,7 +2,7 @@ import { durationNumber, formatDuration, pct } from "../lib/format.js";
 import { OperatorFlags } from "./OperatorFlags.jsx";
 
 // The PDF report's Operators table (ReportPage): one row per operator (a backend station), from the run model.
-// The result page has its own: components/run/OperatorsTable.jsx.
+// The result page shows this as components/run/LoadChart.jsx and TasksTable.jsx.
 const taskList = (tasks, unit) => (tasks.length ? tasks.map((t) => `${t.name} ${formatDuration(t.time, unit)}`).join(", ") : "–");
 const mono = "font-mono text-[14px]";
 const right = `num text-right ${mono}`;

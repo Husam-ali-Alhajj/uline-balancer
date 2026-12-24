@@ -18,7 +18,7 @@ const Flag = ({ flag, small }) => (
   </Tag>
 );
 
-// One operator's flags (the Operators table).
+// One operator's flags (the PDF's Operators table).
 export function OperatorFlags({ operator, small = false }) {
   return (
     <span className="flex flex-wrap gap-1">
@@ -30,16 +30,17 @@ export function OperatorFlags({ operator, small = false }) {
 }
 
 // Which operators are full or a bottleneck: "[Full] W1, W2" (the load chart's legend).
-export function LoadLegend({ operators, small = false }) {
-  return FLAGS.filter((flag) => flag.key !== "isHighIdle").map((flag) => {
+// all: every flag with every operator (the result page); otherwise without High idle and at most 8 names (the PDF).
+export function LoadLegend({ operators, small = false, all = false }) {
+  return FLAGS.filter((flag) => all || flag.key !== "isHighIdle").map((flag) => {
     const labels = operators.filter((op) => op[flag.key]).map((op) => op.label);
     if (!labels.length) return null;
-    const more = labels.length - LEGEND_MAX;
+    const more = all ? 0 : labels.length - LEGEND_MAX;
     return (
       <span key={flag.key} className="inline-flex items-baseline gap-1.5" data-testid={`legend-${flag.key}`}>
         <Flag flag={flag} small={small} />
         <span className="font-mono">
-          {labels.slice(0, LEGEND_MAX).join(", ")}
+          {(all ? labels : labels.slice(0, LEGEND_MAX)).join(", ")}
           {more > 0 && ` and ${more} more`}
         </span>
       </span>

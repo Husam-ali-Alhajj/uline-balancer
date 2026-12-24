@@ -1,6 +1,6 @@
 import { formatDuration, num, pct } from "./format.js";
 
-// A recommendation's triggered_by in words: "num_stations=3, min_stations=3" -> "Operators 3 · Minimum 3".
+// A recommendation's triggered_by in words: "num_stations=3, min_stations=3" -> "operators 3, minimum 3".
 // The keys come from backend/app/ml/rule_based.py and main_issue.py (features.py); any other key is hidden.
 const count = (raw) => num(parseFloat(raw));
 const share = (raw) => pct(parseFloat(raw)); // a fraction of 1
@@ -33,7 +33,7 @@ export function triggerText(triggeredBy, unit = "min") {
   for (const [, key, raw] of String(triggeredBy ?? "").matchAll(/(\w+)=([^,]+)/g)) {
     const known = Object.hasOwn(KEYS, key) ? KEYS[key] : null;
     const value = raw.trim();
-    if (known && (key === "task" || Number.isFinite(parseFloat(value)))) parts.push(`${known[0]} ${known[1](value, unit)}`);
+    if (known && (key === "task" || Number.isFinite(parseFloat(value)))) parts.push(`${known[0].toLowerCase()} ${known[1](value, unit)}`);
   }
-  return parts.length ? `Based on: ${parts.join(" · ")}` : null;
+  return parts.length ? `Based on: ${parts.join(", ")}` : null;
 }

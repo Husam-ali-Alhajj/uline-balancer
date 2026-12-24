@@ -193,9 +193,9 @@ export const BOX_ROWS = 9;                            // more tasks than this: t
 export const boxHeight = (station) => 45 + 29 * Math.min(BOX_ROWS, station.tasks.length);
 
 /** Places the scene in a drawing of this width. Small lines with 4 stations or fewer: a box in each corner, with a line
- *  to its stack. corner and foot: { w, h } of what the page puts in the upper right and the lower left corner.
+ *  to its stack. head, corner and foot: { w, h } of what the page puts in the upper left, upper right and lower left corner.
  *  Returns the boxes, how far to move the scene ({ dx, dy }) so nothing is covered, and the drawing's height. */
-export function placeBoxes(scene, width, { corner: card, foot } = {}) {
+export function placeBoxes(scene, width, { head, corner: card, foot } = {}) {
   const dx = (width - scene.width) / 2, BOX_W = boxWidth(width);
   const top = Math.min(...scene.objects.map((o) => bounds(o).y0));
   let dy = Math.max(48 - top, 70 - scene.corners.top[1], 49 - scene.partsOut[1]);
@@ -235,6 +235,11 @@ export function placeBoxes(scene, width, { corner: card, foot } = {}) {
     const clear = card.h + 14, edge = width - card.w;
     for (const o of things) if (o.x1 + dx > edge - 12) dy = Math.max(dy, clear - o.y0);
     dy = Math.max(dy, clear - (scene.corners.top[1] + Math.abs(edge - dx - scene.corners.top[0]) / 2));
+  }
+  if (head) {
+    const clear = head.h + 20;
+    for (const o of things) if (o.x0 + dx < head.w + 12) dy = Math.max(dy, clear - o.y0);
+    dy = Math.max(dy, clear - scene.corners.top[1] - Math.max(0, scene.corners.top[0] + dx - head.w) / 2);
   }
   // Lower boxes: below the floor's edge.
   let height = bottom[1] + dy + 14;

@@ -1,41 +1,51 @@
-import { isOperatorSelected } from "../../lib/selection.js";
+import { groupRecommendations } from "../../lib/recommendations.js";
 import { triggerText } from "../../lib/triggers.js";
 import { recommendationSource, recommendationTitle } from "../Recommendations.jsx";
-import { AlertIcon, InfoIcon } from "../ui/Icons.jsx";
+import { AlertIcon, CheckIcon, InfoIcon } from "../ui/Icons.jsx";
 import { Section } from "../ui/Section.jsx";
 
 // The result page's recommendations. Each item: { code, severity: info|warning, station: index|null, message,
-// triggered_by } (run_result.schema.json). The message is shown verbatim. A station gets a W# button that selects
-// that operator (selection: RunPage). Hidden when there are no items.
-export default function ResultRecommendations({ items, modelVersion, selection, onSelect, unit }) {
+// triggered_by } (run_result.schema.json); its message is shown verbatim. Equal warnings are one item that lists every
+// operator or task they are about (src/lib/recommendations.js). W# selects that operator (selection: RunPage).
+// Hidden when there are no items.
+const GOOD = ["MIN_STATIONS_REACHED", "WELL_BALANCED", "MAIN_ISSUE_NONE"];
+
+export default function ResultRecommendations({ model, selection, onSelect, unit }) {
+  const items = groupRecommendations(model.recommendations, model);
   if (!items.length) return null;
-  const source = recommendationSource(modelVersion);
+  const source = recommendationSource(model.modelVersion);
   return (
-    <Section title={source.title} rule note={modelVersion && source.footer} data-testid="recommendations">
+    <Section title={source.title} note={model.modelVersion && source.footer} data-testid="recommendations">
       <ul className="-mt-3">
         {items.map((r, i) => {
           const warning = r.severity === "warning";
           const station = Number.isInteger(r.station) ? r.station : null;
-          const basis = triggerText(r.triggered_by, unit);
+          const basis = r.basis ?? triggerText(r.triggered_by, unit);
+          const chip = (key, text, label, next, selected) => (
+            <Chip key={key} label={label} selected={selected} onClick={() => onSelect(next)}>{text}</Chip>
+          );
+          const operator = (n, share) =>
+            chip(n, `W${n}${percent(share)}`, `Select operator W${n}`, { operator: n }, selection?.operator === n);
           return (
             // The position is part of the key: several recommendations can share a code with no station.
-            <li
-              key={`${i}-${r.code}-${station ?? "all"}`}
-              className="flex gap-3.5 border-b border-rule py-4"
-              data-code={r.code}
-              data-severity={r.severity}
-            >
-              {warning ? <AlertIcon /> : <InfoIcon />}
+            <li key={`${i}-${r.code}`} className="flex gap-3.5 border-b border-rule py-4" data-code={r.code} data-severity={r.severity}>
+              {warning ? <AlertIcon /> : GOOD.includes(r.code) ? <CheckIcon /> : <InfoIcon />}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <h3 className="text-[19px] font-semibold leading-[26px]">{recommendationTitle(r.code)}</h3>
+                  <h3 className="text-[19px] font-semibold leading-[26px]">{r.title ?? recommendationTitle(r.code)}</h3>
                   <span className="sr-only">{warning ? "(warning)" : "(information)"}</span>
-                  {station !== null && (
-                    <OperatorButton n={station} selected={isOperatorSelected(selection, station)} onSelect={onSelect} />
-                  )}
+                  {station !== null && operator(station)}
                 </div>
                 <p className="mt-[3px] text-[18px] leading-[26px]">{r.message}</p>
-                {basis && <p className="mt-1.5 font-mono text-[13.5px] font-medium leading-5 text-ink-muted">{basis}</p>}
+                {(r.operators || r.tasks) && (
+                  <div className="mt-2.5 flex flex-wrap gap-[7px]">
+                    {r.operators?.map(({ n, share }) => operator(n, share))}
+                    {r.tasks?.map(({ name, share }) =>
+                      chip(name, `${name}${percent(share)}`, `Select task ${name}`, { task: name }, selection?.task === name),
+                    )}
+                  </div>
+                )}
+                {basis && <p className="mt-[7px] font-mono text-[13.5px] font-medium leading-5 text-ink-muted">{basis}</p>}
               </div>
             </li>
           );
@@ -45,18 +55,20 @@ export default function ResultRecommendations({ items, modelVersion, selection, 
   );
 }
 
-function OperatorButton({ n, selected, onSelect }) {
+const percent = (share) => (Number.isFinite(share) ? ` ${Math.round(share * 100)}%` : "");
+
+function Chip({ label, selected, onClick, children }) {
   return (
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={`Select operator W${n}`}
-      onClick={() => onSelect({ operator: n })}
+      aria-label={label}
+      onClick={onClick}
       className={`rounded-md border-[1.5px] border-ink px-[9px] py-[3px] font-mono text-[13.5px] font-semibold leading-5 ${
         selected ? "bg-ink text-paper" : "bg-card hover:bg-floor"
       }`}
     >
-      W{n}
+      {children}
     </button>
   );
 }

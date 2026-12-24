@@ -1,10 +1,8 @@
 import { cloneElement } from "react";
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatDuration, inUnit, num } from "../lib/format.js";
-import { LoadLegend } from "./OperatorFlags.jsx";
-import { Section } from "./ui/Section.jsx";
 
-// "Operator load" from docs/design/Result.dc.html, fed from the run model (src/lib/runModel.js).
+// The old load chart, for the Dashboard and the PDF until B.7.9 and B.7.11 (the result page: run/LoadChart.jsx), fed from the run model (src/lib/runModel.js).
 // One bar per operator: work solid, idle hatched on top up to the cycle time. Joined to the page selection:
 // clicking a bar (or its label) selects that operator; with a selection the other bars fade, as on the board.
 const TEAL = "#087E78";
@@ -129,20 +127,7 @@ export default function OperatorLoadChart({ model, selection, onSelect, unit = "
         </Frame>
       </div>
   );
-  if (bare || report) return chart;
-  return (
-    <Section
-      title="Operator load"
-      rule
-      note={`${unit === "s" ? "Seconds" : "Minutes"} per operator, against the cycle time. Hatched is idle time.`}
-      data-testid="load-chart"
-    >
-      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[14px]" data-testid="load-legend">
-        <LoadLegend operators={model.operators} />
-      </div>
-      {chart}
-    </Section>
-  );
+  return chart;
 }
 
 // W# and load % under each bar; clicking it selects the operator too. small: W# only (load % in the tooltip).

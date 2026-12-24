@@ -3,12 +3,12 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useRun } from "../hooks/useRun.js";
 import LineScene from "../components/line/LineScene.jsx";
 import ConvergenceChart from "../components/run/ConvergenceChart.jsx";
-import OperatorLoadChart from "../components/OperatorLoadChart.jsx";
-import OperatorsTable from "../components/run/OperatorsTable.jsx";
+import LoadChart, { LOAD_COLUMNS_FROM } from "../components/run/LoadChart.jsx";
 import ResultReceipt, { ResultRows } from "../components/run/ResultReceipt.jsx";
 import ResultRecommendations from "../components/run/ResultRecommendations.jsx";
 import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
+import TasksTable from "../components/run/TasksTable.jsx";
 import DeleteRunButton from "../components/run/DeleteRunButton.jsx";
 import { formatDuration, resolveUnit, runTitle, shortId } from "../lib/format.js";
 import { GENERIC_ERROR, isMissingRun } from "../lib/messages.js";
@@ -20,8 +20,8 @@ import { PageTitle } from "../components/ui/Section.jsx";
 import { Loading } from "../components/ui/States.jsx";
 import Tag from "../components/ui/Tag.jsx";
 import { taskRelations, toggle } from "../lib/selection.js";
-import { isWide } from "../lib/lineScene.js";
-import { formFromRequest } from "../lib/taskForm.js";
+import { isWide, sceneMode } from "../lib/lineScene.js";
+import { formFromRequest, formFromSavedInput } from "../lib/taskForm.js";
 import { useBalanceStore } from "../state/BalanceStore.jsx";
 
 // Fields: contracts/run_status.schema.json. A succeeded run is read only through toRunModel (src/lib/runModel.js).
@@ -46,8 +46,8 @@ export default function RunPage() {
   const model = run?.status === "succeeded" ? toRunModel(run) : null;
   const unit = resolveUnit(runUnit(runId), model?.cycleTime); // how this run's times are shown
   return (
-    <Page>
-      {run && <RunHeader run={run} model={model} unit={unit} />}
+    <Page back={!model}>
+      {run && !model && <RunHeader run={run} />}
       {isError && (
         <Message tone="error" title="Can't load the run" className="max-w-2xl">
           {error?.message ?? GENERIC_ERROR}
@@ -67,53 +67,75 @@ function formatTime(iso) {
   return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-// Title and subtitle; "Edit and run again" only when this tab holds the run's request;
-// Delete when signed in.
-function RunHeader({ run, model, unit }) {
-  const navigate = useNavigate();
-  const { runInputs, setForm } = useBalanceStore();
-  const body = runInputs[run?.run_id];
-  const finished = formatTime(model?.finishedAt);
-
-  const editAndRunAgain = () => {
-    setForm(formFromRequest(body, unit));
-    navigate("/balance");
-  };
-
+// The title of a run without a result: its state, and Delete when signed in.
+function RunHeader({ run }) {
   return (
     <div className="flex items-start justify-between gap-8" data-testid="run-header">
       <div className="min-w-0">
         <PageTitle
           sub={
-            model ? (
-              <>
-                <p data-testid="run-subtitle">
-                  {model.taskCount} {model.taskCount === 1 ? "task" : "tasks"}, cycle time {formatDuration(model.cycleTime, unit)}
-                </p>
-                <p className="mt-0.5 text-[17px] leading-6">
-                  {finished ? `Completed ${finished}. ` : ""}Run <span className="font-mono text-[15px]">{shortId(model.runId)}</span>.
-                  {baselineLine(model) && <span data-testid="baseline-line"> {baselineLine(model)}.</span>}
-                </p>
-              </>
-            ) : (
-              <Tag tone={run.status === "failed" ? "red" : "ink"} data-testid="run-status">
-                {STATUS_WORDS[run.status] ?? "Unknown"}
-              </Tag>
-            )
+            <Tag tone={run.status === "failed" ? "red" : "ink"} data-testid="run-status">
+              {STATUS_WORDS[run.status] ?? "Unknown"}
+            </Tag>
           }
         >
-          {model?.title ?? runTitle(run)}
+          {runTitle(run)}
         </PageTitle>
       </div>
-      <div className="flex flex-none flex-wrap items-center justify-end gap-3 pt-1">
-        {model && body && <Button onClick={editAndRunAgain}>Edit and run again</Button>}
-        {/* The report in a new tab, which prints itself. window.open keeps this tab's sessionStorage for the new
-            tab, so the report can show the line settings of a run started here. */}
-        {model && (
-          <Button variant="primary" onClick={() => window.open(`/runs/${run.run_id}/report?print=1`, "_blank")}>
-            Export PDF
-          </Button>
-        )}
+      <div className="flex-none pt-1">
+        <DeleteRunButton key={run.run_id} runId={run.run_id} />
+      </div>
+    </div>
+  );
+}
+
+function ResultTitle({ model, unit }) {
+  const finished = formatTime(model.finishedAt);
+  const workersWarning = workersResultWarning(model.metrics.workers, model.numStations);
+  return (
+    <div data-testid="run-header">
+      <PageTitle
+        sub={
+          <>
+            <p data-testid="run-subtitle">
+              {model.taskCount} {model.taskCount === 1 ? "task" : "tasks"}, cycle time {formatDuration(model.cycleTime, unit)}
+            </p>
+            <p className="mt-0.5 text-[17px] leading-6">
+              {finished ? `Completed ${finished}. ` : ""}Run <span className="font-mono text-[15px]">{shortId(model.runId)}</span>.
+              {baselineLine(model) && <span data-testid="baseline-line"> {baselineLine(model)}.</span>}
+            </p>
+          </>
+        }
+      >
+        {model.title}
+      </PageTitle>
+      {workersWarning && (
+        <Message tone="warning" className="mt-4 w-fit" data-testid="workers-warning">
+          {workersWarning}
+        </Message>
+      )}
+    </div>
+  );
+}
+
+// Under the receipt: Edit fills the form with this run's input, Export PDF opens the report; Delete when signed in.
+function ResultActions({ run, unit }) {
+  const navigate = useNavigate();
+  const { runInputs, setForm } = useBalanceStore();
+  const typed = runInputs[run.run_id]; // as sent from this tab; any other run has its saved input
+  const edit = () => {
+    setForm(typed ? formFromRequest(typed, unit) : formFromSavedInput(run.input, unit));
+    navigate("/balance");
+  };
+  return (
+    <div className="mt-5 grid grid-cols-2 gap-3" data-testid="run-actions">
+      {(typed || run.input) && <Button aria-label="Edit and run again" title="Edit and run again" onClick={edit}>Edit</Button>}
+      {/* The report in a new tab, which prints itself. window.open keeps this tab's sessionStorage for the new
+          tab, so the report can show the line settings of a run started here. */}
+      <Button variant="primary" onClick={() => window.open(`/runs/${run.run_id}/report?print=1`, "_blank")}>
+        Export PDF
+      </Button>
+      <div className="col-span-2 flex empty:hidden [&>button]:flex-1">
         <DeleteRunButton key={run.run_id} runId={run.run_id} />
       </div>
     </div>
@@ -147,68 +169,74 @@ function Result({ run, model, unit }) {
   }, [selection]);
   const inputTasks = run?.input?.tasks;
   const relations = useMemo(() => taskRelations(inputTasks), [inputTasks]);
-  const loadChart = model && <OperatorLoadChart model={model} unit={unit} selection={selection} onSelect={onSelect} />;
-  const recommendations = (
-    <ResultRecommendations
-      items={model?.recommendations ?? []}
-      modelVersion={model?.modelVersion}
-      unit={unit}
-      selection={selection}
-      onSelect={onSelect}
+  if (!model) return null;
+
+  const line = { model, unit, selection, onSelect, relations };
+  const small = sceneMode(model) === "small";
+  const columns = model.operators.length >= LOAD_COLUMNS_FROM; // the load chart and the tasks take the full width
+  const title = <ResultTitle model={model} unit={unit} />;
+  const actions = <ResultActions run={run} unit={unit} />;
+  const load = <LoadChart key="load" {...line} small={small} />;
+  const tasks = <TasksTable key="tasks" {...line} wide={columns} />;
+  const advice = (
+    <Row
+      key="advice"
+      items={[
+        model.recommendations.length > 0 && <ResultRecommendations key="recommendations" {...line} />,
+        model.convergence.length > 0 && <ConvergenceChart key="convergence" convergence={model.convergence} ga={model.ga} />,
+      ]}
     />
   );
-  const convergence = <ConvergenceChart convergence={model?.convergence ?? []} />;
-  if (!model) return null;
-  const line = { model, unit, selection, onSelect, relations };
-  const workersWarning = workersResultWarning(model.metrics.workers, model.numStations);
+  const details = columns
+    ? [<Row key="load" full items={[load]} />, <Row key="tasks" full items={[tasks]} />]
+    : [<Row key="details" items={[load, tasks]} />];
   return (
-    <div className="flex flex-col gap-7">
-      {workersWarning && (
-        <Message tone="warning" className="w-fit" data-testid="workers-warning">
-          {workersWarning}
-        </Message>
-      )}
+    <div className="flex flex-col gap-6">
       {isWide(model) ? (
         <LineScene
           {...line}
+          head={title}
           corner={<div className="w-[350px]"><ResultReceipt model={model} unit={unit} rows={false} /></div>}
-          foot={<div className="w-[320px] border-b border-rule [&>div]:px-0"><ResultRows model={model} unit={unit} /></div>}
+          foot={
+            <div className="w-[320px]">
+              <div className="border-b border-rule [&>div]:px-0"><ResultRows model={model} unit={unit} /></div>
+              {actions}
+            </div>
+          }
         />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)_350px] items-start gap-11">
-          <LineScene {...line} />
-          <ResultReceipt model={model} unit={unit} />
+          <div className="min-w-0">
+            {title}
+            <div className="mt-1.5"><LineScene {...line} /></div>
+          </div>
+          <div>
+            <ResultReceipt model={model} unit={unit} />
+            {actions}
+          </div>
         </div>
       )}
-      {/* Above 8 operators the load chart needs the full width. */}
-      {model.operators.length <= 8 ? (
-        <>
-          <div className="grid grid-cols-2 items-start gap-14">
-            {loadChart}
-            {recommendations}
-          </div>
-          {convergence}
-        </>
-      ) : (
-        <>
-          {loadChart}
-          <div className="grid grid-cols-2 items-start gap-14">
-            {recommendations}
-            {convergence}
-          </div>
-        </>
-      )}
-      <OperatorsTable operators={model.operators} unit={unit} selection={selection} onSelect={onSelect} />
+      {small ? [...details, advice] : [advice, ...details]}
     </div>
   );
 }
 
-function Page({ children }) {
+// A band of the page under a line: two halves, or one part at full width.
+function Row({ items, full = false }) {
+  const parts = items.filter(Boolean);
+  if (!parts.length) return null;
+  return <div className={`section-rule grid items-start gap-14 pt-[22px] ${full ? "" : "grid-cols-2"}`}>{parts}</div>;
+}
+
+// back: a link to the form, for a run without a result (a result has Edit, and the tabs).
+function Page({ back = true, children }) {
   return (
     <main className="flex flex-col gap-5">
-      <Button variant="quiet" to="/balance" className="self-start">
-        ← Balance a line
-      </Button>
+      {back && (
+        <Button variant="quiet" to="/balance" className="self-start">
+          ← Balance a line
+        </Button>
+      )}
       {children}
     </main>
   );

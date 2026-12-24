@@ -14,7 +14,7 @@ import { onActivateKey, selectionText } from "../../lib/selection.js";
 // everything else fades, and red lines go to the tasks before and after a selected task.
 // Two layers: the drawing, painted back to front, takes the mouse; above it, invisible buttons in reading order
 // (W1, its stations, their tasks, then W2) take the keyboard and screen readers.
-// corner, foot: what the page puts in the upper right and lower left corners of a wide drawing.
+// head, corner, foot: what the page puts in the upper left, upper right and lower left corners of a wide drawing.
 // fixedWidth: a still picture of this width (Dashboard, Method, the PDF): nothing to select, larger lines scaled down.
 const TIP_W = 230;
 const pctOf = (op) => Math.round((op.loadPct ?? 0) * 100);
@@ -31,21 +31,22 @@ function makeDrawing(model, unit, width, cards) {
   return { scene, width: full, ...placeBoxes(scene, full, cards) };
 }
 
-export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, corner, foot, fixedWidth = 0 }) {
+export default function LineScene({ model, unit = "min", selection = null, onSelect, relations, head, corner, foot, fixedWidth = 0 }) {
   const frame = useRef(null);
+  const headRef = useRef(null);
   const cornerRef = useRef(null);
   const footRef = useRef(null);
-  const [size, setSize] = useState(null); // { width, corner, foot }, measured
+  const [size, setSize] = useState(null); // { width, head, corner, foot }, measured
 
   useLayoutEffect(() => {
     if (fixedWidth) return undefined;
     const measure = () => {
       const of = (el) => (el ? { w: el.offsetWidth, h: el.offsetHeight } : undefined);
-      setSize({ width: Math.floor(frame.current.clientWidth), corner: of(cornerRef.current), foot: of(footRef.current) });
+      setSize({ width: Math.floor(frame.current.clientWidth), head: of(headRef.current), corner: of(cornerRef.current), foot: of(footRef.current) });
     };
     measure();
     const observer = new ResizeObserver(measure);
-    [frame.current, cornerRef.current, footRef.current].forEach((el) => el && observer.observe(el));
+    [frame.current, headRef.current, cornerRef.current, footRef.current].forEach((el) => el && observer.observe(el));
     return () => observer.disconnect();
   }, [fixedWidth]);
 
@@ -70,6 +71,7 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
     <section aria-label="Line layout" className="min-w-0" data-testid="line-scene">
       <div ref={frame} className={scrolls ? "overflow-x-auto" : ""}>
         <div className="relative" style={drawing ? { width: drawing.width } : undefined}>
+          {head && <div ref={headRef} className="absolute left-0 right-[394px] top-0">{head}</div>}
           {corner && <div ref={cornerRef} className="absolute right-0 top-0">{corner}</div>}
           {foot && <div ref={footRef} className="absolute bottom-0 left-0">{foot}</div>}
           {picture}
