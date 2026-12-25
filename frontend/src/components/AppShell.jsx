@@ -14,7 +14,7 @@ export default function AppShell() {
 
   return (
     <div className="flex min-h-screen flex-col bg-desk px-3.5 pt-3.5 text-ink">
-      <div className="folder flex w-full flex-1 flex-col rounded-t-folder bg-folder px-3">
+      <div className="folder mx-auto flex w-full max-w-[1720px] flex-1 flex-col rounded-t-folder bg-folder px-3">
         <FolderHeader />
         <div className="paper relative flex-1 rounded-t-paper bg-paper px-[34px] pb-10 pt-[30px]">
           <div>
