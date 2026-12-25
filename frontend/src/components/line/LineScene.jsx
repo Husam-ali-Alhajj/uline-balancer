@@ -3,7 +3,7 @@ import { formatDuration } from "../../lib/format.js";
 import { dotsPath, hatchPath } from "../../lib/hatch.js";
 import {
   BOX_ROWS, CARD, HATCH, INK, MUTED, PAPER, RED,
-  bounds, boxHeight, boxWidth, buildScene, designWidth, isWide, placeBoxes, sceneMode, sharedScale,
+  bounds, boxHeight, boxWidth, buildScene, designWidth, placeBoxes, sceneMode, screenWidth, sharedScale,
 } from "../../lib/lineScene.js";
 import Button from "../ui/Button.jsx";
 import Grow from "../ui/Grow.jsx";
@@ -44,7 +44,7 @@ const toRect = (b, dx, dy) => ({ x: b.x0 + dx, y: b.y0 + dy, w: b.x1 - b.x0, h: 
 function makeDrawing(model, unit, width, cards, room = width, scaleWith = null) {
   // Around a small line there is room for "Parts in" and the boxes.
   const inner = (m, w) => (sceneMode(m) === "small" ? w * 0.9124 : w);
-  const shared = scaleWith && sharedScale([model, scaleWith], [inner(model, width), inner(scaleWith, Math.min(room, designWidth(scaleWith)))], unit);
+  const shared = scaleWith && sharedScale([model, scaleWith], [inner(model, width), inner(scaleWith, screenWidth(scaleWith, room))], unit);
   const scene = buildScene(model, { width: inner(model, width), unit, shared });
   const full = Math.max(room, Math.ceil(scene.width));
   return { scene, width: full, ...placeBoxes(scene, full, cards) };
@@ -89,7 +89,9 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
   const { drawing, zoom } = useMemo(() => {
     if (!size) return {};
     if (fixed) return fitDrawing(model, unit, fixedWidth, fixedHeight, size);
-    return { drawing: makeDrawing(model, unit, isWide(model) ? size.width : Math.min(size.width, designWidth(model)), size, undefined, scaleWith) };
+    const width = screenWidth(model, size.width);
+    // The boxes of a small line stay close to it, so their lines do not cross "Parts in".
+    return { drawing: makeDrawing(model, unit, width, size, sceneMode(model) === "small" ? width : size.width, scaleWith) };
   }, [scaleWith, model, unit, fixed, fixedWidth, fixedHeight, size]);
 
   const drawn = Boolean(drawing);
@@ -114,7 +116,7 @@ export default function LineScene({ model, unit = "min", selection = null, onSel
   return (
     <section aria-label="Line layout" className="min-w-0" data-testid="line-scene">
       <div ref={frame} className={scrolls ? "overflow-x-auto" : ""}>
-        <div className="relative" style={drawing ? { width: drawing.width, zoom } : undefined}>
+        <div className="relative mx-auto" style={drawing ? { width: drawing.width, zoom } : undefined}>
           {head && <div ref={headRef} className="absolute left-0 right-[394px] top-0">{head}</div>}
           {corner && <div ref={cornerRef} className="absolute right-0 top-0">{corner}</div>}
           {foot && <div ref={footRef} className="absolute bottom-0 left-0">{foot}</div>}

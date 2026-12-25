@@ -18,6 +18,8 @@ const endOperators = (N) => Math.max(1, Math.min(N, Math.ceil(N / 6)));   // ope
 /** A long line takes the full width of the page; the others leave room for the receipt beside them. */
 export const isWide = (model) => sceneMode(model) === 'large' && model.operators.length - endOperators(model.operators.length) > 8;
 export const designWidth = (model) => (isWide(model) ? 1320 : 900);
+/** On screen a drawing grows with the page up to this width; then it stays in the middle, so it still fits the window's height. */
+export const screenWidth = (model, room) => Math.min(room, isWide(model) ? 1600 : sceneMode(model) === 'small' ? 1200 : 1100);
 
 /** One operator (W) has a front box and/or a back box (S). Boxes are numbered along the U: every front box in
  *  operator order, then every back box in reverse order (the numbers the app has always used). */

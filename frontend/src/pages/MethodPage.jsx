@@ -358,7 +358,7 @@ function Part({ index, children }) {
 }
 
 function Text({ children }) {
-  return <p className="max-w-[820px] text-[18.5px] leading-[28px] [&_b]:font-semibold">{children}</p>;
+  return <p className="text-[18.5px] leading-[28px] [&_b]:font-semibold">{children}</p>;
 }
 
 function Sub({ children }) {
