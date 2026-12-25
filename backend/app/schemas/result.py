@@ -91,12 +91,29 @@ class BaselineInfo(BaseModel):
     efficiency: float
 
 
+class WhatIfRow(BaseModel):
+    changed: Literal["now", "working_time", "production"]
+    best: bool
+    working_time: float
+    production: int
+    cycle_time: float
+    operators: int
+    efficiency: float
+    balance_delay: float
+    total_idle_time: float
+
+
+class RecommendationData(BaseModel):
+    rows: list[WhatIfRow]
+
+
 class Recommendation(BaseModel):
     code: str
     severity: Literal["info", "warning"]
     station: int | None
     message: str
     triggered_by: str
+    data: RecommendationData | None = None  # only WHATIF_TABLE; missing in older results
 
 
 class RunResult(BaseModel):

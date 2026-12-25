@@ -74,6 +74,7 @@ there by hand and never go into the repository.
 | `MAX_WORKER_PROCESSES` | `1` | One GA worker: the free instance has a small share of one CPU |
 | `MAX_ACTIVE_RUNS` | `2` | One run computing and one waiting; a third gets 429 `too_many_active_runs` |
 | `MAX_RUN_SECONDS` | `60` | The GA's time limit |
+| `WHATIF_BUDGET_SECONDS` | `5` (default) | Extra time per run for the what-if recommendations, after the GA; checks that do not fit are skipped. 0 = off |
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | `3`, `2` | Server process: at most 5 connections |
 | `DB_WORKER_POOL_SIZE`, `DB_WORKER_MAX_OVERFLOW` | `1`, `0` | The worker: 1 connection. Total 6, under the free pooler's limit of 15 |
 | `RATE_LIMIT_RUNS_PER_MINUTE` | `10` | `POST /runs` per client address per minute |

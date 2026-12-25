@@ -28,6 +28,7 @@ class Recommendation:
     station: int | None
     message: str  # human-readable text shown in the UI
     triggered_by: str  # the metric that caused it (requirement ML-N4)
+    data: dict | None = None  # optional figures behind the advice (run_result.schema.json); only WHATIF_TABLE
 
 
 class Recommender(Protocol):

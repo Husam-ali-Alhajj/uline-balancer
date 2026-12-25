@@ -336,18 +336,130 @@
     },
     "recommendations": [
       {
+        "code": "WHATIF_TABLE",
+        "severity": "info",
+        "station": null,
+        "message": "Your current settings are already the best of the tested changes (efficiency 95.8%).",
+        "triggered_by": "8 GA re-runs.",
+        "data": {
+          "rows": [
+            {
+              "changed": "now",
+              "best": true,
+              "working_time": 480.0,
+              "production": 60,
+              "cycle_time": 8.0,
+              "operators": 3,
+              "efficiency": 0.9583,
+              "balance_delay": 0.0417,
+              "total_idle_time": 1.0
+            },
+            {
+              "changed": "working_time",
+              "best": false,
+              "working_time": 384.0,
+              "production": 60,
+              "cycle_time": 6.4,
+              "operators": 5,
+              "efficiency": 0.7188,
+              "balance_delay": 0.2812,
+              "total_idle_time": 9.0
+            },
+            {
+              "changed": "working_time",
+              "best": false,
+              "working_time": 432.0,
+              "production": 60,
+              "cycle_time": 7.2,
+              "operators": 4,
+              "efficiency": 0.7986,
+              "balance_delay": 0.2014,
+              "total_idle_time": 5.8
+            },
+            {
+              "changed": "working_time",
+              "best": false,
+              "working_time": 528.0,
+              "production": 60,
+              "cycle_time": 8.8,
+              "operators": 3,
+              "efficiency": 0.8712,
+              "balance_delay": 0.1288,
+              "total_idle_time": 3.4
+            },
+            {
+              "changed": "working_time",
+              "best": false,
+              "working_time": 576.0,
+              "production": 60,
+              "cycle_time": 9.6,
+              "operators": 3,
+              "efficiency": 0.7986,
+              "balance_delay": 0.2014,
+              "total_idle_time": 5.8
+            },
+            {
+              "changed": "production",
+              "best": false,
+              "working_time": 480.0,
+              "production": 48,
+              "cycle_time": 10.0,
+              "operators": 3,
+              "efficiency": 0.7667,
+              "balance_delay": 0.2333,
+              "total_idle_time": 7.0
+            },
+            {
+              "changed": "production",
+              "best": false,
+              "working_time": 480.0,
+              "production": 54,
+              "cycle_time": 8.8889,
+              "operators": 3,
+              "efficiency": 0.8625,
+              "balance_delay": 0.1375,
+              "total_idle_time": 3.6667
+            },
+            {
+              "changed": "production",
+              "best": false,
+              "working_time": 480.0,
+              "production": 66,
+              "cycle_time": 7.2727,
+              "operators": 4,
+              "efficiency": 0.7906,
+              "balance_delay": 0.2094,
+              "total_idle_time": 6.0909
+            },
+            {
+              "changed": "production",
+              "best": false,
+              "working_time": 480.0,
+              "production": 72,
+              "cycle_time": 6.6667,
+              "operators": 5,
+              "efficiency": 0.69,
+              "balance_delay": 0.31,
+              "total_idle_time": 10.3333
+            }
+          ]
+        }
+      },
+      {
         "code": "MIN_STATIONS_REACHED",
         "severity": "info",
         "station": null,
         "message": "The solution uses 3 operators, the theoretical minimum for this cycle time.",
-        "triggered_by": "num_stations=3, min_stations=3"
+        "triggered_by": "num_stations=3, min_stations=3",
+        "data": null
       },
       {
         "code": "WELL_BALANCED",
         "severity": "info",
         "station": null,
         "message": "Line efficiency is 95.8%, which is well balanced.",
-        "triggered_by": "efficiency=0.9583"
+        "triggered_by": "efficiency=0.9583",
+        "data": null
       }
     ],
     "model_version": "rule-based-v0"

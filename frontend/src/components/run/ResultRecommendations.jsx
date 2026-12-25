@@ -3,11 +3,13 @@ import { isOperator } from "../../lib/selection.js";
 import { triggerText } from "../../lib/triggers.js";
 import { AlertIcon, CheckIcon, InfoIcon } from "../ui/Icons.jsx";
 import { Section } from "../ui/Section.jsx";
+import WhatIfTable from "./WhatIfTable.jsx";
 
 // The result page's recommendations. Each item: { code, severity: info|warning, station: index|null, message,
 // triggered_by } (run_result.schema.json); its message is shown verbatim. Equal warnings are one item that lists every
 // operator or task they are about (src/lib/recommendations.js). W# selects that operator; what is not about the
 // selection fades (selection, kept: RunPage).
+// data.rows (optional; only WHATIF_TABLE has it) is drawn as a table.
 // Without onSelect (the PDF report) the names are plain labels. Hidden when there are no items.
 const GOOD = ["MIN_STATIONS_REACHED", "WELL_BALANCED", "MAIN_ISSUE_NONE"];
 
@@ -21,7 +23,8 @@ export default function ResultRecommendations({ model, selection, kept, onSelect
         {items.map((r, i) => {
           const warning = r.severity === "warning";
           const station = Number.isInteger(r.station) ? r.station : null;
-          const basis = r.basis ?? triggerText(r.triggered_by, unit);
+          // The what-if table's triggered_by is a sentence for the user: how many re-runs, and what was skipped and why.
+          const basis = r.basis ?? (r.code === "WHATIF_TABLE" ? `Based on: ${r.triggered_by}` : triggerText(r.triggered_by, unit));
           const mine = (n) => n === kept?.operator;
           const about = (station !== null && mine(station)) || r.operators?.some(({ n }) => mine(n)) || r.tasks?.some(({ name }) => kept?.tasks.has(name));
           const chip = (key, text, label, next, selected, stays) => (
@@ -48,6 +51,7 @@ export default function ResultRecommendations({ model, selection, kept, onSelect
                     )}
                   </div>
                 )}
+                {r.data?.rows?.length > 0 && <WhatIfTable rows={r.data.rows} unit={unit} />}
                 {basis && <p className="mt-[7px] font-mono text-[13.5px] font-medium leading-5 text-ink-muted">{basis}</p>}
               </div>
             </li>

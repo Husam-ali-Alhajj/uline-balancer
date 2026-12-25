@@ -11,12 +11,13 @@ from app.ga import engine
 from app.ga.metrics import compute_metrics
 from app.ga.placement import check_solution
 from app.ga.types import Instance
-from app.ml.interface import RecommendationInput
+from app.ml.interface import Recommendation, RecommendationInput
 from app.ml.registry import get_recommender
 from app.ml.rule_based import RuleBasedRecommender
 from app.schemas import result as r
 from app.schemas.problem import ProblemInput
 from app.services.instance import summarize, to_instance
+from app.services.whatif import what_if_recommendations
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,24 @@ def _baseline(instance: Instance) -> r.BaselineInfo | None:
     except Exception:
         logger.warning("baseline heuristic failed; the result has no baseline", exc_info=True)
         return None
+
+
+def _what_if(problem: ProblemInput, instance: Instance, stations: list[list[str]]) -> list[Recommendation]:
+    """The what-if recommendations. Any failure is logged and gives none: it never breaks the result."""
+    if config.WHATIF_BUDGET_SECONDS <= 0:
+        return []
+    try:
+        return what_if_recommendations(
+            instance,
+            stations,
+            working_time=problem.working_time_per_day,
+            break_time=problem.break_time_per_day,
+            production=problem.production_per_day,
+            budget_seconds=config.WHATIF_BUDGET_SECONDS,
+        )
+    except Exception:
+        logger.warning("what-if recommendations failed; the result has none", exc_info=True)
+        return []
 
 
 def solve_problem(
@@ -102,6 +121,7 @@ def solve_problem(
         fallback = RuleBasedRecommender()
         recs = fallback.recommend(rec_input)
         version = fallback.model_version
+    recs = [*_what_if(problem, instance, names), *recs]
 
     return r.RunResult(
         instance=summary,
@@ -141,6 +161,7 @@ def solve_problem(
                 station=x.station,
                 message=x.message,
                 triggered_by=x.triggered_by,
+                data=x.data,
             )
             for x in recs
         ],

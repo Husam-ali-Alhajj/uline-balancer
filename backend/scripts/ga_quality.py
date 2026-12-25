@@ -10,7 +10,7 @@ Instances (all seeds fixed): cycle time 20, task times uniform 1..20, input orde
          (a typical assembly network: long paths with branching).
 Sizes 8, 10, 12: 30 instances per shape and size, solved exactly (branch-and-bound). Size 50: 30 instances
 per shape; chains are solved exactly (DP), wide and mixed are compared with N_min and LB only.
-LB (lower_bound) is N_min sharpened by the tasks longer than C/2; it is used only here, never in the API.
+LB (app/ga/bounds.py) is N_min sharpened by the tasks of at least C/2.
 Each instance is run with GA seeds 1, 2, 3, at the defaults and at the maximum settings (population 500,
 1000 generations, stagnation limit 1000), with the server's 60 s time limit.
 """
@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import random
 import statistics
 import sys
@@ -30,9 +29,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.ga import engine  # noqa: E402
+from app.ga.bounds import lower_bound, n_min  # noqa: E402
 from app.ga.exact import solve_chain, solve_exact  # noqa: E402
 from app.ga.placement import check_solution  # noqa: E402
-from app.ga.types import EPS, Instance  # noqa: E402
+from app.ga.types import Instance  # noqa: E402
 
 CYCLE = 20
 SHAPES = ("chain", "wide", "mixed")
@@ -65,33 +65,6 @@ def make_instance(shape: str, n: int, index: int, seed_set: str = "") -> Instanc
     order = names[:]
     rng.shuffle(order)
     return Instance(times=times, predecessors=preds, cycle_time=float(CYCLE), order=tuple(order))
-
-
-def n_min(inst: Instance) -> int:
-    return max(1, math.ceil(sum(inst.times.values()) / inst.cycle_time - EPS))
-
-
-def lower_bound(inst: Instance) -> int:
-    """LB = max(N_min, n_big + ceil(n_half / 2)), a lower bound on the stations of ANY feasible solution.
-
-    Used only to report quality; the API keeps N_min as defined in the IE document.
-    n_big  = tasks with t > C/2 (here t > C/2 + 2 EPS), n_half = tasks with t = C/2 (here |t - C/2| <= EPS).
-    Why it is valid: a station holds tasks whose total time is at most C (+ EPS, the tolerance of the decoder,
-    placement check and exact solver).
-    - Two big tasks never share a station: their sum is above C + 4 EPS. So the n_big tasks need n_big stations.
-    - A half task never shares a station with a big task: the sum is above C + EPS. So half tasks sit only in
-      the other stations, and at most two of them fit in one (three sum to at least 3C/2 - 3 EPS, above C + EPS
-      whenever C > 8 EPS). They need ceil(n_half / 2) more stations.
-    - N_min = ceil(sum(t) / C) holds because the stations together must hold all the work.
-    Precedence and the U-line rule only remove solutions, never add any, so a bound for this pure packing
-    problem also bounds the U-line problem. Tasks just above C/2 + EPS but not above C/2 + 2 EPS are counted in
-    neither group, which can only make LB smaller, never wrong. With times given to ordinary precision (such as
-    0.1 minutes) the two groups are exactly t > C/2 and t = C/2.
-    """
-    half_c = inst.cycle_time / 2
-    n_big = sum(1 for t in inst.times.values() if t > half_c + 2 * EPS)
-    n_half = sum(1 for t in inst.times.values() if abs(t - half_c) <= EPS)
-    return max(n_min(inst), n_big + math.ceil(n_half / 2))
 
 
 def run_ga(job: tuple[str, int, int, str, int]) -> dict:

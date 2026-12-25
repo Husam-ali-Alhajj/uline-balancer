@@ -82,7 +82,18 @@ def test_example_recommendations_match_rule_based_output():
         m.efficiency, loads, dict(instance.times), m.high_idle_stations,
     )
     codes = [r.code for r in RuleBasedRecommender().recommend(rec_input)]
-    assert codes == [r["code"] for r in result["recommendations"]]
+    assert ["WHATIF_TABLE", *codes] == [r["code"] for r in result["recommendations"]]  # test_whatif.py checks the first
+
+
+def test_results_saved_before_recommendation_data_still_load():
+    old = load_example("six_task_result.json")
+    for rec in old["recommendations"]:
+        del rec["data"]
+    Draft202012Validator(_schema("run_result.schema.json")).validate(old)
+    loaded = RunResult.model_validate(old)
+    assert all(rec.data is None for rec in loaded.recommendations)
+    status = load_example("six_task_run_status_succeeded.json") | {"result": old}
+    assert RunStatus.model_validate(status).result == loaded
 
 
 def test_helper_cycle_time_uses_break_time_and_matches_pydantic():

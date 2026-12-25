@@ -7,7 +7,7 @@ import { toRunModel } from "../lib/runModel.js";
 import exampleRun from "../mocks/fixtures/six_task.json"; // a saved real run, bundled as data (no mock API)
 
 // The Method page (docs/design-v2/screens/12-method): how the balancer works. Content only from MASTER.md (sections 4 and 5), docs/GA_DESIGN.md,
-// backend/app/ga/baseline.py, backend/app/ml/rule_based.py and backend/ml_training/MODEL_DEFINITION.md.
+// backend/app/ga/baseline.py, backend/app/services/whatif.py, backend/app/ml/rule_based.py and backend/ml_training/MODEL_DEFINITION.md.
 // If a formula or a default changes there, change it here. The example values come from the six-task run.
 const model = toRunModel(exampleRun);
 const m = model.metrics;
@@ -113,6 +113,13 @@ const ISSUES = [
   ["None", "None of the above."],
 ];
 
+const WHAT_IFS = [
+  ["Working time and production", "Each one is changed by 10% and 20%, up and down, one change at a time. A table shows every tested change next to the current settings and marks the most efficient one."],
+  ["Split a task", "Each of the three largest tasks is split into two equal halves. A split is suggested only if it saves an operator."],
+  ["Move a task", "One task moves to the operator with the most idle time. A move is suggested only if the U-line rule and the cycle time allow it and the workload becomes more even."],
+  ["Why extra operators are needed", <>When N is above {Nmin}, this says how many of the extra operators the task sizes make unavoidable.</>],
+];
+
 const SECTIONS = [
   ["u-line", "1. The U-shaped line"],
   ["settings", "2. Line settings"],
@@ -120,6 +127,7 @@ const SECTIONS = [
   ["metrics", "4. Metrics"],
   ["baseline", "5. Baseline"],
   ["recommendations", "6. Recommendations"],
+  ["what-if", "7. What-if recommendations"],
 ];
 
 export default function MethodPage() {
@@ -291,6 +299,27 @@ export default function MethodPage() {
           </div>
           <Note>Both only read the result; neither changes the line.</Note>
         </Part>
+
+        <Part index={6}>
+          <div className="flex flex-col gap-3">
+            <Text>
+              After the line is balanced, the app tries some changes and reports what happens. Changes to working time and
+              production, and task splits, are solved again with a smaller, faster genetic algorithm. These recommendations
+              come first.
+            </Text>
+            <Definitions rows={WHAT_IFS} wide />
+            <Text>
+              <b>Skipped changes.</b> A change that makes the cycle time shorter than the longest task is skipped, because
+              that task would no longer fit any operator. So is one that makes the cycle time longer than the total work, or
+              the working day longer than 24 hours.
+            </Text>
+            <Text>
+              <b>Time budget.</b> The checks may take up to 5 seconds by default, so a result can appear that much later.
+              Checks that do not fit are skipped, and the recommendation says so.
+            </Text>
+          </div>
+          <Note>The smaller search can miss a better line, so a change may turn out better than shown.</Note>
+        </Part>
       </div>
     </main>
   );
@@ -353,15 +382,15 @@ const Term = ({ children }) => (
 );
 const Words = ({ children }) => <td className="!font-serif !text-[17px] !leading-6 text-ink-muted">{children}</td>;
 
-// formulas: the right side is a formula, not words.
-function Definitions({ rows, formulas = false }) {
+// formulas: the right side is a formula, not words. wide: more room for long terms.
+function Definitions({ rows, formulas = false, wide = false }) {
   return (
     <dl className="mt-3 border-b border-rule">
       {rows.map(([term, text]) => (
         <div
           key={term}
           className={`grid items-baseline gap-4 border-t border-rule py-2.5 ${
-            formulas ? "grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" : "grid-cols-[130px_minmax(0,1fr)]"
+            formulas ? "grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" : wide ? "grid-cols-[250px_minmax(0,1fr)]" : "grid-cols-[130px_minmax(0,1fr)]"
           }`}
         >
           <dt className="text-[17.5px] font-semibold leading-6">{term}</dt>

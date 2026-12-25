@@ -1,7 +1,8 @@
 // Equal warnings as one item (docs/design-v2/DESIGN.md, "AI recommendations"). The backend sends one high-idle warning per
 // operator and one long-task warning per task (backend/app/ml/rule_based.py). Two or more of a kind become one item:
 // { code, severity, title, message, basis, operators: [{ n, share }] } or { ..., tasks: [{ name, share }] }.
-// It stands where the first of them stood. Warnings come first, then the rest, each in the backend's order.
+// It stands where the first of them stood. The what-if advice comes first, then warnings, then the rest, each in the
+// backend's order.
 const LONG_TASK = /^Task (.+) takes (\d+)% of the cycle time/;
 
 const GROUPS = {
@@ -30,6 +31,9 @@ const GROUPS = {
   },
 };
 
+// Advice checked by re-running the GA (backend/app/services/whatif.py).
+const WHAT_IF = ["WHATIF_TABLE", "SPLIT_TASK", "MOVE_TASK", "EXTRA_OPERATORS_EXPLAINED"];
+
 export function groupRecommendations(items, model) {
   const done = new Set();
   const grouped = items.flatMap((item) => {
@@ -40,8 +44,8 @@ export function groupRecommendations(items, model) {
     done.add(item.code);
     return [{ code: item.code, severity: item.severity, ...group }];
   });
-  const isWarning = (r) => r.severity === "warning";
-  return [...grouped.filter(isWarning), ...grouped.filter((r) => !isWarning(r))];
+  const rank = (r) => (WHAT_IF.includes(r.code) ? 0 : r.severity === "warning" ? 1 : 2);
+  return grouped.sort((a, b) => rank(a) - rank(b));
 }
 
 // HIGH_IDLE_STATION -> "High idle station"
@@ -50,9 +54,13 @@ const codeToWords = (code) => {
   return words ? words[0].toUpperCase() + words.slice(1) : "Recommendation";
 };
 
-// Titles for the codes of backend/app/ml/rule_based.py and main_issue.py (the model, ULINE_RECOMMENDER=model),
+// Titles for the codes of backend/app/services/whatif.py, ml/rule_based.py and ml/main_issue.py (the opt-in model),
 // in the UI's words (a backend station is an operator, W#). Any other code falls back to codeToWords.
 const TITLES = {
+  WHATIF_TABLE: "What if: working time and production",
+  SPLIT_TASK: "What if: split a task",
+  MOVE_TASK: "Move a task",
+  EXTRA_OPERATORS_EXPLAINED: "Why extra operators are needed",
   MIN_STATIONS_REACHED: "Minimum operators reached",
   ABOVE_MIN_STATIONS: "Above the minimum",
   HIGH_IDLE_STATION: "High idle operator",

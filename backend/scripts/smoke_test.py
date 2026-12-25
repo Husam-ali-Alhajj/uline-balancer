@@ -6,7 +6,8 @@
 
 Checks: GET /health; POST /validate with a valid and an invalid input; POST /runs with the 6-task contract
 example, polled until it finishes and compared with contracts/examples/six_task_result.json (ignoring
-ga.runtime_seconds, ga.seed and ga.settings.seed); 422 for bad input; 404 for an unknown run id.
+ga.runtime_seconds, ga.seed, ga.settings.seed and the what-if recommendations, which depend on the server's
+speed: only their presence is checked); 422 for bad input; 404 for an unknown run id.
 With --token-env NAME, the Supabase access token is read from that environment variable (never printed): the
 run is created as that user, GET /runs must answer 200 and list it, a broken token must get 401, and the run is
 deleted at the end. With --sign-in, the script asks for SUPABASE_URL, the publishable key, the email and the
@@ -34,6 +35,9 @@ EXAMPLES = Path(__file__).resolve().parents[2] / "contracts" / "examples"
 TIMEOUT_S = 120  # covers a cold start on Render's free plan (up to about 90 s measured)
 RUN_DEADLINE_S = 90
 IGNORED_GA_FIELDS = ("runtime_seconds", "seed")
+# app/services/whatif.py: a slow server may not finish every check in WHATIF_BUDGET_SECONDS.
+WHAT_IF_CODES = {"WHATIF_TABLE", "SPLIT_TASK", "MOVE_TASK", "EXTRA_OPERATORS_EXPLAINED"}
+LIMITED_TEXT = "The time limit was reached"
 
 
 class Api:
@@ -114,7 +118,17 @@ def _code(body: object) -> str | None:
 def _comparable(result: dict) -> dict:
     ga = {k: v for k, v in result["ga"].items() if k not in IGNORED_GA_FIELDS}
     ga["settings"] = {k: v for k, v in ga.get("settings", {}).items() if k != "seed"}
-    return {**result, "ga": ga}
+    fixed = [rec for rec in result["recommendations"] if rec["code"] not in WHAT_IF_CODES]
+    return {**result, "ga": ga, "recommendations": fixed}
+
+
+def _what_if_present(result: dict) -> tuple[bool, str]:
+    """A WHATIF_TABLE recommendation, or a text that says the checks were limited; and the detail to print."""
+    recs = result["recommendations"]
+    limited = any(LIMITED_TEXT in rec["message"] for rec in recs)
+    found = any(rec["code"] == "WHATIF_TABLE" for rec in recs)
+    detail = ("WHATIF_TABLE found" if found else "no WHATIF_TABLE") + (", limited by the time budget" if limited else "")
+    return found or limited, detail
 
 
 def _first_difference(actual: object, expected: object, path: str = "result") -> str:
@@ -189,7 +203,8 @@ def run_checks(api: Api) -> tuple[list[tuple[str, bool, str]], list[str]]:
         check("Run finishes and succeeds", succeeded, f"{run.get('status')} after {elapsed:.2f} s, error {run.get('error')}")
         if succeeded:
             difference = _first_difference(_comparable(run["result"]), _comparable(six_result))
-            check("Result equals six_task_result.json", not difference, difference or "identical")
+            check("Result equals six_task_result.json (what-if advice aside)", not difference, difference or "identical")
+            check("What-if recommendations are there", *_what_if_present(run["result"]))
 
     if api.token:
         status, body = api.call("GET", "/runs")

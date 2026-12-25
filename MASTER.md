@@ -126,6 +126,19 @@ E, d, Gap and Uⱼ are stored as fractions (0.975) in the API and shown as perce
 Lower SI and LV mean a smoother balance. SI <= sqrt(N - 1) x C, so the fitness tie-breaker is always
 below 1 and one extra station is always worse than any smoothing gain.
 
+**What-if recommendations** (`backend/app/services/whatif.py`). After the main run, the app tests changes to the
+problem and recommends only what the figures show. They come first in the recommendations and use the formulas above.
+
+| Recommendation | What is tested |
+|---|---|
+| `WHATIF_TABLE` | Working time per day and, separately, production per day, 10% and 20% up and down; the GA solves each one again. The full table is in the recommendation's optional `data` field |
+| `SPLIT_TASK` | Each of the 3 largest tasks split into two equal halves, solved again by the GA; recommended only if it saves an operator |
+| `MOVE_TASK` | One task moved to the most idle operator, checked with the U-line rule and the cycle time; recommended only if SI goes down |
+| `EXTRA_OPERATORS_EXPLAINED` | When N > N_min: how many extra operators the task sizes make unavoidable, LB - N_min |
+
+LB = max(N_min, n_big + ceil(n_half / 2)), where n_big = tasks with tᵢ > C/2 and n_half = tasks with tᵢ = C/2
+(`backend/app/ga/bounds.py`). The GA re-runs are small and use a fixed seed. An error in these checks never fails the run.
+
 ## 6. System architecture
 
 ```
@@ -311,5 +324,8 @@ Known gaps:
   does, the GA at default settings finds it on every wide graph but on no mixed graph (1.25 stations above it
   on average; 0.75 at the maximum settings, which take the full 60 s). Elsewhere only a gap to CP-SAT's best
   bound is known (figure 15).
+- What-if recommendations: the checks run before the result is saved, so a run can finish later by up to
+  `WHATIF_BUDGET_SECONDS` (default 5; 0 turns them off). On a slow server or a large line, checks that do not fit are
+  skipped and the text says so. The small GA re-runs can miss a better line, so a change may be better than shown.
 - Recommendations: the trained recommendation model is merged but opt-in (`ULINE_RECOMMENDER=model`); the demo
   and the Render service use the rule-based recommender.
