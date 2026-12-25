@@ -32,7 +32,11 @@ const GROUPS = {
 };
 
 // Advice checked by re-running the GA (backend/app/services/whatif.py).
-const WHAT_IF = ["WHATIF_TABLE", "SPLIT_TASK", "MOVE_TASK", "EXTRA_OPERATORS_EXPLAINED"];
+// They come in the backend's order, the most impact first.
+const WHAT_IF = [
+  "WHATIF_TABLE", "SPLIT_TASK", "MOVE_TASK", "BREAK_TIME", "TARGET_OPERATORS", "MAX_PRODUCTION", "RERUN_STRONGER",
+  "EXTRA_OPERATORS_EXPLAINED",
+];
 
 export function groupRecommendations(items, model) {
   const done = new Set();
@@ -60,6 +64,10 @@ const TITLES = {
   WHATIF_TABLE: "What if: working time and production",
   SPLIT_TASK: "What if: split a task",
   MOVE_TASK: "Move a task",
+  BREAK_TIME: "What if: shorter breaks",
+  TARGET_OPERATORS: "What if: one operator fewer",
+  MAX_PRODUCTION: "Highest production",
+  RERUN_STRONGER: "Run the GA again",
   EXTRA_OPERATORS_EXPLAINED: "Why extra operators are needed",
   MIN_STATIONS_REACHED: "Minimum operators reached",
   ABOVE_MIN_STATIONS: "Above the minimum",
@@ -79,6 +87,6 @@ export function recommendationSource(modelVersion) {
   const ai = String(modelVersion ?? "").startsWith("main-issue");
   return {
     title: ai ? "AI recommendations" : "Recommendations",
-    footer: ai ? "Model recommendations" : "Rule-based recommendations",
+    footer: ai ? "Model recommendations" : null,
   };
 }

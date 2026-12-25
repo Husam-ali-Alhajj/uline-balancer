@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, SerializerFunctionWrapHandler, model_serializer
 
 
 class InstanceSummary(BaseModel):
@@ -103,8 +103,37 @@ class WhatIfRow(BaseModel):
     total_idle_time: float
 
 
-class RecommendationData(BaseModel):
+class WhatIfTableData(BaseModel):
     rows: list[WhatIfRow]
+
+
+class SplitTaskData(BaseModel):
+    task: str
+    times: tuple[float, float]  # the first and the second part, in minutes
+
+
+class ChangedGASettings(BaseModel):
+    population_size: int
+    max_generations: int
+    stagnation_limit: int
+
+
+class InputChange(BaseModel):
+    """The fields of the run's input to replace. Only the changed ones are saved."""
+
+    break_time_per_day: float | None = None
+    production_per_day: int | None = None
+    ga_settings: ChangedGASettings | None = None
+
+    @model_serializer(mode="wrap")
+    def _only_changed(self, handler: SerializerFunctionWrapHandler) -> dict:
+        return {key: value for key, value in handler(self).items() if value is not None}
+
+
+class InputChangeData(BaseModel):
+    change: InputChange
+    operators: int
+    efficiency: float
 
 
 class Recommendation(BaseModel):
@@ -113,7 +142,8 @@ class Recommendation(BaseModel):
     station: int | None
     message: str
     triggered_by: str
-    data: RecommendationData | None = None  # only WHATIF_TABLE; missing in older results
+    # only the suggestions of services/whatif.py; missing in older results
+    data: WhatIfTableData | SplitTaskData | InputChangeData | None = None
 
 
 class RunResult(BaseModel):

@@ -1,20 +1,25 @@
 """What-if recommendations (services/whatif.py) on small lines whose answer is known by hand."""
 
+import json
 import logging
+import random
 import time
 from dataclasses import replace
 
 import pytest
-from helpers import instance_from_input, load_example, make_instance
+from helpers import CONTRACTS, instance_from_input, load_example, make_instance
+from jsonschema import Draft202012Validator
 
 from app import config
 from app.ga.exact import solve_exact
 from app.ga.metrics import compute_metrics
 from app.ga.placement import check_solution
 from app.schemas.problem import ProblemInput
+from app.schemas.result import RunResult
 from app.services import solver, whatif
 
-WHAT_IF_CODES = {"WHATIF_TABLE", "SPLIT_TASK", "MOVE_TASK", "EXTRA_OPERATORS_EXPLAINED"}
+WHAT_IF_CODES = {"WHATIF_TABLE", "SPLIT_TASK", "MOVE_TASK", "EXTRA_OPERATORS_EXPLAINED",
+                 "BREAK_TIME", "TARGET_OPERATORS", "MAX_PRODUCTION", "RERUN_STRONGER"}
 
 # Three 6-minute tasks at C = 10 (100 min, 10 units): no two fit together, so 3 operators; N_min = ceil(18/10) = 2.
 # 20% more time gives C = 12: two tasks fit, so 2 operators and 18/24 = 75% instead of 18/30 = 60%.
@@ -114,17 +119,18 @@ def test_table_skips_invalid_inputs_and_uses_the_break_time():
     assert all(8 <= r.cycle_time <= 11 for r in rows)
     # production 9 (11.1) and 8 (12.5) are too long as well; 11 (9.1) and 12 (8.3) are fine
     assert skipped == {"too_short": 1, "too_long": 4} and len(rows) == 3
-    assert whatif._basis(inst, 3, skipped, 0) == (
+    assert whatif._basis(inst, 3, skipped, whatif.Counter()) == (
         "3 GA re-runs. 1 change skipped: it would make the cycle time shorter than the longest task (8 min). "
         "4 changes skipped: they would make the cycle time longer than the total work (11 min).")
 
 
 def test_the_text_under_the_table_says_what_the_budget_cut_short():
     skipped = whatif.Counter(too_short=2, time_limit=3)
+    late = whatif.Counter({"change": 3, "break time": 0, "task split": 1, "production check": 2})
     inst = make_instance([("A", 14, []), ("B", 9, ["A"])], 16)
-    assert whatif._basis(inst, 1, skipped, 1) == (
+    assert whatif._basis(inst, 1, skipped, late) == (
         "1 GA re-run. 2 changes skipped: they would make the cycle time shorter than the longest task (14 min). "
-        "3 changes and 1 task split skipped: the time limit was reached.")
+        "3 changes, 1 task split and 2 production checks skipped: the time limit was reached.")
 
 
 def test_working_time_never_goes_above_24_hours():
@@ -139,9 +145,16 @@ def test_a_poor_main_result_is_not_credited_to_a_change():
     # Four operators for work that fits two: the quick re-check finds that without any change.
     inst = make_instance([(n, 5, []) for n in "ABCD"], 10)
     recs = _recommend(inst, [["A"], ["B"], ["C"], ["D"]], 100, 10)
-    assert recs["WHATIF_TABLE"].message.startswith("A quick re-check found a line with 2 operators for the current")
+    assert list(recs)[0] == "RERUN_STRONGER"
+    assert recs["RERUN_STRONGER"].message == (
+        "A quick check found a line with 2 operators for the same settings, 2 fewer than this result. Run the GA again "
+        "with stronger settings.")
+    assert recs["RERUN_STRONGER"].data == {
+        "change": {"ga_settings": {"population_size": 100, "max_generations": 200, "stagnation_limit": 60}},
+        "operators": 2, "efficiency": 1.0}
+    assert recs["WHATIF_TABLE"].message.startswith("The current settings already allow 2 operators, so run the GA")
     assert not any(row["best"] for row in recs["WHATIF_TABLE"].data["rows"])
-    assert "SPLIT_TASK" not in recs
+    assert not {"SPLIT_TASK", "BREAK_TIME", "TARGET_OPERATORS", "EXTRA_OPERATORS_EXPLAINED"} & set(recs)
 
 
 # ---- SPLIT_TASK ----
@@ -150,6 +163,25 @@ def test_a_poor_main_result_is_not_credited_to_a_change():
 def test_split_that_saves_an_operator():
     split = _recommend(THREE_BIG, [["A"], ["B"], ["C"]], 100, 10)["SPLIT_TASK"]
     assert split.message == "Splitting task A (6 min) into two parts would save 1 operator."
+    assert split.data == {"task": "A", "times": [3, 3]}
+
+
+def test_split_data_matches_the_contract_in_a_full_result(monkeypatch):
+    monkeypatch.setattr(config, "WHATIF_BUDGET_SECONDS", 30)
+    problem = ProblemInput(
+        tasks=[{"name": n, "time": t, "predecessors": list(p)} for n, t, p in
+               ((n, THREE_BIG.times[n], THREE_BIG.predecessors[n]) for n in THREE_BIG.order)],
+        working_time_per_day=100, production_per_day=10, ga_settings={"seed": 1})
+    result = solver.solve_problem(problem).model_dump(mode="json")
+    schema = json.loads((CONTRACTS / "run_result.schema.json").read_text(encoding="utf-8"))
+    Draft202012Validator(schema).validate(result)
+    assert {r["code"]: r["data"] for r in result["recommendations"]}["SPLIT_TASK"] == {"task": "A", "times": [3, 3]}
+    assert RunResult.model_validate(result).model_dump(mode="json") == result
+    for rec in result["recommendations"]:  # a result saved before SPLIT_TASK had data
+        if rec["code"] == "SPLIT_TASK":
+            rec["data"] = None
+    Draft202012Validator(schema).validate(result)
+    RunResult.model_validate(result)
 
 
 def test_split_is_not_recommended_when_it_saves_nobody():
@@ -218,7 +250,164 @@ def test_extra_operators_not_explained_by_task_sizes():
     assert whatif.explain_extra_operators(inst, 2) is None
 
 
+# ---- BREAK_TIME ----
+
+
+def test_the_smallest_break_cut_that_saves_an_operator():
+    # (140 - 40) / 10 = 10. A 30 min break gives C = 11, still one 6-minute task each; 20 min gives C = 12: two fit.
+    recs = _recommend(THREE_BIG, [["A"], ["B"], ["C"]], 140, 10, breaks=40)
+    assert recs["BREAK_TIME"].message == "Reducing breaks from 40 to 20 min saves 1 operator."
+    assert recs["BREAK_TIME"].data == {"change": {"break_time_per_day": 20}, "operators": 2, "efficiency": 0.75}
+    # Four 5.5-minute tasks: C = 11 is enough, so 10 min less is recommended and not more
+    inst = make_instance([(n, 5.5, []) for n in "ABCD"], 10)
+    recs = _recommend(inst, [["A"], ["B"], ["C"], ["D"]], 140, 10, breaks=40)
+    assert recs["BREAK_TIME"].message == "Reducing breaks from 40 to 30 min saves 2 operators."
+
+
+def test_no_break_at_all_is_the_last_step():
+    # (105 - 5) / 10 = 10, and without the 5 min break C = 10.5: two 5.25-minute tasks fit.
+    inst = make_instance([(n, 5.25, []) for n in "ABCD"], 10)
+    recs = _recommend(inst, [["A"], ["B"], ["C"], ["D"]], 105, 10, breaks=5)
+    assert recs["BREAK_TIME"].message == "Reducing breaks from 5 to 0 min saves 2 operators."
+
+
+def test_no_break_advice_without_a_break_or_a_saving():
+    assert "BREAK_TIME" not in _recommend(THREE_BIG, [["A"], ["B"], ["C"]], 100, 10)
+    # C = 10 to 10.5 at most: 6 + 6 never fits
+    assert "BREAK_TIME" not in _recommend(THREE_BIG, [["A"], ["B"], ["C"]], 105, 10, breaks=5)
+
+
+# ---- TARGET_OPERATORS and MAX_PRODUCTION ----
+
+
+def test_production_for_one_operator_fewer():
+    # Two of the 6-minute tasks need C = 12: 1200 / 12 = 100 units instead of 120.
+    recs = _recommend(THREE_BIG, [["A"], ["B"], ["C"]], 1200, 120)
+    target = recs["TARGET_OPERATORS"]
+    assert target.message == "To run this line with 2 operators, production must be at most 100 units/day."
+    assert target.data == {"change": {"production_per_day": 100}, "operators": 2, "efficiency": 0.75}
+
+
+def test_no_target_beyond_the_tested_range():
+    # The 6-task example: 2 operators need C = 12, so 40 units a day, 33% less than today's 60 (tested: 20%).
+    data = load_example("six_task_input.json")
+    inst = instance_from_input(data)
+    stations = [[p.name for p in s] for s in solver.engine.solve(inst, {}, seed=1).stations]
+    assert "TARGET_OPERATORS" not in _recommend(inst, stations, 480, 60)
+    # One operator would need C = 18 or more
+    two = make_instance([("A", 6, []), ("B", 6, []), ("C", 6, [])], 12)
+    assert "TARGET_OPERATORS" not in _recommend(two, [["A", "B"], ["C"]], 120, 10)
+
+
+def test_highest_production_for_the_current_operators():
+    # One 6-minute task each: 1200 / 6 = 200 units, and more is impossible (C shorter than a task).
+    most = _recommend(THREE_BIG, [["A"], ["B"], ["C"]], 1200, 120)["MAX_PRODUCTION"]
+    assert most.message == "With your current 3 operators you can produce up to 200 units/day."
+    assert most.data == {"change": {"production_per_day": 200}, "operators": 3, "efficiency": 1.0}
+
+
+def test_no_max_production_when_the_line_is_full():
+    # 23 whole minutes on 3 operators: one has at least 8, which is the cycle time already.
+    assert whatif._smallest_top_load(instance_from_input(load_example("six_task_input.json")), 3) == 8
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_highest_production_against_the_exact_solver(seed):
+    rng = random.Random(seed)
+    tasks = [(f"T{i}", rng.randint(2, 9), [f"T{rng.randrange(i)}"] if i and rng.random() < 0.7 else [])
+             for i in range(7)]
+    inst = make_instance(tasks, 10)
+    operators, units = solve_exact(inst).num_stations, 48
+    found = whatif._highest_production(whatif._QuickGA(30), inst, 480, operators, units)
+    assert found.production >= units and not found.late
+
+    def works(production):
+        cycle = 480 / production
+        return cycle >= max(t for _, t, _ in tasks) and (
+            solve_exact(replace(inst, cycle_time=cycle)).num_stations <= operators)
+
+    assert works(found.production)  # never a promise the line cannot keep
+    assert not works(found.production + 1)  # and on lines this small, the true maximum
+
+
+def test_an_unproven_maximum_is_called_the_highest_found(monkeypatch):
+    monkeypatch.setattr(whatif, "_highest_production", lambda *a: whatif._Highest(110, False, False))
+    now = whatif._row("now", THREE_BIG, [["A"], ["B"], ["C"]], 1200, 120)
+    (target, _), _ = whatif._target_operators(whatif._QuickGA(30), THREE_BIG, now, 1200)
+    assert target.message == (
+        "To run this line with 2 operators, reduce production from 120 to 110 units/day, the highest found.")
+
+
+# ---- order ----
+
+
+def test_suggestions_are_ordered_by_impact():
+    # All at 60% now. One operator saved: the split (90%), then +20% time and 100 units (75% each; a cut of 1/6 is
+    # the smaller change). None saved: 200 units a day (100%). The explanation comes last.
+    recs = _recommend(THREE_BIG, [["A"], ["B"], ["C"]], 1200, 120)
+    assert list(recs) == ["SPLIT_TASK", "TARGET_OPERATORS", "WHATIF_TABLE", "MAX_PRODUCTION",
+                          "EXTRA_OPERATORS_EXPLAINED"]
+
+
+def test_impact_order():
+    impacts = [whatif.Impact(2, 0.01), whatif.Impact(1, 0.2, 0.3), whatif.Impact(1, 0.1, 0.1),
+               whatif.Impact(1, 0.1, 0.2), whatif.Impact(0, 0.3), whatif.Impact(0, 0, 0), whatif.Impact(-1, 0.4)]
+    assert sorted(reversed(impacts), key=whatif.Impact.key) == impacts
+
+
+def test_the_table_does_not_deny_the_other_suggestions():
+    now = whatif.Row("now", 100, 10, 10, 3, 0.9, 0.1, 3)
+    worse = replace(now, changed="working_time", working_time=110, efficiency=0.8)
+    rec, impact = whatif._table(now, [worse], "", False, None, others=True)
+    assert rec.message == "Of the changes in this table, none beats your current settings (efficiency 90.0%)."
+    assert impact.key() > whatif.Impact().key()  # after a suggestion that changes something
+
+
+# ---- the contract ----
+
+
+@pytest.mark.parametrize("breaks", [0, 40])
+def test_new_suggestions_match_the_contract_and_their_change_gives_what_they_say(breaks, monkeypatch):
+    monkeypatch.setattr(config, "WHATIF_BUDGET_SECONDS", 30)
+    body = {"tasks": [{"name": n, "time": 6, "predecessors": []} for n in "ABC"], "working_time_per_day": 100 + breaks,
+            "break_time_per_day": breaks, "production_per_day": 10, "ga_settings": {"seed": 1}}
+    result = solver.solve_problem(ProblemInput(**body)).model_dump(mode="json")
+    schema = json.loads((CONTRACTS / "run_result.schema.json").read_text(encoding="utf-8"))
+    Draft202012Validator(schema).validate(result)
+    assert RunResult.model_validate(result).model_dump(mode="json") == result
+    changes = {r["code"]: r["data"] for r in result["recommendations"] if r["data"] and "change" in r["data"]}
+    assert set(changes) == {"TARGET_OPERATORS", "MAX_PRODUCTION"} | ({"BREAK_TIME"} if breaks else set())
+    for data in changes.values():
+        again = solver.solve_problem(ProblemInput(**body | data["change"]))
+        assert again.solution.num_stations == data["operators"]
+        assert again.metrics.efficiency == pytest.approx(data["efficiency"], abs=1e-4)
+
+
+def test_stronger_ga_settings_match_the_contract():
+    data = whatif._rerun_stronger(THREE_BIG, whatif.Row("now", 1, 1, 1, 4, 0.5, 0.5, 1), [["A"], ["B"], ["C"]],
+                                  {"population_size": 400, "max_generations": 900, "stagnation_limit": 50})[0].data
+    assert data["change"]["ga_settings"] == {"population_size": 500, "max_generations": 1000, "stagnation_limit": 100}
+    saved = load_example("six_task_result.json")
+    saved["recommendations"].insert(0, {"code": "RERUN_STRONGER", "severity": "info", "station": None, "message": "m",
+                                        "triggered_by": "t", "data": data})
+    schema = json.loads((CONTRACTS / "run_result.schema.json").read_text(encoding="utf-8"))
+    Draft202012Validator(schema).validate(saved)
+    assert RunResult.model_validate(saved).model_dump(mode="json")["recommendations"][0]["data"] == data
+
+
 # ---- budget and errors ----
+
+
+@pytest.mark.parametrize("part", ["_break_time", "_highest_production", "_better_line"])
+def test_an_error_in_a_new_check_does_not_break_the_run(part, monkeypatch, caplog):
+    def broken(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(whatif, part, broken)
+    with caplog.at_level(logging.WARNING):
+        result = _solve_example("six_task_input.json", monkeypatch)
+    assert [r.code for r in result.recommendations] == ["MIN_STATIONS_REACHED", "WELL_BALANCED"]
+    assert "what-if recommendations failed" in caplog.text
 
 
 def test_tiny_budget_skips_the_checks_and_says_so():

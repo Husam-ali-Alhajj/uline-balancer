@@ -36,7 +36,8 @@ TIMEOUT_S = 120  # covers a cold start on Render's free plan (up to about 90 s m
 RUN_DEADLINE_S = 90
 IGNORED_GA_FIELDS = ("runtime_seconds", "seed")
 # app/services/whatif.py: a slow server may not finish every check in WHATIF_BUDGET_SECONDS.
-WHAT_IF_CODES = {"WHATIF_TABLE", "SPLIT_TASK", "MOVE_TASK", "EXTRA_OPERATORS_EXPLAINED"}
+WHAT_IF_CODES = {"WHATIF_TABLE", "SPLIT_TASK", "MOVE_TASK", "EXTRA_OPERATORS_EXPLAINED",
+                 "BREAK_TIME", "TARGET_OPERATORS", "MAX_PRODUCTION", "RERUN_STRONGER"}
 LIMITED_TEXT = "The time limit was reached"
 
 

@@ -2,7 +2,9 @@ import { groupRecommendations, recommendationSource, recommendationTitle } from 
 import { isOperator } from "../../lib/selection.js";
 import { triggerText } from "../../lib/triggers.js";
 import { AlertIcon, CheckIcon, InfoIcon } from "../ui/Icons.jsx";
+import Button from "../ui/Button.jsx";
 import { Section } from "../ui/Section.jsx";
+import ExampleRunStatus from "../dashboard/ExampleRunStatus.jsx";
 import WhatIfTable from "./WhatIfTable.jsx";
 
 // The result page's recommendations. Each item: { code, severity: info|warning, station: index|null, message,
@@ -10,10 +12,11 @@ import WhatIfTable from "./WhatIfTable.jsx";
 // operator or task they are about (src/lib/recommendations.js). W# selects that operator; what is not about the
 // selection fades (selection, kept: RunPage).
 // data.rows (optional; only WHATIF_TABLE has it) is drawn as a table.
-// Without onSelect (the PDF report) the names are plain labels. Hidden when there are no items.
+// advice (hooks/useAdviceRun.js): the buttons that start a run with a recommendation's change.
+// Without onSelect and advice (the PDF report) the names are plain labels. Hidden when there are no items.
 const GOOD = ["MIN_STATIONS_REACHED", "WELL_BALANCED", "MAIN_ISSUE_NONE"];
 
-export default function ResultRecommendations({ model, selection, kept, onSelect, unit }) {
+export default function ResultRecommendations({ model, selection, kept, onSelect, unit, advice }) {
   const items = groupRecommendations(model.recommendations, model);
   if (!items.length) return null;
   const source = recommendationSource(model.modelVersion);
@@ -51,7 +54,13 @@ export default function ResultRecommendations({ model, selection, kept, onSelect
                     )}
                   </div>
                 )}
-                {r.data?.rows?.length > 0 && <WhatIfTable rows={r.data.rows} unit={unit} />}
+                {r.data?.rows?.length > 0 && <WhatIfTable rows={r.data.rows} unit={unit} {...advice?.table(r)} />}
+                {advice?.action(r) && (
+                  <Button className="mt-2.5" disabled={advice.disabled} onClick={() => advice.run(r)}>
+                    {advice.isStarting(r) ? "Starting..." : advice.action(r).label}
+                  </Button>
+                )}
+                {advice && <div className="mt-3 empty:hidden"><ExampleRunStatus example={advice.status} source={r.code} /></div>}
                 {basis && <p className="mt-[7px] font-mono text-[13.5px] font-medium leading-5 text-ink-muted">{basis}</p>}
               </div>
             </li>

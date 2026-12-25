@@ -117,6 +117,10 @@ const WHAT_IFS = [
   ["Working time and production", "Each one is changed by 10% and 20%, up and down, one change at a time. A table shows every tested change next to the current settings and marks the most efficient one."],
   ["Split a task", "Each of the three largest tasks is split into two equal halves. A split is suggested only if it saves an operator."],
   ["Move a task", "One task moves to the operator with the most idle time. A move is suggested only if the U-line rule and the cycle time allow it and the workload becomes more even."],
+  ["Shorter breaks", "Breaks 10 and 20 minutes shorter, and no break, are tested. The smallest cut that saves an operator is suggested."],
+  ["One operator fewer", "The highest production per day that one operator fewer can handle, down to 20% below today's."],
+  ["Highest production", "The highest production per day that the current number of operators can handle."],
+  ["Run the GA again", "When a quick check finds a line with fewer operators for the same settings, a run with stronger GA settings is suggested."],
   ["Why extra operators are needed", <>When N is above {Nmin}, this says how many of the extra operators the task sizes make unavoidable.</>],
 ];
 
@@ -280,14 +284,14 @@ export default function MethodPage() {
         <Part index={5}>
           <div className="grid grid-cols-2 gap-11">
             <div>
-              <Sub>Rule-based (default)</Sub>
+              <Sub>Fixed rules (default)</Sub>
               <Text>Fixed rules read the finished result. Each one that applies adds a recommendation.</Text>
               <Definitions rows={RULES} formulas />
             </div>
             <div>
               <Sub>Main-issue model (optional)</Sub>
               <Text>
-                A small decision tree names one main issue, shown before the rule-based recommendations. It is off by
+                A small decision tree names one main issue, shown before the ones from the fixed rules. It is off by
                 default. It was trained to copy these rules, where the first match wins:
               </Text>
               <Definitions rows={ISSUES} />
@@ -305,7 +309,7 @@ export default function MethodPage() {
             <Text>
               After the line is balanced, the app tries some changes and reports what happens. Changes to working time and
               production, and task splits, are solved again with a smaller, faster genetic algorithm. These recommendations
-              come first.
+              come first, ordered by operators saved, then by the gain in efficiency.
             </Text>
             <Definitions rows={WHAT_IFS} wide />
             <Text>

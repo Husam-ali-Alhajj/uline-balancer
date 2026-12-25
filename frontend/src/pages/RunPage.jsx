@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
+import { useAdviceRun } from "../hooks/useAdviceRun.js";
 import { useBuild } from "../hooks/useBuild.js";
 import { useFinish } from "../hooks/useFinish.js";
 import { useRun } from "../hooks/useRun.js";
 import { useRunInput } from "../hooks/useRunInput.js";
 import { useSelection } from "../hooks/useSelection.js";
+import ComparedWithOriginal from "../components/run/ComparedWithOriginal.jsx";
 import LineScene from "../components/line/LineScene.jsx";
 import ConvergenceChart from "../components/run/ConvergenceChart.jsx";
 import LoadChart, { LOAD_COLUMNS_FROM } from "../components/run/LoadChart.jsx";
@@ -14,6 +16,7 @@ import RunFailed from "../components/run/RunFailed.jsx";
 import RunProgress from "../components/run/RunProgress.jsx";
 import TasksTable from "../components/run/TasksTable.jsx";
 import DeleteRunButton from "../components/run/DeleteRunButton.jsx";
+import { readOrigin } from "../lib/recommendationRun.js";
 import { formatDuration, resolveUnit, runTitle, shortId } from "../lib/format.js";
 import { GENERIC_ERROR, isMissingRun } from "../lib/messages.js";
 import { toRunModel } from "../lib/runModel.js";
@@ -170,6 +173,9 @@ function RunBody({ run, model, unit, waiting }) {
 
 function Result({ run, model, unit, floor }) {
   const { selection, onSelect } = useSelection(model); // the one selection of the page (src/lib/selection.js)
+  const advised = useAdviceRun(run);
+  const [params] = useSearchParams();
+  const origin = readOrigin(params, run.run_id); // the run and the recommendation this run was started from
   const inputTasks = run?.input?.tasks;
   const relations = useMemo(() => taskRelations(inputTasks), [inputTasks]);
   const kept = useMemo(() => keptBy(selection, model, relations), [selection, model, relations]);
@@ -199,7 +205,7 @@ function Result({ run, model, unit, floor }) {
     <Row
       key="advice"
       items={[
-        model.recommendations.length > 0 && <ResultRecommendations key="recommendations" {...line} onSelect={selectAndFind} />,
+        model.recommendations.length > 0 && <ResultRecommendations key="recommendations" {...line} onSelect={selectAndFind} advice={advised} />,
         model.convergence.length > 0 && <ConvergenceChart key="convergence" convergence={model.convergence} ga={model.ga} runId={model.runId} />,
       ]}
     />
@@ -233,6 +239,7 @@ function Result({ run, model, unit, floor }) {
           </div>
         </div>
       )}
+      {origin && <ComparedWithOriginal origin={origin} run={run} model={model} unit={unit} />}
       {small ? [...details, advice] : [advice, ...details]}
     </div>
   );

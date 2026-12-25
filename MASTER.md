@@ -127,17 +127,23 @@ Lower SI and LV mean a smoother balance. SI <= sqrt(N - 1) x C, so the fitness t
 below 1 and one extra station is always worse than any smoothing gain.
 
 **What-if recommendations** (`backend/app/services/whatif.py`). After the main run, the app tests changes to the
-problem and recommends only what the figures show. They come first in the recommendations and use the formulas above.
+problem and recommends only what the figures show. They come first in the recommendations, ordered by operators saved,
+then by the gain in efficiency, then by the smaller change. They use the formulas above.
 
 | Recommendation | What is tested |
 |---|---|
 | `WHATIF_TABLE` | Working time per day and, separately, production per day, 10% and 20% up and down; the GA solves each one again. The full table is in the recommendation's optional `data` field |
 | `SPLIT_TASK` | Each of the 3 largest tasks split into two equal halves, solved again by the GA; recommended only if it saves an operator |
 | `MOVE_TASK` | One task moved to the most idle operator, checked with the U-line rule and the cycle time; recommended only if SI goes down |
+| `BREAK_TIME` | Breaks 10 and 20 min shorter, and no break; recommends the smallest cut that saves an operator |
+| `TARGET_OPERATORS` | The highest production per day that N - 1 operators can make, down to 20% below today's |
+| `MAX_PRODUCTION` | The highest production per day that N operators can make; shown when it raises E by at least 1 point |
+| `RERUN_STRONGER` | When a re-run finds fewer operators for the same settings: run again with stronger GA settings |
 | `EXTRA_OPERATORS_EXPLAINED` | When N > N_min: how many extra operators the task sizes make unavoidable, LB - N_min |
 
 LB = max(N_min, n_big + ceil(n_half / 2)), where n_big = tasks with tᵢ > C/2 and n_half = tasks with tᵢ = C/2
-(`backend/app/ga/bounds.py`). The GA re-runs are small and use a fixed seed. An error in these checks never fails the run.
+(`backend/app/ga/bounds.py`). A line whose largest load is L works for every cycle time from L up, so each line found
+also gives a highest production: (working time - breaks) / L, rounded down. The GA re-runs are small and use a fixed seed. An error in these checks never fails the run.
 
 ## 6. System architecture
 

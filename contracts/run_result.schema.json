@@ -134,13 +134,48 @@
           "data": {
             "type": ["object", "null"],
             "additionalProperties": false,
-            "description": "Optional. The figures behind the advice; only WHATIF_TABLE fills it. Null or missing otherwise, and in results saved before this field existed.",
-            "required": ["rows"],
+            "description": "Optional. The figures behind the advice: WHATIF_TABLE has rows, SPLIT_TASK has task and times; BREAK_TIME, TARGET_OPERATORS, MAX_PRODUCTION and RERUN_STRONGER have change, operators and efficiency. Null or missing otherwise, and in results saved before the figures existed.",
+            "oneOf": [
+              { "type": "null" },
+              { "type": "object", "required": ["rows"] },
+              { "type": "object", "required": ["task", "times"] },
+              { "type": "object", "required": ["change", "operators", "efficiency"] }
+            ],
             "properties": {
+              "change": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "description": "The fields of the run's input (problem_input.schema.json) to replace: break_time_per_day (BREAK_TIME), production_per_day (TARGET_OPERATORS, MAX_PRODUCTION) or ga_settings (RERUN_STRONGER; the other GA settings stay).",
+                "properties": {
+                  "break_time_per_day": { "type": "number", "minimum": 0 },
+                  "production_per_day": { "type": "integer", "minimum": 1 },
+                  "ga_settings": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["population_size", "max_generations", "stagnation_limit"],
+                    "properties": {
+                      "population_size": { "type": "integer" },
+                      "max_generations": { "type": "integer" },
+                      "stagnation_limit": { "type": "integer" }
+                    }
+                  }
+                }
+              },
+              "operators": { "type": "integer", "minimum": 1, "description": "Operators found with the change." },
+              "efficiency": { "type": "number", "description": "Efficiency with the change." },
+              "task": { "type": "string", "description": "SPLIT_TASK: the task to split." },
+              "times": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "number", "exclusiveMinimum": 0 },
+                "description": "SPLIT_TASK: the times of the first and the second part (minutes)."
+              },
               "rows": {
                 "type": "array",
                 "minItems": 1,
-                "description": "The current settings first, then the tested changes to working time, then to production.",
+                "description": "WHATIF_TABLE: the current settings first, then the tested changes to working time, then to production.",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,

@@ -55,6 +55,7 @@ def _what_if(problem: ProblemInput, instance: Instance, stations: list[list[str]
             break_time=problem.break_time_per_day,
             production=problem.production_per_day,
             budget_seconds=config.WHATIF_BUDGET_SECONDS,
+            ga_settings=problem.ga_settings.model_dump(),
         )
     except Exception:
         logger.warning("what-if recommendations failed; the result has none", exc_info=True)

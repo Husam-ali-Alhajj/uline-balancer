@@ -58,6 +58,7 @@ If `public/mockServiceWorker.js` is missing after install, run `npx msw init pub
 ## Check your work (before every pull request)
 
 ```bash
+npm test         # node --test: the builders of a run started from a recommendation
 npm run build
 ```
 Then click through the pages in the browser. Layout target: desktop, usable on a tablet.

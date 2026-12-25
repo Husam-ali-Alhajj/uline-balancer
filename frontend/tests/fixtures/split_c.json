@@ -1,0 +1,67 @@
+{
+  "title": "Six-task example",
+  "tasks": [
+    {
+      "name": "A",
+      "time": 4,
+      "predecessors": []
+    },
+    {
+      "name": "B",
+      "time": 3,
+      "predecessors": [
+        "A"
+      ]
+    },
+    {
+      "name": "Ca",
+      "time": 2.5,
+      "predecessors": [
+        "A"
+      ]
+    },
+    {
+      "name": "Cb",
+      "time": 2.5,
+      "predecessors": [
+        "Ca"
+      ]
+    },
+    {
+      "name": "D",
+      "time": 2,
+      "predecessors": [
+        "B",
+        "Cb"
+      ]
+    },
+    {
+      "name": "E",
+      "time": 5,
+      "predecessors": [
+        "Cb"
+      ]
+    },
+    {
+      "name": "F",
+      "time": 4,
+      "predecessors": [
+        "D",
+        "E"
+      ]
+    }
+  ],
+  "working_time_per_day": 480.0,
+  "break_time_per_day": 0,
+  "production_per_day": 60,
+  "ga_settings": {
+    "population_size": 50,
+    "max_generations": 100,
+    "crossover_rate": 0.8,
+    "mutation_rate": 0.1,
+    "elitism_count": 2,
+    "tournament_size": 3,
+    "stagnation_limit": 30,
+    "seed": 42
+  }
+}
